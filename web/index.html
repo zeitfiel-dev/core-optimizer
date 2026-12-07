@@ -285,6 +285,24 @@
                   <button type="button" class="btn-glass-pill sm-pill hidden" id="autoCapRevertNowBtn"><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
                 </div>
               </div>
+              <div class="auto-capsule-bar ecoqos-bar" id="ecoQosBar">
+                <div class="auto-cap-top">
+                  <span class="auto-cap-title"><i data-ci="cpu"></i> <span data-i18n="ecoqos_title">Otomatik EcoQoS (Arka Plan Freni)</span></span>
+                  <span class="badge-pill cyan" id="ecoQosStatusPill">Hazır</span>
+                  <button type="button" class="btn-glass-pill sm-pill" id="ecoQosEnableBtn">Açık ✓</button>
+                </div>
+                <div class="auto-cap-controls">
+                  <label class="auto-cap-chk">
+                    <input type="checkbox" class="neon-check" id="ecoQosBrowsersChk" checked>
+                    <span data-i18n="ecoqos_browsers">Tarayıcıları Dahil Et</span>
+                  </label>
+                  <button type="button" class="btn-glass-pill sm-pill violet" id="ecoQosApplyNowBtn"><i data-ci="bolt"></i> <span data-i18n="ecoqos_apply_now">Şimdi Uygula</span></button>
+                  <button type="button" class="btn-glass-pill sm-pill hidden" id="ecoQosRevertNowBtn"><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
+                </div>
+                <div class="ecoqos-meta-row" id="ecoQosMetaRow">
+                  <span class="muted sm" data-i18n="ecoqos_safe_note">Oyunlar, Anti-Cheat (Vanguard/EAC/VAC) ve Discord/OBS otomatik korunur.</span>
+                </div>
+              </div>
               <div class="capsule-list" id="capsuleCardsList"></div>
             </div>
 

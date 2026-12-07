@@ -1631,6 +1631,23 @@ progress.cosmic-scan-progress::-moz-progress-bar {
   100% { background-position: -100% 0; }
 }
 
+/* ==================== AUTO ECOQOS BAR ==================== */
+.ecoqos-bar {
+  margin-top: 8px;
+}
+.ecoqos-meta-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ecoqos-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
 /* ==================== SMART DNS STANDALONE SECTION ==================== */
 .dns-status-grid {
   display: grid;

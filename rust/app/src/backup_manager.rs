@@ -459,6 +459,16 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
         }
     }
 
+    if let Some(Value::Object(eco_b)) = state.get("ecoqos_backup") {
+        let (restored_n, _) = crate::ecoqos::revert_ecoqos_from_backup(Some(eco_b));
+        if restored_n > 0 {
+            restored_parts.push(tr_en_string(
+                format!("EcoQoS ({restored_n} süreç)"),
+                format!("EcoQoS ({restored_n} procs)"),
+            ));
+        }
+    }
+
     drop(_guard);
 
     if let Some(batch_id) = state.get("cleanup_batch_id").and_then(Value::as_str)

@@ -4,6 +4,7 @@ mod ai_optimizer;
 mod backup_manager;
 mod capsules;
 mod desktop;
+mod ecoqos;
 mod i18n;
 mod network_quality;
 mod routes;

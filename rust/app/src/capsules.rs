@@ -1095,6 +1095,17 @@ pub fn run_capsule(
                 );
             }
             flush_dns(&mut changes, &mut warnings);
+            if crate::ecoqos::is_ecoqos_enabled() {
+                let (recs, summary) =
+                    crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_GAMING, trigger_app);
+                if !recs.is_empty() {
+                    extra_before.insert(
+                        "ecoqos_backup".into(),
+                        crate::ecoqos::serialize_ecoqos_backup(&recs),
+                    );
+                }
+                changes.push(summary);
+            }
         }
         CAPSULE_BALANCED => {
             let (ok, err) = set_active_power_scheme(POWER_BALANCED);
@@ -1139,6 +1150,15 @@ pub fn run_capsule(
                 );
             }
             flush_dns(&mut changes, &mut warnings);
+            if crate::ecoqos::get_ecoqos_status(false).active {
+                let (restored, _) = crate::ecoqos::revert_ecoqos_from_backup(None);
+                if restored > 0 {
+                    changes.push(tr_en_string(
+                        format!("EcoQoS → {restored} süreç normal önceliğe döndürüldü"),
+                        format!("EcoQoS → Restored {restored} process(es) to normal priority"),
+                    ));
+                }
+            }
         }
         CAPSULE_EDITING => {
             let (ok, err) = set_active_power_scheme(POWER_HIGH);
@@ -1193,6 +1213,17 @@ pub fn run_capsule(
                 );
             }
             flush_dns(&mut changes, &mut warnings);
+            if crate::ecoqos::is_ecoqos_enabled() {
+                let (recs, summary) =
+                    crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_EDITING, trigger_app);
+                if !recs.is_empty() {
+                    extra_before.insert(
+                        "ecoqos_backup".into(),
+                        crate::ecoqos::serialize_ecoqos_backup(&recs),
+                    );
+                }
+                changes.push(summary);
+            }
         }
         CAPSULE_WORKSTATION => {
             let (ok, err) = set_active_power_scheme(POWER_BALANCED);

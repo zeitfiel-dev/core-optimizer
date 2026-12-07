@@ -152,6 +152,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/integrity", get(api_tools_integrity))
         .route("/api/tools/drivers", get(api_tools_drivers))
         .route("/api/tools/stutter", get(api_tools_stutter))
+        .route("/api/ecoqos/status", get(api_ecoqos_status))
+        .route("/api/ecoqos/config", post(api_ecoqos_config))
+        .route("/api/ecoqos/apply", post(api_ecoqos_apply))
+        .route("/api/ecoqos/revert", post(api_ecoqos_revert))
         .route("/api/shutdown", post(api_shutdown))
         .route("/api/language", post(api_language))
         .route("/api/scan/start", post(api_scan_start))
@@ -320,6 +324,7 @@ async fn api_bootstrap(
             "completed_goals": completed_goals,
             "applied_finding_ids": applied_finding_ids,
             "auto_capsule": state.serialize_auto_capsule(),
+            "ecoqos": crate::ecoqos::get_ecoqos_status(false),
         }),
     )
 }
@@ -384,6 +389,7 @@ async fn api_live(
             "anomalies": state.serialize_anomalies(),
             "active_capsule_id": active_capsule_id,
             "auto_capsule": state.serialize_auto_capsule(),
+            "ecoqos": crate::ecoqos::get_ecoqos_status(false),
         }),
     )
 }
@@ -700,6 +706,112 @@ async fn api_tools_stutter(
     )
 }
 
+async fn api_ecoqos_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let st = tokio::task::spawn_blocking(|| crate::ecoqos::get_ecoqos_status(true))
+        .await
+        .expect("ecoqos status");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(st).unwrap_or_else(|_| json!({})),
+    )
+}
+
+async fn api_ecoqos_config(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let enabled = body.get("enabled").and_then(Value::as_bool);
+    let include_browsers = body.get("include_browsers").and_then(Value::as_bool);
+    let st = tokio::task::spawn_blocking(move || {
+        crate::ecoqos::update_ecoqos_config(enabled, include_browsers)
+    })
+    .await
+    .expect("ecoqos config");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": true,
+            "ecoqos": st,
+        }),
+    )
+}
+
+async fn api_ecoqos_apply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let cid = body
+        .get("capsule_id")
+        .and_then(Value::as_str)
+        .unwrap_or("manual")
+        .to_string();
+    let (recs, summary, st) = tokio::task::spawn_blocking(move || {
+        let (recs, summary) = crate::ecoqos::apply_ecoqos_for_capsule(&cid, "");
+        let st = crate::ecoqos::get_ecoqos_status(false);
+        (recs, summary, st)
+    })
+    .await
+    .expect("ecoqos apply");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": true,
+            "throttled_count": recs.len(),
+            "message": summary,
+            "ecoqos": st,
+        }),
+    )
+}
+
+async fn api_ecoqos_revert(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let (restored, msg, st) = tokio::task::spawn_blocking(|| {
+        let (n, msg) = crate::ecoqos::revert_ecoqos_from_backup(None);
+        let st = crate::ecoqos::get_ecoqos_status(false);
+        (n, msg, st)
+    })
+    .await
+    .expect("ecoqos revert");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": true,
+            "restored_count": restored,
+            "message": msg,
+            "ecoqos": st,
+        }),
+    )
+}
+
 fn parse_body(raw: &[u8]) -> Value {
     serde_json::from_slice::<Value>(raw)
         .ok()
@@ -908,6 +1020,7 @@ async fn api_capsule_run(
             "snapshot_id": res.snapshot.snapshot_id,
             "active_capsule_id": cid,
             "auto_capsule": state.serialize_auto_capsule(),
+            "ecoqos": crate::ecoqos::get_ecoqos_status(false),
             "backups": state.serialize_backups(),
         }),
     )
@@ -1734,6 +1847,7 @@ async fn api_backups_restore(
             "active_capsule_id": active_cid,
             "completed_goals": completed,
             "auto_capsule": state.serialize_auto_capsule(),
+            "ecoqos": crate::ecoqos::get_ecoqos_status(false),
             "scan": state.serialize_scan(),
             "backups": state.serialize_backups(),
         }),

@@ -45,6 +45,10 @@
       auto_mode_suggest: 'Öneri',
       auto_mode_auto: 'Otomatik',
       auto_cap_revert: 'Kapanınca Geri Al',
+      ecoqos_title: 'Otomatik EcoQoS (Arka Plan Freni)',
+      ecoqos_browsers: 'Tarayıcıları Dahil Et',
+      ecoqos_apply_now: 'Şimdi Uygula',
+      ecoqos_safe_note: 'Oyunlar, Anti-Cheat (Vanguard/EAC/VAC) ve Discord/OBS otomatik korunur.',
       btn_quick_fix: 'Seçilenleri Güvenle Düzelt (Otomatik Yedekli)',
       hub_right_title: 'Sistem Sağlık Raporu',
       btn_ai_plan: 'AI Çözüm Planı',
@@ -175,6 +179,10 @@
       auto_mode_suggest: 'Suggest',
       auto_mode_auto: 'Auto',
       auto_cap_revert: 'Auto-Revert on Exit',
+      ecoqos_title: 'Auto EcoQoS (Background Throttle)',
+      ecoqos_browsers: 'Include Browsers',
+      ecoqos_apply_now: 'Apply Now',
+      ecoqos_safe_note: 'Games, Anti-Cheat (Vanguard/EAC/VAC), and Discord/OBS are always protected.',
       btn_quick_fix: 'Fix Selected Safely (Auto-Snapshot)',
       hub_right_title: 'System Health Report',
       btn_ai_plan: 'AI Fix Plan',
@@ -4338,9 +4346,55 @@
     }
   }
 
+  function renderEcoQosBar() {
+    const eq = state.ecoqos || { enabled: true, include_browsers: true, active: false, throttled_count: 0, groups: [] };
+    const enBtn = $('#ecoQosEnableBtn');
+    const pill = $('#ecoQosStatusPill');
+    const brChk = $('#ecoQosBrowsersChk');
+    const applyBtn = $('#ecoQosApplyNowBtn');
+    const revBtn = $('#ecoQosRevertNowBtn');
+    const metaRow = $('#ecoQosMetaRow');
+    if (!enBtn || !pill) return;
+
+    enBtn.textContent = eq.enabled ? tr('Açık ✓', 'On ✓') : tr('Kapalı', 'Off');
+    enBtn.classList.toggle('violet', !!eq.enabled);
+    if (brChk) brChk.checked = eq.include_browsers !== false;
+
+    if (eq.active && eq.throttled_count > 0) {
+      pill.innerHTML = `${ci('check')} ${escHtml(tr(`Aktif • ${eq.throttled_count} süreç frenli`, `Active • ${eq.throttled_count} throttled`))}`;
+      pill.className = 'badge-pill ok';
+      if (revBtn) revBtn.classList.remove('hidden');
+      if (applyBtn) applyBtn.classList.add('hidden');
+    } else if (!eq.enabled) {
+      pill.textContent = tr('Kapalı', 'Off');
+      pill.className = 'badge-pill';
+      if (revBtn) revBtn.classList.add('hidden');
+      if (applyBtn) applyBtn.classList.remove('hidden');
+    } else {
+      pill.textContent = tr('Oyun/Kurgu Kapsülünde Otomatik', 'Auto on Gaming/Editing');
+      pill.className = 'badge-pill cyan';
+      if (revBtn) revBtn.classList.add('hidden');
+      if (applyBtn) applyBtn.classList.remove('hidden');
+    }
+
+    if (metaRow) {
+      const groups = Array.isArray(eq.groups) ? eq.groups : [];
+      if (eq.active && groups.length) {
+        const chips = groups
+          .slice(0, 5)
+          .map((g) => `<span class="badge-pill">${escHtml(g.name)} ×${Number(g.count)}</span>`)
+          .join('');
+        metaRow.innerHTML = `<div class="ecoqos-chips">${chips}</div><span class="muted sm">${escHtml(tr('🛡 Oyunlar, Anti-Cheat & Discord/OBS korunur • Tek tıkla Geri Al', '🛡 Games, Anti-Cheat & Discord/OBS protected • 1-Click Revert'))}</span>`;
+      } else {
+        metaRow.innerHTML = `<span class="muted sm">${escHtml(tr('Oyun/Kurgu kapsülü açıldığında arka plan yardımcıları Windows Verimlilik Moduna alınır • Oyunlar, Anti-Cheat & Discord/OBS korunur.', 'Automatically puts background helpers into Windows Efficiency Mode on Gaming/Editing capsules • Games, Anti-Cheat & Discord/OBS protected.'))}</span>`;
+      }
+    }
+  }
+
   function renderAll() {
     renderHome();
     renderAutoCapsuleBar();
+    renderEcoQosBar();
     renderCleanup();
     renderBackups();
     renderAiCommands();
@@ -4376,6 +4430,10 @@
           renderHome();
         }
         renderAutoCapsuleBar();
+      }
+      if (d.ecoqos) {
+        state.ecoqos = d.ecoqos;
+        renderEcoQosBar();
       }
       if (Array.isArray(d.anomalies)) {
         processIncomingAnomalies(d.anomalies, false);
@@ -4452,6 +4510,49 @@
     });
 
     // Smart Auto-Capsule Watcher Controls
+    const pushEcoQosConfig = async (patch) => {
+      try {
+        const r = await apiPost('/api/ecoqos/config', patch);
+        if (r.ecoqos) {
+          state.ecoqos = r.ecoqos;
+          renderEcoQosBar();
+        }
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    };
+    $('#ecoQosEnableBtn')?.addEventListener('click', () => {
+      const cur = state.ecoqos ? state.ecoqos.enabled !== false : true;
+      pushEcoQosConfig({ enabled: !cur });
+    });
+    $('#ecoQosBrowsersChk')?.addEventListener('change', (e) => {
+      pushEcoQosConfig({ include_browsers: !!e.target.checked });
+    });
+    $('#ecoQosApplyNowBtn')?.addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/ecoqos/apply', { capsule_id: state.activeCapsuleId || 'manual' });
+        if (r.ecoqos) {
+          state.ecoqos = r.ecoqos;
+          renderEcoQosBar();
+        }
+        toast(r.message || tr('EcoQoS uygulandı.', 'EcoQoS applied.'), 'ok');
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    });
+    $('#ecoQosRevertNowBtn')?.addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/ecoqos/revert', {});
+        if (r.ecoqos) {
+          state.ecoqos = r.ecoqos;
+          renderEcoQosBar();
+        }
+        toast(r.message || tr('EcoQoS geri alındı.', 'EcoQoS reverted.'), 'ok');
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    });
+
     const pushAutoCapConfig = async (patch) => {
       try {
         const r = await apiPost('/api/auto-capsule/config', patch);
@@ -4992,6 +5093,7 @@
       state.backups = boot.backups || state.backups;
       state.guardEnabled = boot.guard_enabled !== false;
       if (boot.auto_capsule) state.autoCapsule = boot.auto_capsule;
+      if (boot.ecoqos) state.ecoqos = boot.ecoqos;
       syncGuardButton();
       if (Array.isArray(boot.anomalies)) {
         processIncomingAnomalies(boot.anomalies, true);
