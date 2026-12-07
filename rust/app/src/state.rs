@@ -304,7 +304,7 @@ impl AppState {
                 tick += 1;
                 let (cpu, _, _, _, _, ram) = crate::scanner::read_live_cpu_ram();
 
-                if tick % 2 == 1 {
+                if tick % 4 == 1 {
                     let th = read_thermal_snapshot(false);
                     if let Ok(mut g) = state_wd.inner.lock() {
                         g.prev_gpu_temp = th.gpu_temp_c;
@@ -372,8 +372,8 @@ impl AppState {
                     }
                 }
 
-                if tick.is_multiple_of(2) {
-                    // Auto-capsule process detection & auto-revert heartbeat (every 5s)
+                if tick.is_multiple_of(4) {
+                    // Auto-capsule process detection & auto-revert heartbeat (every 10s)
                     let custom_apps = state_wd
                         .inner
                         .lock()

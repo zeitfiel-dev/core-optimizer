@@ -646,20 +646,30 @@
     resize();
     window.addEventListener('resize', resize);
 
-    function drawBg() {
+    let lastBgTs = 0;
+    let lastBgTheme = '';
+    function drawBg(now = 0) {
+      bgRaf = requestAnimationFrame(drawBg);
+      if (document.hidden) return;
+      const themeNow = state.themeMode || 'good';
+      // Redraw at ~10 FPS when animating, or once on theme change (avoids 60 FPS backdrop-filter GPU spikes)
+      if (state.motionPaused && themeNow === lastBgTheme && lastBgTs > 0) return;
+      if (lastBgTs > 0 && themeNow === lastBgTheme && now - lastBgTs < 100) return;
+      lastBgTs = now;
+      lastBgTheme = themeNow;
+
       ctx.clearRect(0, 0, bg.width, bg.height);
-      const pal = THEME_STOPS[state.themeMode] || THEME_STOPS.good;
+      const pal = THEME_STOPS[themeNow] || THEME_STOPS.good;
       for (const s of stars) {
-        if (!state.motionPaused) s.a += s.sp;
+        if (!state.motionPaused) s.a += s.sp * 4.5;
         const alpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(s.a));
         ctx.beginPath();
         ctx.arc(s.x * bg.width, s.y * bg.height, s.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${s.alt ? pal.starA : pal.starB},${alpha.toFixed(2)})`;
         ctx.fill();
       }
-      bgRaf = requestAnimationFrame(drawBg);
     }
-    drawBg();
+    drawBg(performance.now());
   }
 
   function initNeuralOrb() {
@@ -673,15 +683,31 @@
 
     let W = 540;
     let H = 290;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    let cachedRowYs = null;
+    let cachedColW = 150;
+
+    function measureChannels() {
+      if (metricsCol) {
+        const rows = metricsCol.querySelectorAll('.flow-metric-row');
+        if (rows.length === CHANNELS) {
+          cachedRowYs = Array.from(rows).map((r) => r.offsetTop + r.offsetHeight / 2);
+        }
+        cachedColW = metricsCol.offsetWidth || W * 0.28;
+      } else {
+        cachedRowYs = null;
+        cachedColW = W * 0.28;
+      }
+    }
 
     function resizeFlow() {
       const rect = stage.getBoundingClientRect();
       W = Math.max(360, Math.round(rect.width || 540));
       H = Math.max(260, Math.round(rect.height || 290));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
+      measureChannels();
     }
     resizeFlow();
     if (typeof ResizeObserver !== 'undefined') {
@@ -811,13 +837,12 @@
 
     let simT = 0;
     let lastTs = performance.now();
+    let lastPaintTs = 0;
+    let pausedPainted = false;
 
     function getChannelYs() {
-      if (metricsCol) {
-        const rows = metricsCol.querySelectorAll('.flow-metric-row');
-        if (rows.length === CHANNELS) {
-          return Array.from(rows).map((r) => r.offsetTop + r.offsetHeight / 2);
-        }
+      if (cachedRowYs && cachedRowYs.length === CHANNELS) {
+        return cachedRowYs;
       }
       const pad = 28;
       const step = (H - pad * 2) / (CHANNELS - 1);
@@ -826,10 +851,14 @@
 
     function drawFrame(now) {
       orbRaf = requestAnimationFrame(drawFrame);
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
       if (document.hidden || state.activeView !== 'home') return;
+      if (state.motionPaused && pausedPainted) return;
+      // Smooth 30 FPS cap for low GPU/CPU footprint
+      if (now - lastPaintTs < 32) return;
+      lastPaintTs = now;
+
+      const dt = Math.min(0.06, (now - lastTs) / 1000);
+      lastTs = now;
 
       const sys = evalSystemState();
       const target = PALETTES[sys.mode] || PALETTES.good;
@@ -842,10 +871,13 @@
 
       if (!state.motionPaused) {
         simT += dt * sys.speedMult;
+        pausedPainted = false;
+      } else {
+        pausedPainted = true;
       }
 
       lastDomSync += dt;
-      if (lastDomSync > 0.35 || sys.mode !== lastMode) {
+      if (lastDomSync > 0.5 || sys.mode !== lastMode) {
         lastDomSync = 0;
         syncHudOverlay(sys);
       }
@@ -858,7 +890,7 @@
       const wr = Math.round(cur.cr), wg = Math.round(cur.cg), wb = Math.round(cur.cb);
 
       const rowYs = getChannelYs();
-      const colW = metricsCol ? metricsCol.offsetWidth : W * 0.28;
+      const colW = cachedColW || W * 0.28;
       const x0 = Math.max(118, colW - 2);
       const ringCx = W * 0.805;
       const ringCy = H * 0.50;
@@ -1113,14 +1145,14 @@
         canvas,
         alpha: true,
         antialias: true,
-        powerPreference: 'high-performance',
+        powerPreference: 'low-power',
       });
     } catch (_) {
       return;
     }
 
     const size = 112;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     renderer.setPixelRatio(dpr);
     renderer.setSize(size, size, false);
     renderer.setClearColor(0x000000, 0);
@@ -1226,19 +1258,35 @@
     const aiOrbPoints = new THREE.Points(geo, mat);
     scene.add(aiOrbPoints);
 
+    let orbVisible = true;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver((entries) => {
+        orbVisible = entries.some((e) => e.isIntersecting);
+      }, { threshold: 0.05 });
+      io.observe(canvas);
+    }
+
     let lastTs = performance.now();
+    let lastRenderTs = 0;
+    let renderedPaused = false;
     function renderAiOrb(now) {
       requestAnimationFrame(renderAiOrb);
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
+      // Arka planda, farklı sekmede veya ekran dışındayken GPU tüketimini sıfırla
+      if (document.hidden || state.activeView !== 'home' || !orbVisible) return;
+      if (state.motionPaused && renderedPaused) return;
+      if (now - lastRenderTs < 33) return;
+      lastRenderTs = now;
 
-      // Arka planda veya farklı sekmedeyken GPU tüketimini sıfırla
-      if (document.hidden || state.activeView !== 'home') return;
+      const dt = Math.min(0.06, (now - lastTs) / 1000);
+      lastTs = now;
 
       if (!state.motionPaused) {
         uniforms.uTime.value += dt * 1.15;
         aiOrbPoints.rotation.y += dt * 0.24;
         aiOrbPoints.rotation.x = Math.sin(uniforms.uTime.value * 0.35) * 0.28;
+        renderedPaused = false;
+      } else {
+        renderedPaused = true;
       }
 
       // Smooth GPU uniform color sync with unified Green / Orange / Red app theme
@@ -4300,6 +4348,7 @@
   }
 
   async function pollLive() {
+    if (document.hidden) return;
     try {
       const d = await apiGet('/api/live');
       if (d.specs) state.specs = d.specs;
@@ -4954,7 +5003,7 @@
       toast(`Bootstrap error: ${err.message}`, 'warn');
     }
 
-    setInterval(pollLive, 1500);
+    setInterval(pollLive, 2500);
     pollLive();
   }
 

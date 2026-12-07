@@ -354,24 +354,43 @@ pub fn get_available_drives() -> Vec<DriveInfo> {
     out
 }
 
+struct TopRamCache {
+    sys: System,
+    last_at: Instant,
+    cached: Vec<(String, f64)>,
+}
+
+static TOP_RAM_CACHE: OnceLock<Mutex<TopRamCache>> = OnceLock::new();
+
 pub fn get_top_ram_processes(limit: usize) -> Vec<(String, f64)> {
-    let mut sys = System::new();
-    sys.refresh_processes(ProcessesToUpdate::All, true);
-    let mut by_name: HashMap<String, f64> = HashMap::new();
-    for proc_info in sys.processes().values() {
-        let name = proc_info.name().to_string_lossy().to_string();
-        let key = if name.is_empty() {
-            "Bilinmeyen".to_string()
-        } else {
-            name
-        };
-        let mb = proc_info.memory() as f64 / (1024.0 * 1024.0);
-        *by_name.entry(key).or_insert(0.0) += mb;
+    let lock = TOP_RAM_CACHE.get_or_init(|| {
+        Mutex::new(TopRamCache {
+            sys: System::new(),
+            last_at: Instant::now() - Duration::from_secs(10),
+            cached: Vec::new(),
+        })
+    });
+    let mut state = lock.lock().unwrap_or_else(|e| e.into_inner());
+    if state.cached.is_empty() || state.last_at.elapsed() >= Duration::from_secs(4) {
+        state.sys.refresh_processes(ProcessesToUpdate::All, true);
+        let mut by_name: HashMap<String, f64> = HashMap::new();
+        for proc_info in state.sys.processes().values() {
+            let name = proc_info.name().to_string_lossy().to_string();
+            let key = if name.is_empty() {
+                "Bilinmeyen".to_string()
+            } else {
+                name
+            };
+            let mb = proc_info.memory() as f64 / (1024.0 * 1024.0);
+            *by_name.entry(key).or_insert(0.0) += mb;
+        }
+        let mut pairs: Vec<(String, f64)> = by_name.into_iter().collect();
+        pairs.sort_by(|a, b| b.1.total_cmp(&a.1));
+        pairs.truncate(12);
+        state.cached = pairs;
+        state.last_at = Instant::now();
     }
-    let mut pairs: Vec<(String, f64)> = by_name.into_iter().collect();
-    pairs.sort_by(|a, b| b.1.total_cmp(&a.1));
-    pairs.truncate(limit);
-    pairs
+    state.cached.iter().take(limit).cloned().collect()
 }
 
 struct LiveSysSampler {
