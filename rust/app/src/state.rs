@@ -826,6 +826,97 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
+    // 1b) Why Did It Lag / Event Log Stutter Detective
+    if low.starts_with("/kasma")
+        || low.starts_with("/stutter")
+        || low.starts_with("/olay")
+        || low.starts_with("/eventlog")
+        || [
+            "neden kast",
+            "kasma",
+            "kasıyor",
+            "kasiyor",
+            "takılıyor",
+            "takiliyor",
+            "donuyor",
+            "stutter",
+            "çöküyor",
+            "cokuyor",
+            "crash",
+            "mavi ekran",
+            "bsod",
+            "event log",
+            "olay günlüğü",
+            "olay gunlugu",
+        ]
+        .iter()
+        .any(|k| low.contains(k))
+    {
+        let rep = crate::stutter_audit::run_stutter_audit(72);
+        let top_lines = if rep.incidents.is_empty() {
+            tr_en(
+                "  • Son 72 saatte kritik GPU sıfırlaması, disk takılması veya çökme kaydı bulunmadı.",
+                "  • No critical GPU resets, disk stalls, or app crashes found in the last 72h.",
+            )
+            .to_string()
+        } else {
+            rep.incidents
+                .iter()
+                .take(4)
+                .enumerate()
+                .map(|(i, inc)| {
+                    format!(
+                        "  {}. [{}] {} (×{} • {})",
+                        i + 1,
+                        inc.category_label,
+                        inc.title,
+                        inc.count,
+                        inc.last_seen
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let noise_note = if rep.noise_filtered_count > 0 {
+            tr_en_string(
+                format!(
+                    "\n• {} adet zararsız Windows gürültüsü (DCOM 10016 vb.) otomatik ayıklandı.",
+                    rep.noise_filtered_count
+                ),
+                format!(
+                    "\n• Automatically filtered {} harmless Windows noise event(s) (DCOM 10016 etc.).",
+                    rep.noise_filtered_count
+                ),
+            )
+        } else {
+            String::new()
+        };
+        return json!({
+            "reply": tr_en_string(
+                format!(
+                    "🔍 Neden Kastı? — Son 72 Saat Windows Olay Günlüğü Analizi (Stabilite: {}/100):\n{}\n{top_lines}{noise_note}",
+                    rep.stability_score, rep.verdict_title
+                ),
+                format!(
+                    "🔍 Why Did It Lag? — Last 72h Windows Event Log Analysis (Stability: {}/100):\n{}\n{top_lines}{noise_note}",
+                    rep.stability_score, rep.verdict_title
+                ),
+            ),
+            "actions": [
+                {
+                    "label": tr_en("🔍 Neden Kastı? Detaylı Raporunu Aç", "🔍 Open Why Did It Lag Report"),
+                    "action": "open_tool",
+                    "payload": "stutter"
+                },
+                {
+                    "label": tr_en("✦ AI Sağlık Çözüm Planı", "✦ AI Health Fix Plan"),
+                    "action": "open_health_modal",
+                    "payload": ""
+                }
+            ]
+        });
+    }
+
     // 1) Thermal / Fan
     if low.starts_with("/fan")
         || [

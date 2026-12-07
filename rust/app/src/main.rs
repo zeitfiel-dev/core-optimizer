@@ -11,6 +11,7 @@ mod scanner;
 mod sensors;
 mod settings_store;
 mod state;
+mod stutter_audit;
 mod win_helpers;
 
 use std::net::SocketAddr;

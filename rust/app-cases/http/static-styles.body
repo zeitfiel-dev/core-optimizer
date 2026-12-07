@@ -1301,6 +1301,160 @@ dialog::backdrop {
   margin-top: 2px;
 }
 
+/* ==================== WHY DID IT LAG? (EVENT LOG & STUTTER DETECTIVE) ==================== */
+.stutter-score-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stutter-live-grid {
+  margin-bottom: 14px;
+}
+.stutter-live-tile.warn {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.stutter-live-tile.critical {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+.stutter-tile-act {
+  margin-top: 8px;
+}
+.stutter-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-row);
+  border: 1px solid var(--glass-border);
+}
+.stutter-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stutter-cat-cnt {
+  opacity: 0.78;
+  font-size: 11px;
+  margin-left: 3px;
+}
+.stutter-incident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stutter-incident-card {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--surface-row);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stutter-incident-card.critical {
+  border-color: rgba(239, 68, 68, 0.50);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), var(--surface-row));
+}
+.stutter-incident-card.warn {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.stutter-inc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stutter-inc-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stutter-inc-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.stutter-inc-cause {
+  font-size: 12.5px;
+  color: var(--text-sec);
+  line-height: 1.5;
+}
+.stutter-details {
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: rgba(2, 6, 14, 0.32);
+  padding: 7px 11px;
+}
+.stutter-details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55ch;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sec);
+  user-select: none;
+}
+.stutter-details > summary::-webkit-details-marker {
+  display: none;
+}
+.stutter-details > summary::before {
+  content: "";
+  inline-size: 0.7em;
+  block-size: 0.7em;
+  flex-shrink: 0;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  rotate: -45deg;
+  translate: -1px 0;
+}
+.stutter-details[open] > summary::before {
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.stutter-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.stutter-details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stutter-details > summary::before {
+    transition: rotate 0.2s ease, translate 0.2s ease;
+  }
+  .stutter-details::details-content {
+    transition: block-size 0.24s ease, content-visibility 0.24s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+.stutter-details-body {
+  padding-top: 8px;
+}
+.stutter-noise-box {
+  margin-top: 12px;
+}
+.stutter-noise-list {
+  margin: 8px 0 2px;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--text-sec);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* ==================== SMART DNS STANDALONE SECTION ==================== */
 .dns-status-grid {
   display: grid;

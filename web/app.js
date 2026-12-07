@@ -101,6 +101,7 @@
       btn_send: 'Gönder',
       cmd_catalog_title: 'Komut Kataloğu',
       tool_specs: 'Donanım & İzleme',
+      tool_stutter: 'Neden Kastı?',
       tool_findings: 'Bulgular',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Tekil İnce Ayarlar',
@@ -227,6 +228,7 @@
       btn_send: 'Send',
       cmd_catalog_title: 'Command Catalog',
       tool_specs: 'Hardware',
+      tool_stutter: 'Why Did It Lag?',
       tool_findings: 'Findings',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Single Tweaks',
@@ -1849,6 +1851,7 @@
   function renderAiCommands() {
     const cmds = [
       [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel AI Teşhis Raporu', 'Personalized AI Report'), tr('Canlı CPU/GPU/RAM/Disk verinle özel plan', 'Tailored plan from live telemetry')],
+      [tr('Neden kastı? Olay günlüğünü analiz et', 'Why did it lag? Analyze event log'), tr('Neden Kastı? (Event Log Dedektifi)', 'Why Did It Lag? (Event Log)'), tr('GPU TDR, SSD takılması, çökme & DCOM suçluları', 'GPU TDR, SSD stalls, crashes & DCOM culprits')],
       [tr('Bilgisayarım neden yavaş?', 'Why is my PC slow?'), tr('Yavaşlık Kök Neden Analizi', 'Slowness Root-Cause Check'), tr('RAM, başlangıç & arka plan darboğazları', 'RAM, startup & background bottlenecks')],
       [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & 1-click trim')],
       [tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'), tr('CPU / GPU / Anakart Isı Analizi', 'CPU / GPU / Mobo Thermal Check'), tr('Canlı °C, Watt, RPM & profil önerisi', 'Live °C, Watts, RPM & fan advice')],
@@ -1862,6 +1865,7 @@
       .join('');
 
     const chips = [
+      tr('Neden kastı? Olay günlüğünü analiz et', 'Why did it lag? Analyze event log'),
       tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'),
       tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'),
       tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'),
@@ -2203,10 +2207,160 @@
           }).join('')}
           </div>`;
         $('#rescanDriversBtn')?.addEventListener('click', () => loadActiveTool());
+      } else if (t === 'stutter') {
+        const hours = Number(state.stutterHours || 168);
+        const rep = await apiGet(`/api/tools/stutter?hours=${encodeURIComponent(hours)}`);
+        state.stutterReport = rep;
+        renderStutterAuditStage(stage, rep);
       }
     } catch (err) {
       stage.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
     }
+  }
+
+  function renderStutterAuditStage(stage, rep) {
+    if (!stage || !rep) return;
+    const activeCat = state.stutterCat || 'all';
+    const hours = Number(rep.window_hours || state.stutterHours || 168);
+    const sevCls = rep.overall_severity === 'critical' ? 'critical' : (rep.overall_severity === 'warn' ? 'warn' : 'ok');
+    const scoreBadgeCls = sevCls === 'critical' ? 'danger' : sevCls;
+    const incidents = Array.isArray(rep.incidents) ? rep.incidents : [];
+    const liveSignals = Array.isArray(rep.live_signals) ? rep.live_signals : [];
+    const noiseItems = Array.isArray(rep.noise_summary) ? rep.noise_summary : [];
+
+    const parseActionAttrs = (kind) => {
+      if (!kind) return '';
+      if (kind.startsWith('open_tool:')) return `data-ai-act="open_tool" data-ai-payload="${escHtml(kind.slice(10))}"`;
+      if (kind.startsWith('nav:')) return `data-ai-act="nav" data-ai-payload="${escHtml(kind.slice(4))}"`;
+      if (kind.startsWith('run_capsule:')) return `data-ai-act="run_capsule" data-ai-payload="${escHtml(kind.slice(12))}"`;
+      if (kind === 'open_health_modal') return `data-ai-act="open_health_modal" data-ai-payload=""`;
+      return '';
+    };
+
+    const catDefs = [
+      ['all', tr('Tümü', 'All'), incidents.length],
+      ['gpu', tr('GPU / Sürücü', 'GPU'), incidents.filter((i) => i.category === 'gpu').length],
+      ['disk', tr('Disk / SSD', 'Disk'), incidents.filter((i) => i.category === 'disk').length],
+      ['crash', tr('Çökme', 'Crashes'), incidents.filter((i) => i.category === 'crash').length],
+      ['network', tr('Ağ & Ping', 'Network'), incidents.filter((i) => i.category === 'network').length],
+      ['service', tr('Servis / Game Bar', 'Services'), incidents.filter((i) => i.category === 'service').length],
+      ['power', tr('Güç / Termal', 'Power / Thermal'), incidents.filter((i) => i.category === 'power' || i.category === 'thermal').length],
+    ].filter(([key, , cnt]) => key === 'all' || cnt > 0);
+
+    const visibleIncidents = activeCat === 'all'
+      ? incidents
+      : incidents.filter((i) => (activeCat === 'power' ? (i.category === 'power' || i.category === 'thermal') : i.category === activeCat));
+
+    const liveHtml = liveSignals.map((sig) => {
+      const bCls = sig.severity === 'critical' ? 'danger' : (sig.severity === 'warn' ? 'warn' : 'ok');
+      const bTxt = sig.severity === 'critical' ? tr('Kritik', 'Critical') : (sig.severity === 'warn' ? tr('Risk', 'Risk') : tr('Rahat', 'OK'));
+      const actAttrs = parseActionAttrs(sig.action_kind);
+      return `
+        <div class="spec-tile stutter-live-tile ${escHtml(sig.severity)}">
+          <div class="spec-k">${escHtml(sig.label)} <span class="badge-pill ${bCls}">${escHtml(bTxt)}</span></div>
+          <div class="spec-v">${escHtml(sig.value)}</div>
+          <div class="task-meta">${escHtml(sig.detail)}</div>
+          ${actAttrs && sig.action_label ? `<div class="stutter-tile-act"><button type="button" class="btn-glass-pill sm-pill" ${actAttrs}>${escHtml(sig.action_label)}</button></div>` : ''}
+        </div>`;
+    }).join('');
+
+    const incHtml = visibleIncidents.length
+      ? visibleIncidents.map((inc) => {
+          const bCls = inc.severity === 'critical' ? 'danger' : (inc.severity === 'warn' ? 'warn' : 'cyan');
+          const sevLbl = inc.severity === 'critical' ? tr('Kritik', 'Critical') : (inc.severity === 'warn' ? tr('Uyarı', 'Warning') : tr('Bilgi', 'Info'));
+          const actAttrs = parseActionAttrs(inc.action_kind);
+          const samples = Array.isArray(inc.sample_messages) ? inc.sample_messages : [];
+          return `
+            <article class="stutter-incident-card ${escHtml(inc.severity)}">
+              <div class="stutter-inc-top">
+                <div class="stutter-inc-badges">
+                  <span class="badge-pill ${bCls}">${escHtml(sevLbl)}</span>
+                  <span class="badge-pill cyan">${escHtml(inc.category_label)}</span>
+                  <span class="badge-pill">${escHtml(inc.log_name)} • Event ${Number(inc.event_id)}</span>
+                  <span class="badge-pill">${tr(`×${inc.count} kez`, `×${inc.count}`)} • ${escHtml(inc.last_seen)}</span>
+                </div>
+                ${actAttrs && inc.action_label ? `<button type="button" class="${inc.severity === 'critical' ? 'btn-neon-primary' : 'btn-glass-pill violet'} sm-pill" ${actAttrs}>${ci('sparkle')} ${escHtml(inc.action_label)}</button>` : ''}
+              </div>
+              <div class="stutter-inc-title">${escHtml(inc.title)}</div>
+              <div class="stutter-inc-cause">${escHtml(inc.plain_cause)}</div>
+              <div class="drv-official-hint">${ci('bolt')} <strong>${tr('Önerilen Çözüm:', 'Recommended Fix:')}</strong> ${escHtml(inc.fix_hint)}</div>
+              ${samples.length ? `
+                <details class="stutter-details">
+                  <summary>${tr(`Ham Windows Olay Kaydını Göster (${samples.length} örnek • ${inc.provider})`, `Show Raw Windows Event Entry (${samples.length} sample(s) • ${inc.provider})`)}</summary>
+                  <div class="stutter-details-body">
+                    <pre class="tech-details-pre" role="region" aria-label="${escHtml(tr('Ham olay kaydı', 'Raw event log'))}" tabindex="0"><code>${escHtml(samples.join('\n\n'))}</code></pre>
+                  </div>
+                </details>` : ''}
+            </article>`;
+        }).join('')
+      : `<div class="backup-empty-card"><div class="title-with-ico">${ci('shield-check')} <strong>${tr('Bu filtrede kasma veya çökme kaydı bulunmadı', 'No stutter or crash events in this filter')}</strong></div><p>${tr('Windows olay günlüğü bu kategori için temiz görünüyor.', 'Windows Event Logs look clean for this category.')}</p></div>`;
+
+    const noiseHtml = noiseItems.length
+      ? `
+        <details class="stutter-details stutter-noise-box">
+          <summary>${tr(`🛡 ${rep.noise_filtered_count} adet zararsız Windows gürültüsü otomatik ayıklandı (detay)`, `🛡 Automatically filtered ${rep.noise_filtered_count} benign Windows noise event(s) (details)`)}</summary>
+          <div class="stutter-details-body">
+            <p class="task-meta">${tr('DistributedCOM 10016 gibi kayıtlar Microsoft tarafından zararsız olarak belgelenmiştir; yanlış alarm oluşturmaması için ana skordan çıkarılmıştır.', 'Entries like DistributedCOM 10016 are documented by Microsoft as benign and excluded from your stability score.')}</p>
+            <ul class="stutter-noise-list">
+              ${noiseItems.map((n) => `<li><code>Event ${Number(n.event_id)}</code> — ${escHtml(n.title)} (×${Number(n.count)} • ${escHtml(n.last_seen)})</li>`).join('')}
+            </ul>
+          </div>
+        </details>`
+      : '';
+
+    stage.innerHTML = `
+      <div class="card-head">
+        <h3 class="title-with-ico">${ci('radar')} <span>${tr('Neden Kastı? — Windows Olay Günlüğü & Stutter Dedektörü', 'Why Did It Lag? — Windows Event Log & Stutter Detective')}</span></h3>
+        <div class="hero-btn-group">
+          ${[
+            [24, tr('24 Saat', '24h')],
+            [72, tr('3 Gün', '3 Days')],
+            [168, tr('7 Gün', '7 Days')],
+          ].map(([h, lbl]) => `<button type="button" class="${hours === h ? 'btn-neon-primary' : 'btn-glass-pill'} sm-pill" data-stutter-hours="${h}">${lbl}</button>`).join('')}
+          <button type="button" class="btn-glass-pill sm-pill" id="rescanStutterBtn">${ci('refresh')} ${tr('Yeniden Tara', 'Rescan')}</button>
+        </div>
+      </div>
+
+      <div class="integrity-verdict-banner ${sevCls}">
+        <div>
+          <div class="integrity-verdict-title">${escHtml(rep.verdict_title)}</div>
+          <div class="integrity-verdict-sub">${escHtml(rep.verdict_subtitle)}</div>
+        </div>
+        <div class="stutter-score-cluster">
+          <span class="badge-pill ${scoreBadgeCls}">%${Number(rep.stability_score)} ${tr('Stabilite', 'Stability')}</span>
+          <span class="badge-pill">${escHtml(rep.scanned_at)}</span>
+        </div>
+      </div>
+
+      <div class="specs-grid stutter-live-grid">${liveHtml}</div>
+
+      <search class="stutter-filter-bar" aria-label="${escHtml(tr('Olay kategorisi filtresi', 'Event category filter'))}">
+        <div class="stutter-cat-pills">
+          ${catDefs.map(([key, lbl, cnt]) => `<button type="button" class="pill-tab sm ${activeCat === key ? 'active' : ''}" data-stutter-cat="${key}">${escHtml(lbl)} <span class="stutter-cat-cnt">${cnt}</span></button>`).join('')}
+        </div>
+        <span class="muted sm">${tr(`${rep.total_events_inspected} olay tarandı`, `${rep.total_events_inspected} events inspected`)}</span>
+      </search>
+
+      <section class="stutter-incident-list" aria-label="${escHtml(tr('Tespit edilen takılma ve çökme olayları', 'Detected stutter and crash incidents'))}">
+        ${incHtml}
+      </section>
+
+      ${noiseHtml}
+    `;
+
+    $('#rescanStutterBtn')?.addEventListener('click', () => loadActiveTool());
+    stage.querySelectorAll('[data-stutter-hours]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.stutterHours = Number(b.dataset.stutterHours || 168);
+        loadActiveTool();
+      });
+    });
+    stage.querySelectorAll('[data-stutter-cat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.stutterCat = b.dataset.stutterCat || 'all';
+        renderStutterAuditStage(stage, rep);
+      });
+    });
   }
 
   function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {

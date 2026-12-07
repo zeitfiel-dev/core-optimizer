@@ -151,6 +151,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/thermal", get(api_tools_thermal))
         .route("/api/tools/integrity", get(api_tools_integrity))
         .route("/api/tools/drivers", get(api_tools_drivers))
+        .route("/api/tools/stutter", get(api_tools_stutter))
         .route("/api/shutdown", post(api_shutdown))
         .route("/api/language", post(api_language))
         .route("/api/scan/start", post(api_scan_start))
@@ -674,6 +675,29 @@ async fn api_tools_drivers(
         m.insert("ok".into(), json!(true));
     }
     json_response(StatusCode::OK, payload)
+}
+
+async fn api_tools_stutter(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let hours = qs
+        .get("hours")
+        .and_then(|v| v.parse::<u32>().ok())
+        .unwrap_or(168)
+        .clamp(24, 168);
+    let rep = tokio::task::spawn_blocking(move || crate::stutter_audit::run_stutter_audit(hours))
+        .await
+        .expect("stutter audit");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or_else(|_| json!({})),
+    )
 }
 
 fn parse_body(raw: &[u8]) -> Value {
