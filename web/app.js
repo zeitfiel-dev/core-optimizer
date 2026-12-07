@@ -1941,6 +1941,99 @@
     }
   }
 
+  function renderToolScanningState(stage, toolKey) {
+    if (!stage) return;
+    const metaMap = {
+      stutter: {
+        ico: 'radar',
+        title: tr('Windows Hata & Olay Günlüğü Taranıyor...', 'Scanning Windows Error & Event Logs...'),
+        sub: tr(
+          'System ve Application olayları okunuyor, çökme / GPU TDR / disk takılmaları sınıflandırılıyor.',
+          'Reading System & Application logs, classifying crashes, GPU TDR resets & disk stalls.'
+        ),
+        tag: 'EVENT LOG • WIN32',
+      },
+      drivers: {
+        ico: 'driver',
+        title: tr('Donanım Sürücüleri Taranıyor...', 'Scanning Hardware Drivers...'),
+        sub: tr(
+          'Yüklü sürücü sürümleri ve tarihleri canlı donanım profiliyle karşılaştırılıyor.',
+          'Checking installed driver versions and dates against your hardware profile.'
+        ),
+        tag: 'DRIVER AUDIT',
+      },
+      integrity: {
+        ico: 'shield-check',
+        title: tr('Windows Sistem Bütünlüğü Doğrulanıyor...', 'Verifying Windows System Integrity...'),
+        sub: tr(
+          'Çekirdek sistem dosyaları, temel Windows servisleri ve CBS günlükleri kontrol ediliyor.',
+          'Inspecting core system files, critical Windows services, and CBS logs.'
+        ),
+        tag: 'CORE INTEGRITY',
+      },
+      thermal: {
+        ico: 'thermometer',
+        title: tr('Canlı Termal Sensörler Okunuyor...', 'Reading Live Thermal Sensors...'),
+        sub: tr(
+          'CPU, GPU, anakart sıcaklıkları ve fan eğrisi profilleri senkronize ediliyor.',
+          'Synchronizing CPU, GPU, motherboard temperatures and fan curve profiles.'
+        ),
+        tag: 'THERMAL TELEMETRY',
+      },
+      bloat: {
+        ico: 'bolt',
+        title: tr('Arka Plan Yükleri & Disk Envanteri Taranıyor...', 'Scanning Background Loads & Disk Inventory...'),
+        sub: tr(
+          'Yoğun arka plan kümeleri ve geliştirici önbellek klasörleri hesaplanıyor.',
+          'Measuring background helper clusters and developer cache footprints.'
+        ),
+        tag: 'PROCESS RADAR',
+      },
+      optimizer: {
+        ico: 'sliders',
+        title: tr('Windows İnce Ayarları Okunuyor...', 'Reading Windows Fine-Tuning State...'),
+        sub: tr(
+          'Mevcut kayıt defteri ve performans profilleri analiz ediliyor.',
+          'Analyzing active registry and Windows performance profiles.'
+        ),
+        tag: 'FINE TUNING',
+      },
+      specs: {
+        ico: 'cpu',
+        title: tr('Donanım Profili Okunuyor...', 'Reading Hardware Profile...'),
+        sub: tr(
+          'İşlemci, ekran kartı, bellek, anakart ve BIOS bilgileri toplanıyor.',
+          'Collecting CPU, GPU, memory, motherboard, and BIOS information.'
+        ),
+        tag: 'HARDWARE SPECS',
+      },
+    };
+    const m = metaMap[toolKey] || {
+      ico: 'sparkle',
+      title: tr('Canlı Veriler Taranıyor...', 'Scanning Live Telemetry...'),
+      sub: tr('Sistem bileşenleri gerçek zamanlı olarak analiz ediliyor.', 'Analyzing system components in real time.'),
+      tag: 'LIVE SCAN',
+    };
+    stage.innerHTML = `
+      <div class="tool-scan-shell" role="status" aria-live="polite">
+        <div class="tool-scan-orb" aria-hidden="true">
+          <span class="tool-scan-ring"></span>
+          <span class="tool-scan-core">${ci(m.ico)}</span>
+        </div>
+        <div class="tool-scan-kicker">${escHtml(m.tag)}</div>
+        <div class="tool-scan-title" id="toolScanTitle">${escHtml(m.title)}</div>
+        <div class="tool-scan-sub">${escHtml(m.sub)}</div>
+        <div class="tool-scan-bar-wrap">
+          <progress class="cosmic-scan-progress" aria-labelledby="toolScanTitle"></progress>
+        </div>
+        <div class="tool-scan-ghosts" aria-hidden="true">
+          <div class="tool-scan-ghost-card"></div>
+          <div class="tool-scan-ghost-card"></div>
+          <div class="tool-scan-ghost-card"></div>
+        </div>
+      </div>`;
+  }
+
   // ==================== 7 ADVANCED TOOLS ====================
   async function loadActiveTool() {
     const stage = $('#toolStageContent');
@@ -1954,7 +2047,7 @@
     if (t === 'specs') {
       const s = state.specs;
       if (!s) {
-        stage.innerHTML = `<div class="muted">${tr('Donanım bilgileri okunuyor...', 'Reading hardware specs...')}</div>`;
+        renderToolScanningState(stage, 'specs');
         return;
       }
       const rows = [
@@ -1989,7 +2082,7 @@
       return;
     }
 
-    stage.innerHTML = `<div class="muted">${tr('Canlı veriler yükleniyor...', 'Loading live tool data...')}</div>`;
+    renderToolScanningState(stage, t);
     try {
       if (t === 'bloat') {
         const data = await apiGet('/api/tools/bloatware');
