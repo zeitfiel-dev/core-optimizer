@@ -1,0 +1,4197 @@
+/* Core Optimizer — Cosmic Animated JavaScript Frontend */
+(() => {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  const TOKEN = params.get('token') || '';
+
+  const I18N = {
+    tr: {
+      tagline: 'Tek kapsül • Sıfır tereddüt • %100 geri alınabilir',
+      status_ready: 'Sistem Hazır',
+      guard_on: 'Canlı Koruma',
+      guard_off: 'Koruma Kapalı',
+      theme_auto: 'Oto',
+      btn_scan: 'Hızlı Bakım Tara',
+      hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
+      hero_quote: '"Tek kapsül. Sıfır tereddüt. Her değişiklik öncesi otomatik yedekle %100 geri alınabilir PC optimizasyonu."',
+      focus_title: 'Bugünkü Bakım Hedefi',
+      focus_open_hint: 'Hedefleri Gör ›',
+      focus_sub: '5 kategorilik 1 dakikalık sağlık kontrolü hazır — tıklayıp hedefleri yönet',
+      goals_modal_title: 'Bugünkü Bakım Hedefleri',
+      goals_modal_sub: 'Hedefleri durumuna göre tek tek veya topluca gerçekleştirin (%100 Geri Alınabilir)',
+      goals_safe_note: "Her hedef öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsin.",
+      celeb_title: 'Tüm Günlük Hedefler Tamamlandı!',
+      celeb_sub: '5 / 5 bakım hedefi başarıyla gerçekleştirildi ve kalıcı olarak kaydedildi.',
+      btn_close: 'Kapat',
+      btn_run_goals: 'Bekleyen Hedefleri Gerçekleştir',
+      flow_cpu: 'CPU YÜKÜ',
+      flow_ram: 'RAM BELLEK',
+      flow_disk: 'C: BOŞ ALAN',
+      flow_temp: 'GPU & ISI',
+      flow_goals: 'BAKIM HEDEFİ',
+      flow_guard: 'CANLI KORUMA',
+      flow_health_lbl: 'SİSTEM',
+      kpi_cpu: 'CPU Yükü',
+      kpi_ram: 'RAM Bellek',
+      kpi_disk: 'C: Boş Alan',
+      kpi_health: 'Sistem Sağlığı',
+      hub_left_title: 'Kapsüller & Kısa Sağlık',
+      tab_quick: 'Kısa Sağlık',
+      tab_capsules: 'Kapsüller',
+      tab_findings: 'Bulgular',
+      btn_goto_cleanup: 'Disk Temizlemeye Git',
+      auto_cap_title: 'Akıllı Otomatik Kapsül',
+      auto_mode_suggest: 'Öneri',
+      auto_mode_auto: 'Otomatik',
+      auto_cap_revert: 'Kapanınca Geri Al',
+      btn_quick_fix: 'Seçilenleri Güvenle Düzelt (Otomatik Yedekli)',
+      hub_right_title: 'Sistem Sağlık Raporu',
+      btn_ai_plan: 'AI Çözüm Planı',
+      health_overall: 'SAĞLIK',
+      ring_click_hint: 'Tıkla: AI teşhis & otomatik çözüm',
+      lbl_cache: 'Önbellek',
+      lbl_dups: 'Gereksizler',
+      lbl_dl: 'İndirilenler',
+      top_ram_title: 'En Çok RAM Kullanan Süreçler',
+      ai_banner_title: 'Core Optimizer AI Asistan',
+      ai_banner_sub: 'Kişisel çevrimdışı sistem teşhis ve optimizasyon eşlikçin.',
+      btn_ask_ai: "AI'ya Sor",
+      insight_title: 'Bugünün AI Önerisi',
+      insight_default: 'Sağlık raporuna tıklayarak başlangıç uygulamaları, arka plan WebView yükleri ve C: önbelleklerini tek onayda otomatik çözebilirsin.',
+      launcher_title: 'Hızlı Kapsül Modu',
+      launcher_desc: 'Oyun, dengeli günlük kullanım (film/tarayıcı/sosyal medya), kurgu veya iş istasyonu modunu tek tıkla başlat — işlem öncesi otomatik yedek alınır.',
+      btn_start_capsule: 'Kapsülü Başlat',
+      btn_dry_run_short: 'Önizle (Dry-Run)',
+      cleanup_title: 'C: Disk Temizleme Merkezi',
+      cleanup_sub: 'Yalnızca C: diskini tarar — Belgelerim (Documents) hariç tutulur. %100 Geri Alınabilir.',
+      btn_sel_all: 'Tümünü Seç',
+      btn_undo_last: 'Son Temizliği Geri Al',
+      btn_scan_c: 'C: Diskini Tara',
+      tab_cookies: 'Çerez & Önbellek (C:)',
+      tab_dups: 'C: Gereksiz Dosyalar (Belgelerim Hariç)',
+      tab_downloads: 'İndirilenler Yaşam Döngüsü',
+      btn_dl_select_rec: 'Önerilenleri Seç',
+      btn_refresh: 'Yenile',
+      dl_safe_note: 'Seçilen dosyalar kalıcı silinmez; Windows Geri Dönüşüm Kutusuna taşınır ve denetim günlüğüne kaydedilir.',
+      shield_text: 'Yalnızca C: • Belgelerim Korunur',
+      cleanup_safe_note: 'Temizlenen dosyalar geri alma kasasına yedeklenir — tek tıkla geri yükleyebilirsiniz.',
+      btn_undo: 'Geri Al',
+      btn_clean_now: 'Tek Tıkla Temizle',
+      dup_safe_note: 'Seçilen kopyalar kalıcı silinmez, Windows Geri Dönüşüm Kutusuna taşınır.',
+      btn_recycle_dups: 'Geri Dönüşüm Kutusuna Taşı',
+      backup_title: 'Yedek & Geri Al • 1-Tık Geri Dönüş Merkezi',
+      backup_sub: 'Her kapsül, DNS/TCP-IP değişikliği ve disk temizliği öncesi otomatik yedek alınır — tek tıkla eski haline dönebilirsin.',
+      backup_guide_title: 'Nasıl Çalışır? (3 Adımda Geri Dönüş)',
+      backup_guide_badge: '%100 Geri Alınabilir',
+      backup_step1_t: 'Otomatik Yedek Oluşur',
+      backup_step1_d: 'Bir kapsül, DNS/TCP-IP ayarı, ince ayar veya C: temizliği başlattığınızda mevcut ayarlarınız işlem öncesi otomatik yedeklenir.',
+      backup_step2_t: 'Tek Tıkla Eski Ayarlara Dönün',
+      backup_step2_d: '"Geri Al" butonu güç planı, Game DVR, DNS, başlangıç ve TCP/IP kayıt anahtarlarını birebir önceki durumuna döndürür.',
+      backup_step3_t: 'Temizlenen Dosyaları Geri Yükleyin',
+      backup_step3_d: 'Temizlenen önbellekler kasa yedeğinden geri yüklenir; silinen indirme/kopya dosyalar ise Windows Geri Dönüşüm Kutusunda güvenle saklanır.',
+      btn_manual_snap: 'Manuel Yedek Al',
+      btn_recycle_bin: 'Geri Dönüşüm Kutusu',
+      snap_list_title: 'Sistem Ayar Yedekleri',
+      snap_list_sub: 'Güç planı, Game DVR, DNS, başlangıç kayıtları ve TCP/IP ayarları',
+      undo_list_title: 'Temizlenen Dosya Kasası',
+      undo_list_sub: 'Geri yüklenebilir kasa dosyaları ve Geri Dönüşüm Kutusu geçmişi',
+      ai_chat_title: 'Core Optimizer AI Komut Merkezi',
+      ai_local_badge: 'YEREL NÖRAL MOTOR',
+      btn_send: 'Gönder',
+      cmd_catalog_title: 'Komut Kataloğu',
+      tool_specs: 'Donanım & İzleme',
+      tool_findings: 'Bulgular',
+      tool_bloat: 'Bloatware & Disk',
+      tool_opt: 'Tekil İnce Ayarlar',
+      tool_thermal: 'Isı & Fan',
+      tool_sys: 'Sistem Bütünlüğü',
+      tool_drv: 'Sürücüler',
+      nav_home: 'Kapsül',
+      nav_dns: 'Akıllı DNS',
+      home_dns_title: 'Akıllı DNS & Ağ',
+      home_dns_desc: 'Konumuna göre en hızlı DNS sunucusunu (Cloudflare, Google, Quad9, AdGuard, OpenDNS) canlı ms testiyle bul ve tek tıkla uygula.',
+      dns_title: 'Akıllı DNS • Hız Testi & Ağ Optimizasyonu',
+      dns_sub: 'Konumuna göre en hızlı DNS sunucusunu canlı ms testiyle bul, tek tıkla uygula — değişiklik öncesi otomatik Snapshot yedeği alınır.',
+      btn_dns_flush: 'DNS Önbellek Temizle',
+      btn_dns_bench: 'Canlı Hız Testi (ms)',
+      dns_list_title: 'DNS Sağlayıcıları — Konuma Göre Canlı Gecikme Karşılaştırması',
+      dns_ready_pill: 'Test İçin Hazır',
+      dns_safe_note: 'Her DNS değişikliği öncesi mevcut bağdaştırıcı ve IPv4 DNS ayarınız Yedek & Geri Al (BackupSnapshot) kaydına işlenir.',
+      btn_dns_revert_snap: 'Önceki DNS Yedeğine Dön',
+      btn_dns_revert_auto: 'Otomatik (DHCP) DNS\'e Dön',
+      netq_title: 'Bağlantı Kalitesi (Ping & Jitter) & Düşük Gecikme Modu',
+      netq_ready_pill: 'Test İçin Hazır',
+      btn_netq_test: 'Tümünü Tara (Ping & Bufferbloat)',
+      netq_tcp_title: 'TCP/IP Düşük Gecikme Modu (Windows Ağ Yığını)',
+      netq_safe_note: 'Değişiklik öncesi 4 kayıt anahtarının tam durumu (yoksa "tanımlı değil" bilgisiyle) BackupSnapshot yedeğine alınır; tek tıkla eksiksiz geri döner.',
+      btn_netq_apply: 'Düşük Gecikme Modunu Uygula',
+      btn_netq_revert: 'Varsayılan Ağ Ayarlarına Dön',
+      nav_cleanup: 'Disk Temizle',
+      nav_backups: 'Yedek & Geri Al',
+      nav_ai: 'AI Asistan',
+      nav_tools: 'Araçlar',
+    },
+    en: {
+      tagline: 'One capsule • Zero guesswork • 100% reversible',
+      status_ready: 'System Ready',
+      guard_on: 'Live Guard',
+      guard_off: 'Guard Paused',
+      theme_auto: 'Auto',
+      btn_scan: 'Quick Health Scan',
+      hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
+      hero_quote: '"One capsule. Zero guesswork. 100% reversible PC optimization with automatic snapshots before every change."',
+      focus_title: "Today's Maintenance Focus",
+      focus_open_hint: 'View Goals ›',
+      focus_sub: '1-minute 5-category health check ready — click to manage goals',
+      goals_modal_title: "Today's Maintenance Goals",
+      goals_modal_sub: 'Complete goals individually or all at once based on live status (100% Reversible)',
+      goals_safe_note: 'Every goal creates an automatic backup first — revert anytime from Backup & Undo.',
+      celeb_title: 'All Daily Goals Completed!',
+      celeb_sub: '5 / 5 maintenance goals completed and permanently saved.',
+      btn_close: 'Close',
+      btn_run_goals: 'Complete Pending Goals',
+      flow_cpu: 'CPU LOAD',
+      flow_ram: 'RAM MEMORY',
+      flow_disk: 'C: FREE SPACE',
+      flow_temp: 'GPU & TEMP',
+      flow_goals: 'DAILY GOALS',
+      flow_guard: 'LIVE GUARD',
+      flow_health_lbl: 'SYSTEM',
+      kpi_cpu: 'CPU Load',
+      kpi_ram: 'RAM Memory',
+      kpi_disk: 'C: Free Space',
+      kpi_health: 'System Health',
+      hub_left_title: 'Capsules & Quick Health',
+      tab_quick: 'Quick Health',
+      tab_capsules: 'Capsules',
+      tab_findings: 'Findings',
+      btn_goto_cleanup: 'Open Disk Cleanup',
+      auto_cap_title: 'Smart Auto-Capsule',
+      auto_mode_suggest: 'Suggest',
+      auto_mode_auto: 'Auto',
+      auto_cap_revert: 'Auto-Revert on Exit',
+      btn_quick_fix: 'Fix Selected Safely (Auto-Snapshot)',
+      hub_right_title: 'System Health Report',
+      btn_ai_plan: 'AI Fix Plan',
+      health_overall: 'HEALTH',
+      ring_click_hint: 'Click: AI diagnosis & automatic fixes',
+      lbl_cache: 'Caches',
+      lbl_dups: 'Duplicates',
+      lbl_dl: 'Downloads',
+      top_ram_title: 'Top Memory-Consuming Processes',
+      ai_banner_title: 'Core Optimizer AI Assistant',
+      ai_banner_sub: 'Your offline local PC diagnostics & optimization companion.',
+      btn_ask_ai: 'Ask AI',
+      insight_title: "Today's AI Insight",
+      insight_default: 'Click your health report to auto-fix startup apps, background WebView load, and C: caches with one approval.',
+      launcher_title: 'Quick Capsule Mode',
+      launcher_desc: 'Launch Gaming, Balanced Daily Use (movies/browsing/social media), Editing, or Workstation mode in one click — auto-snapshot saved first.',
+      btn_start_capsule: 'Start Capsule',
+      btn_dry_run_short: 'Preview (Dry-Run)',
+      cleanup_title: 'C: Disk Cleanup Center',
+      cleanup_sub: 'Scans C: drive only — Documents strictly excluded. 100% Reversible.',
+      btn_sel_all: 'Select All',
+      btn_undo_last: 'Undo Last Cleanup',
+      btn_scan_c: 'Scan C: Drive',
+      tab_cookies: 'Cookies & Caches (C:)',
+      tab_dups: 'C: Unnecessary Files (No Docs)',
+      tab_downloads: 'Downloads Lifecycle',
+      btn_dl_select_rec: 'Select Recommended',
+      btn_refresh: 'Refresh',
+      dl_safe_note: 'Selected files are never permanently deleted; they move to the Windows Recycle Bin and are logged.',
+      shield_text: 'C: Drive Only • Documents Protected',
+      cleanup_safe_note: 'Cleaned files are backed up to the Undo Vault — restore anytime in 1 click.',
+      btn_undo: 'Undo',
+      btn_clean_now: '1-Click Clean',
+      dup_safe_note: 'Selected copies are never permanently deleted — moved to the Windows Recycle Bin.',
+      btn_recycle_dups: 'Move to Recycle Bin',
+      backup_title: 'Backup & Undo • 1-Click Recovery Center',
+      backup_sub: 'Every capsule, DNS/TCP-IP tweak, and disk cleanup saves an automatic backup first — revert anything in one click.',
+      backup_guide_title: 'How It Works (3-Step Recovery)',
+      backup_guide_badge: '100% Reversible',
+      backup_step1_t: 'Automatic Backup Created',
+      backup_step1_d: 'Whenever you launch a capsule, change DNS/TCP-IP, apply a tweak, or clean C:, your prior settings are saved automatically.',
+      backup_step2_t: '1-Click Settings Revert',
+      backup_step2_d: 'Clicking "Revert" restores your exact previous power plan, Game DVR, DNS, startup entries, and TCP/IP registry keys.',
+      backup_step3_t: 'Restore Cleaned Files Anytime',
+      backup_step3_d: 'Cleaned caches can be restored from the vault in one click; recycled downloads and duplicates stay safely in Windows Recycle Bin.',
+      btn_manual_snap: 'Create Snapshot',
+      btn_recycle_bin: 'Open Recycle Bin',
+      snap_list_title: 'System Settings Backups',
+      snap_list_sub: 'Power plan, Game DVR, DNS, startup entries, and TCP/IP settings',
+      undo_list_title: 'Cleaned File Vault',
+      undo_list_sub: 'Restorable cache vault files and Recycle Bin audit history',
+      ai_chat_title: 'Core Optimizer AI Command Hub',
+      ai_local_badge: 'LOCAL NEURAL ENGINE',
+      btn_send: 'Send',
+      cmd_catalog_title: 'Command Catalog',
+      tool_specs: 'Hardware',
+      tool_findings: 'Findings',
+      tool_bloat: 'Bloatware & Disk',
+      tool_opt: 'Single Tweaks',
+      tool_thermal: 'Thermal & Fan',
+      tool_sys: 'System Integrity',
+      tool_drv: 'Drivers',
+      nav_home: 'Capsules',
+      nav_dns: 'Smart DNS',
+      home_dns_title: 'Smart DNS & Network',
+      home_dns_desc: 'Benchmark Cloudflare, Google, Quad9, AdGuard & OpenDNS live (ms) for your ISP & location and apply in 1 click.',
+      dns_title: 'Smart DNS • Speed Benchmark & Network',
+      dns_sub: 'Measure live DNS resolution latency (ms) for your location & ISP, apply in 1 click with an automatic BackupSnapshot.',
+      btn_dns_flush: 'Flush DNS Cache',
+      btn_dns_bench: 'Run Live Speed Test (ms)',
+      dns_list_title: 'DNS Providers — Live Latency Comparison',
+      dns_ready_pill: 'Ready to Test',
+      dns_safe_note: 'Before every DNS change, your current adapter and IPv4 DNS are saved as a 1-click reversible BackupSnapshot.',
+      btn_dns_revert_snap: 'Restore Previous DNS Snapshot',
+      btn_dns_revert_auto: 'Switch to Auto (DHCP) DNS',
+      netq_title: 'Connection Quality (Ping & Jitter) & Low-Latency Mode',
+      netq_ready_pill: 'Ready to Test',
+      btn_netq_test: 'Scan All (Ping & Bufferbloat)',
+      netq_tcp_title: 'TCP/IP Low-Latency Mode (Windows Network Stack)',
+      netq_safe_note: 'Before changes, all 4 registry keys (including absent-key state) are saved to a BackupSnapshot and restored identically in 1 click.',
+      btn_netq_apply: 'Apply Low-Latency Mode',
+      btn_netq_revert: 'Restore Default Network Settings',
+      nav_cleanup: 'Disk Cleanup',
+      nav_backups: 'Backup & Undo',
+      nav_ai: 'AI Assistant',
+      nav_tools: 'Tools',
+    },
+  };
+
+  const state = {
+    lang: 'en',
+    activeView: 'home',
+    activeTool: 'specs',
+    selectedLauncherCapsule: 'gaming',
+    activeCapsuleId: '',
+    customApps: [],
+    capsules: [],
+    drives: [],
+    specs: null,
+    scan: null,
+    cleanupItems: [],
+    cleanupSelected: new Set(),
+    dupSelected: new Set(),
+    downloadsLifecycle: [],
+    downloadsSelected: new Set(),
+    downloadsInitialized: false,
+    dnsStatus: null,
+    dnsBenchmark: null,
+    dnsBenchmarking: false,
+    netLatencyStatus: null,
+    netQualityDiag: null,
+    netQualityTesting: false,
+    netQualityTargetIp: '1.1.1.1',
+    qhSelected: new Set(['cache', 'duplicates', 'performance', 'bloat', 'drivers_sys']),
+    completedGoals: new Set(),
+    backups: { snapshots: [], cleanup_backups: [], recycle_logs: [] },
+    isScanning: false,
+    wasScanning: false,
+    guardEnabled: true,
+    autoCapsule: {
+      enabled: true,
+      mode: 'suggest',
+      revert_enabled: true,
+      cooldown_sec: 60,
+      active_snapshot_id: '',
+      trigger_app: '',
+      triggered_capsule_id: '',
+    },
+    seenAlertIds: new Set(),
+    motionPaused: false,
+    cpuHistory: [14, 18, 22, 19, 25, 21, 17, 24],
+    diskHistory: [42, 48, 55, 50, 62, 58, 66, 70],
+    liveCpuPct: 12,
+    liveRamPct: 36,
+    liveDiskPct: 24,
+    liveDiskText: '—',
+    liveGpuTemp: null,
+    liveGpuPower: null,
+    themeMode: 'good',
+    themePreviewOverride: null, // null (auto live) | 'good' | 'medium' | 'bad'
+    chatSeeded: false,
+    lastCapsuleDelta: null,
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const tr = (t, e) => (state.lang === 'en' ? e : t);
+  const ci = (name, cls = '') => (window.ci ? window.ci(name, cls) : '');
+  const capsuleIcon = (cid, cls = '') => (window.capsuleIcon ? window.capsuleIcon(cid, cls) : '');
+  const quickHealthIcon = (catId, cls = '') => (window.quickHealthIcon ? window.quickHealthIcon(catId, cls) : '');
+  const stripLeadingIcon = (s) =>
+    String(s || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F✦◫↺◈⚙◎◐⛨⟳⏸❐▾▶⬇🏆🥈⚡🌐🎮🌿🎬💻🧩🤖🗑👁🛡🧹📅🔗⚠]+\s*/u, '');
+
+  async function apiGet(path) {
+    const res = await fetch(path, { headers: { 'X-CoreOptimizer-Token': TOKEN } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function apiPost(path, body = {}) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CoreOptimizer-Token': TOKEN },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function toast(msg, kind = 'info') {
+    const stack = $('#toastStack');
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.textContent = msg;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-6px)';
+      el.style.transition = 'opacity 0.25s, transform 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 4200);
+  }
+
+  function syncGuardButton() {
+    const btn = $('#guardToggleBtn');
+    const txt = $('#guardToggleText');
+    if (!btn || !txt) return;
+    btn.classList.toggle('active', !!state.guardEnabled);
+    txt.textContent = state.guardEnabled ? tr('Canlı Koruma', 'Live Guard') : tr('Koruma Kapalı', 'Guard Paused');
+  }
+
+  function showAnomalyPopup(alert) {
+    const stack = $('#anomalyAlertStack');
+    if (!stack || !alert || !alert.alert_id) return;
+    // Maksimum 3 eşzamanlı kart göster
+    while (stack.children.length >= 3) {
+      stack.firstElementChild.remove();
+    }
+    const card = document.createElement('article');
+    card.className = `anomaly-popup severity-${alert.severity === 'critical' ? 'critical' : 'warn'}`;
+    card.dataset.alertId = alert.alert_id;
+    const badgeHtml = alert.metric_badge ? `<span class="anomaly-badge">${escHtml(alert.metric_badge)}</span>` : '';
+    const fixLabel =
+      (alert.action_hint || '').startsWith('run_capsule:')
+        ? `${ci('sparkle')} ${tr('Kapsülü Başlat', 'Start Capsule')}`
+        : alert.action_hint === 'open_tool:thermal'
+          ? `${ci('thermometer')} ${tr('Isı & Fanı Aç', 'Open Thermal')}`
+          : alert.action_hint === 'nav:cleanup'
+            ? `${ci('disk')} ${tr('Disk Temizle', 'Disk Cleanup')}`
+            : alert.action_hint === 'nav:backups'
+              ? `${ci('history')} ${tr('Yedekleri Gör', 'View Backups')}`
+              : `${ci('sparkle')} ${tr('AI ile Çöz', 'Fix with AI')}`;
+    card.innerHTML = `
+      <div class="anomaly-head">
+        <span class="anomaly-beacon" aria-hidden="true"></span>
+        <div class="anomaly-title">${escHtml(stripLeadingIcon(alert.title))}</div>
+        ${badgeHtml}
+        <button type="button" class="anomaly-close" data-anomaly-dismiss="${escHtml(alert.alert_id)}" aria-label="Kapat">${ci('close')}</button>
+      </div>
+      <div class="anomaly-msg">${escHtml(alert.message)}</div>
+      <div class="anomaly-foot">
+        <span class="anomaly-time">${ci('alert')} ${escHtml(alert.timestamp || '')} • Core Optimizer</span>
+        <div class="anomaly-actions">
+          <button type="button" class="anomaly-btn-fix" data-anomaly-fix="${escHtml(alert.action_hint || 'open_health_modal')}" data-alert-id="${escHtml(alert.alert_id)}">${fixLabel}</button>
+          <button type="button" class="anomaly-btn-ok" data-anomaly-dismiss="${escHtml(alert.alert_id)}">${tr('Anladım', 'Dismiss')}</button>
+        </div>
+      </div>`;
+    stack.appendChild(card);
+
+    let hover = false;
+    card.addEventListener('mouseenter', () => { hover = true; });
+    card.addEventListener('mouseleave', () => { hover = false; });
+
+    const scheduleClose = () => {
+      setTimeout(() => {
+        if (!card.isConnected) return;
+        if (hover) { scheduleClose(); return; }
+        card.classList.add('closing');
+        setTimeout(() => card.remove(), 260);
+      }, 16000);
+    };
+    scheduleClose();
+  }
+
+  function processIncomingAnomalies(list, isBootstrap = false) {
+    if (!Array.isArray(list)) return;
+    // Süresi dolmuş / kapatılmış uyarıları DOM'dan temizle (oyundan çıkınca eski öneri görünmesin)
+    const stack = $('#anomalyAlertStack');
+    if (stack) {
+      const activeIds = new Set(list.map((a) => a && a.alert_id).filter(Boolean));
+      Array.from(stack.children).forEach((el) => {
+        const aid = el.dataset && el.dataset.alertId;
+        if (aid && !activeIds.has(aid)) el.remove();
+      });
+    }
+    if (!list.length) return;
+    const nowSec = Date.now() / 1000;
+    // En eskiden en yeniye sırala ki en yeni en altta çıksın
+    const ordered = [...list].reverse();
+    for (const al of ordered) {
+      if (!al || !al.alert_id || state.seenAlertIds.has(al.alert_id)) continue;
+      state.seenAlertIds.add(al.alert_id);
+      // Windows sağ alt Gizli Simgeler tepsisinden zaten gösterildiyse pencere içinde tekrar açma
+      if (al.os_notified) continue;
+      if (isBootstrap && al.created_ts && (nowSec - al.created_ts) > 25) {
+        continue;
+      }
+      showAnomalyPopup(al);
+    }
+  }
+
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function updateGreeting() {
+    const hr = new Date().getHours();
+    let g;
+    if (hr >= 5 && hr < 12) g = tr('İyi Sabahlar,', 'Good Morning,');
+    else if (hr >= 12 && hr < 17) g = tr('İyi Günler,', 'Good Afternoon,');
+    else if (hr >= 17 && hr < 22) g = tr('İyi Akşamlar,', 'Good Evening,');
+    else g = tr('İyi Geceler,', 'Good Night,');
+    const el = $('#greetingLine');
+    if (el && el.textContent !== g) el.textContent = g;
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = state.lang;
+    const dict = I18N[state.lang] || I18N.en;
+    $$('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k]) el.textContent = dict[k];
+    });
+    $$('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+    $('#aiChatInput').placeholder = tr(
+      "Komut yaz veya sor (örn: /gaming, /temizle, /gerial, 'bilgisayarım yavaş')...",
+      "Type a command or ask (e.g. /gaming, /cleanup, /revert, 'why is my PC slow?')..."
+    );
+    const titlePairs = [
+      ['#guardToggleBtn', tr('Canlı Anomali Korumasını Aç / Kapat', 'Toggle Live Anomaly Guard')],
+      ['#themePreviewSwitch', tr('Tema Önizleme (Canlı / İyi / Orta / Kritik)', 'Theme Preview (Auto / Good / Moderate / Critical)')],
+      ['[data-theme-preview="auto"]', tr('Canlı Sistem Durumu (Otomatik)', 'Live System State (Auto)')],
+      ['[data-theme-preview="good"]', tr('İyi Durum Önizlemesi (Yeşil Tema)', 'Optimal State Preview (Green Theme)')],
+      ['[data-theme-preview="medium"]', tr('Orta Düzey Önizlemesi (Turuncu Tema)', 'Moderate State Preview (Orange Theme)')],
+      ['[data-theme-preview="bad"]', tr('Kritik Düzey Önizlemesi (Kırmızı Tema)', 'Critical State Preview (Red Theme)')],
+      ['#guardTestBtn', tr('Sağ Alt Anomali Uyarısını Test Et', 'Test Bottom-Right Anomaly Alert')],
+      ['#motionToggleBtn', tr('Animasyonları Duraklat / Oynat', 'Pause / Play Animations')],
+      ['#hubRefreshBtn', tr('Yeniden Tara', 'Rescan')],
+      ['#autoCapCooldownSel', tr('Bekleme süresi (Cooldown)', 'Cooldown')],
+      ['.rail-item[data-run-capsule="gaming"]', tr('Oyun Kapsülü (FPS & Düşük Gecikme)', 'Gaming Capsule (FPS & Low Latency)')],
+      ['.rail-item[data-run-capsule="balanced"]', tr('Dengeli / Günlük Kullanım (Film, Tarayıcı, Sosyal Medya)', 'Balanced / Daily Use (Movies, Browsing, Social Media)')],
+      ['.rail-item[data-run-capsule="editing"]', tr('Kurgu & Tasarım Kapsülü', 'Editing & Design Capsule')],
+      ['.rail-item[data-run-capsule="workstation"]', tr('İş İstasyonu Kapsülü', 'Workstation Capsule')],
+      ['#railCustomBtn', tr('Özel Uygulamalar Kapsülü', 'Custom Apps Capsule')],
+      ['.mc-pill[data-pick-cap="gaming"]', tr('Oyun', 'Gaming')],
+      ['.mc-pill[data-pick-cap="balanced"]', tr('Dengeli / Günlük Kullanım', 'Balanced / Daily Use')],
+      ['.mc-pill[data-pick-cap="editing"]', tr('Kurgu', 'Editing')],
+      ['.mc-pill[data-pick-cap="workstation"]', tr('İş İstasyonu', 'Workstation')],
+    ];
+    for (const [sel, ttl] of titlePairs) {
+      const node = $(sel);
+      if (node) node.title = ttl;
+    }
+    updateGreeting();
+    renderAll();
+  }
+
+  // ==================== UNIFIED GLOBAL SYSTEM-HEALTH THEME ====================
+  const THEME_STOPS = {
+    good: {
+      wg0: '#10b981', wg1: '#bef264',
+      rg0: '#10b981', rg1: '#84cc16', rg2: '#d9f99d',
+      ba0: 'rgba(132,204,22,0.52)', ba1: 'rgba(34,197,94,0.20)', ba2: 'rgba(34,197,94,0)',
+      starA: '132,204,22', starB: '74,222,128',
+    },
+    medium: {
+      wg0: '#ea580c', wg1: '#fde047',
+      rg0: '#ea580c', rg1: '#f97316', rg2: '#fdba74',
+      ba0: 'rgba(249,115,22,0.52)', ba1: 'rgba(245,158,11,0.22)', ba2: 'rgba(245,158,11,0)',
+      starA: '249,115,22', starB: '251,191,36',
+    },
+    bad: {
+      wg0: '#b91c1c', wg1: '#fda4af',
+      rg0: '#b91c1c', rg1: '#ef4444', rg2: '#fca5a5',
+      ba0: 'rgba(239,68,68,0.55)', ba1: 'rgba(244,63,94,0.22)', ba2: 'rgba(244,63,94,0)',
+      starA: '239,68,68', starB: '251,113,133',
+    },
+  };
+
+  function getEffectiveHealthScore(fallback = null) {
+    if (state.themePreviewOverride === 'bad') return 34;
+    if (state.themePreviewOverride === 'medium') return 64;
+    if (state.themePreviewOverride === 'good') return 94;
+    if (state.scan && state.scan.health_score != null) return Number(state.scan.health_score);
+    return fallback;
+  }
+
+  function syncOpenModalsHealth() {
+    const score = getEffectiveHealthScore(null);
+    const aiScoreEl = $('#aiModalScore');
+    if (aiScoreEl && $('#aiModal')?.open) {
+      aiScoreEl.textContent = score != null ? tr(`%${score} SAĞLIK`, `${score}% HEALTH`) : 'AI';
+    }
+    if ($('#focusGoalsModal')?.open) {
+      renderFocusGoalsModal();
+    }
+  }
+
+  function computeGlobalHealthMode() {
+    if (state.themePreviewOverride === 'bad') {
+      return { mode: 'bad', speedMult: 1.55, health: 34, label: tr('KRİTİK (DEMO)', 'CRITICAL (DEMO)') };
+    }
+    if (state.themePreviewOverride === 'medium') {
+      return { mode: 'medium', speedMult: 1.2, health: 64, label: tr('ORTA (DEMO)', 'MODERATE (DEMO)') };
+    }
+    if (state.themePreviewOverride === 'good') {
+      return { mode: 'good', speedMult: 0.92, health: 94, label: tr('İYİ (DEMO)', 'OPTIMAL (DEMO)') };
+    }
+
+    const cpu = Number(state.liveCpuPct || 0);
+    const ram = Number(state.liveRamPct || 0);
+    const gpuT = state.liveGpuTemp;
+    const health = getEffectiveHealthScore(85);
+    const hasCritical = document.querySelectorAll('#anomalyAlertStack .severity-critical').length > 0;
+
+    if (hasCritical || health < 55 || cpu >= 80 || ram >= 88 || (gpuT != null && gpuT >= 80)) {
+      return { mode: 'bad', speedMult: 1.55, health, label: tr('KÖTÜ', 'CRITICAL') };
+    }
+    if (health < 75 || cpu >= 52 || ram >= 76 || (gpuT != null && gpuT >= 68)) {
+      return { mode: 'medium', speedMult: 1.2, health, label: tr('ORTA', 'MODERATE') };
+    }
+    return { mode: 'good', speedMult: 0.92, health, label: tr('İYİ', 'OPTIMAL') };
+  }
+
+  function previewSystemTheme(mode = null) {
+    const order = ['auto', 'medium', 'bad', 'good'];
+    let target = mode;
+    if (!target) {
+      const cur = state.themePreviewOverride || 'auto';
+      target = order[(order.indexOf(cur) + 1) % order.length];
+    }
+    state.themePreviewOverride = target === 'auto' ? null : (THEME_STOPS[target] ? target : null);
+    const hs = getHealthState();
+    applyGlobalTheme(hs.mode);
+    $$('[data-theme-preview]').forEach((b) => {
+      const val = b.dataset.themePreview;
+      b.classList.toggle('active', (state.themePreviewOverride || 'auto') === val);
+    });
+    renderHome();
+    syncOpenModalsHealth();
+    if (state.themePreviewOverride === 'medium') {
+      toast(tr('Orta Düzey (Turuncu) tema önizlemesi aktif — Canlı moda dönmek için "Oto" seçin.', 'Moderate (Orange) theme preview active — click "Auto" for live mode.'), 'info');
+    } else if (state.themePreviewOverride === 'bad') {
+      toast(tr('Kritik Düzey (Kırmızı) tema önizlemesi aktif — Canlı moda dönmek için "Oto" seçin.', 'Critical (Red) theme preview active — click "Auto" for live mode.'), 'warn');
+    } else if (state.themePreviewOverride === 'good') {
+      toast(tr('İyi Düzey (Yeşil) tema önizlemesi aktif — Canlı moda dönmek için "Oto" seçin.', 'Optimal (Green) theme preview active — click "Auto" for live mode.'), 'ok');
+    } else {
+      toast(tr('Canlı otomatik sistem temasına dönüldü.', 'Returned to live automatic system theme.'), 'ok');
+    }
+    return hs;
+  }
+  window.previewSystemTheme = previewSystemTheme;
+
+  function applyGlobalTheme(mode) {
+    const next = THEME_STOPS[mode] ? mode : 'good';
+    if (state.themeMode === next && document.documentElement.dataset.theme === next) return;
+    state.themeMode = next;
+    document.documentElement.dataset.theme = next;
+    const t = THEME_STOPS[next];
+    const setStop = (id, col) => { const el = $(`#${id}`); if (el) el.setAttribute('stop-color', col); };
+    setStop('wg1Stop0', t.wg0);
+    setStop('wg1Stop1', t.wg1);
+    setStop('rgStop0', t.rg0);
+    setStop('rgStop1', t.rg1);
+    setStop('rgStop2', t.rg2);
+    setStop('baStop0', t.ba0);
+    setStop('baStop1', t.ba1);
+    setStop('baStop2', t.ba2);
+  }
+
+  // ==================== 60FPS COSMIC STARFIELD & CONTINUOUS ENERGY FLOW ====================
+  let bgRaf = null;
+  let orbRaf = null;
+
+  function initCosmicCanvas() {
+    const bg = $('#cosmicBg');
+    const ctx = bg.getContext('2d');
+    const stars = Array.from({ length: 95 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.4,
+      a: Math.random() * Math.PI * 2,
+      sp: Math.random() * 0.014 + 0.004,
+      alt: Math.random() > 0.5,
+    }));
+
+    function resize() {
+      bg.width = window.innerWidth;
+      bg.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawBg() {
+      ctx.clearRect(0, 0, bg.width, bg.height);
+      const pal = THEME_STOPS[state.themeMode] || THEME_STOPS.good;
+      for (const s of stars) {
+        if (!state.motionPaused) s.a += s.sp;
+        const alpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(s.a));
+        ctx.beginPath();
+        ctx.arc(s.x * bg.width, s.y * bg.height, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${s.alt ? pal.starA : pal.starB},${alpha.toFixed(2)})`;
+        ctx.fill();
+      }
+      bgRaf = requestAnimationFrame(drawBg);
+    }
+    drawBg();
+  }
+
+  function initNeuralOrb() {
+    const canvas = $('#neuralOrb');
+    const stage = $('#neuralOrbStage');
+    const metricsCol = $('#flowMetricsCol');
+    if (!canvas || !stage) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let W = 540;
+    let H = 290;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeFlow() {
+      const rect = stage.getBoundingClientRect();
+      W = Math.max(360, Math.round(rect.width || 540));
+      H = Math.max(260, Math.round(rect.height || 290));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    resizeFlow();
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeFlow).observe(stage);
+    }
+    window.addEventListener('resize', resizeFlow);
+
+    // 6 Core Optimizer Channels × 8 Silky Layered Filaments = 48 Continuous Luminous Strands
+    const CHANNELS = 6;
+    const STRANDS_PER_CH = 8;
+    const strands = [];
+    for (let ch = 0; ch < CHANNELS; ch++) {
+      const isTop = ch < 3;
+      const rank = isTop ? (2 - ch) : (ch - 3); // 0 inner .. 2 outer
+      for (let s = 0; s < STRANDS_PER_CH; s++) {
+        const frac = (s / (STRANDS_PER_CH - 1)) - 0.5; // -0.5 .. +0.5
+        strands.push({
+          ch,
+          isTop,
+          rank,
+          frac,
+          phase: ch * 1.15 + s * 0.72 + Math.random() * 1.4,
+          speed: 0.9 + Math.random() * 0.65,
+          amp: 6 + rank * 4 + Math.random() * 6,
+          width: s % 3 === 0 ? 1.35 : 0.78,
+          alpha: s % 3 === 0 ? 0.44 : 0.22,
+          pinchOffset: frac * 18 + (isTop ? -3 : 3) * (rank * 0.45),
+        });
+      }
+    }
+
+    // 108 Continuous Autonomous Travelling Energy Photons with Silky Comet Tails
+    const PHOTON_COUNT = 108;
+    const photons = Array.from({ length: PHOTON_COUNT }, (_, idx) => {
+      const st = strands[idx % strands.length];
+      return {
+        strand: st,
+        u: (idx / PHOTON_COUNT + Math.random() * 0.08) % 1,
+        speed: 0.22 + Math.random() * 0.16,
+        size: 1.25 + Math.random() * 1.15,
+      };
+    });
+
+    // Strict 3-State System Health Color Palettes: Good (Green), Medium (Orange), Bad (Red)
+    const PALETTES = {
+      good: {
+        r: 132, g: 204, b: 22,     // Neon Lime-Green (#84cc16)
+        br: 190, bg: 242, bb: 100, // Bright Lime (#bef264)
+        cr: 240, cg: 253, cb: 212, // White-Green Plasma Core
+      },
+      medium: {
+        r: 249, g: 115, b: 22,     // Vivid Orange (#f97316)
+        br: 253, bg: 186, bb: 116, // Warm Amber-Orange (#fdba74)
+        cr: 255, cg: 243, cb: 224, // Bright Warm Core
+      },
+      bad: {
+        r: 239, g: 68, b: 68,      // Intense Crimson Red (#ef4444)
+        br: 252, bg: 165, bb: 165, // Bright Rose-Red (#fca5a5)
+        cr: 255, cg: 232, cb: 236, // Hot Plasma Core
+      },
+    };
+
+    const cur = { ...PALETTES.good };
+
+    function evalSystemState() {
+      return computeGlobalHealthMode();
+    }
+
+    function cubicPt(t, p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y) {
+      const mt = 1 - t;
+      const mt2 = mt * mt, t2 = t * t;
+      const a = mt2 * mt, b = 3 * mt2 * t, c = 3 * mt * t2, d = t2 * t;
+      return [a * p0x + b * p1x + c * p2x + d * p3x, a * p0y + b * p1y + c * p2y + d * p3y];
+    }
+
+    let lastDomSync = 0;
+    let lastMode = '';
+    function syncHudOverlay(sys) {
+      if (sys.mode !== lastMode) {
+        lastMode = sys.mode;
+        stage.classList.remove('state-good', 'state-medium', 'state-bad');
+        stage.classList.add(`state-${sys.mode}`);
+        applyGlobalTheme(sys.mode);
+      }
+      const cpuEl = $('#flowCpuVal');
+      const ramEl = $('#flowRamVal');
+      const diskEl = $('#flowDiskVal');
+      const tempEl = $('#flowTempVal');
+      const goalsEl = $('#flowGoalsVal');
+      const guardEl = $('#flowGuardVal');
+      const scoreEl = $('#flowHealthPct');
+      const stateEl = $('#flowHealthStateTxt');
+
+      if (cpuEl) cpuEl.textContent = `%${Math.round(state.liveCpuPct || 0)}`;
+      if (ramEl) ramEl.textContent = `%${Math.round(state.liveRamPct || 0)}`;
+      if (diskEl) {
+        if (state.liveDiskText && state.liveDiskText !== '—') {
+          const left = state.liveDiskText.split('/')[0].trim();
+          diskEl.textContent = /gb|tb|mb/i.test(left) ? left : `${left} GB`;
+        } else {
+          diskEl.textContent = `%${Math.round(state.liveDiskPct || 0)}`;
+        }
+      }
+      if (tempEl) {
+        tempEl.textContent = state.liveGpuTemp != null
+          ? `${Math.round(state.liveGpuTemp)} °C`
+          : `~${Math.round(36 + (state.liveCpuPct || 10) * 0.42)} °C`;
+      }
+      if (goalsEl) {
+        const cats = state.scan ? (state.scan.quick_health || []) : [];
+        const tot = cats.length || 5;
+        const done = cats.length
+          ? cats.filter((c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id)).length
+          : state.completedGoals.size;
+        goalsEl.textContent = `${done} / ${tot}`;
+      }
+      if (guardEl) {
+        guardEl.textContent = state.guardEnabled ? tr('AKTİF', 'ACTIVE') : tr('KAPALI', 'OFF');
+      }
+      if (scoreEl) {
+        scoreEl.textContent = state.scan ? `%${Math.round(sys.health)}` : '—';
+      }
+      if (stateEl) {
+        stateEl.textContent = sys.label;
+      }
+    }
+
+    let simT = 0;
+    let lastTs = performance.now();
+
+    function getChannelYs() {
+      if (metricsCol) {
+        const rows = metricsCol.querySelectorAll('.flow-metric-row');
+        if (rows.length === CHANNELS) {
+          return Array.from(rows).map((r) => r.offsetTop + r.offsetHeight / 2);
+        }
+      }
+      const pad = 28;
+      const step = (H - pad * 2) / (CHANNELS - 1);
+      return Array.from({ length: CHANNELS }, (_, i) => pad + i * step);
+    }
+
+    function drawFrame(now) {
+      orbRaf = requestAnimationFrame(drawFrame);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (document.hidden || state.activeView !== 'home') return;
+
+      const sys = evalSystemState();
+      const target = PALETTES[sys.mode] || PALETTES.good;
+
+      // Smooth continuous RGB color transitions (Green <-> Orange <-> Red)
+      const kLerp = Math.min(1, dt * 3.0);
+      for (const key of Object.keys(cur)) {
+        cur[key] += (target[key] - cur[key]) * kLerp;
+      }
+
+      if (!state.motionPaused) {
+        simT += dt * sys.speedMult;
+      }
+
+      lastDomSync += dt;
+      if (lastDomSync > 0.35 || sys.mode !== lastMode) {
+        lastDomSync = 0;
+        syncHudOverlay(sys);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const cr = Math.round(cur.r), cg = Math.round(cur.g), cb = Math.round(cur.b);
+      const br = Math.round(cur.br), bg = Math.round(cur.bg), bb = Math.round(cur.bb);
+      const wr = Math.round(cur.cr), wg = Math.round(cur.cg), wb = Math.round(cur.cb);
+
+      const rowYs = getChannelYs();
+      const colW = metricsCol ? metricsCol.offsetWidth : W * 0.28;
+      const x0 = Math.max(118, colW - 2);
+      const ringCx = W * 0.805;
+      const ringCy = H * 0.50;
+      const ringR = Math.min(H * 0.375, W * 0.165);
+      const xLeaderEnd = x0 + Math.max(18, (ringCx - ringR - x0) * 0.14);
+      const pinchX = xLeaderEnd + (ringCx - ringR - xLeaderEnd) * 0.68;
+      const pinchY = ringCy;
+
+      // Subtle ambient radial glow behind focal pinch & right core ring
+      const pinchGlow = ctx.createRadialGradient(pinchX, pinchY, 2, pinchX, pinchY, ringR * 0.9);
+      pinchGlow.addColorStop(0, `rgba(${wr},${wg},${wb},0.22)`);
+      pinchGlow.addColorStop(0.35, `rgba(${cr},${cg},${cb},0.14)`);
+      pinchGlow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      ctx.fillStyle = pinchGlow;
+      ctx.beginPath();
+      ctx.arc(pinchX, pinchY, ringR * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      const ringHalo = ctx.createRadialGradient(ringCx, ringCy, ringR * 0.55, ringCx, ringCy, ringR * 1.45);
+      ringHalo.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+      ringHalo.addColorStop(0.68, `rgba(${cr},${cg},${cb},0.13)`);
+      ringHalo.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      ctx.fillStyle = ringHalo;
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Switch to additive light blending for silky glowing filaments
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Horizontal feeder lines from the 6 left metric rows
+      for (let ch = 0; ch < CHANNELS; ch++) {
+        const y = rowYs[ch];
+        const lg = ctx.createLinearGradient(x0, y, xLeaderEnd + 16, y);
+        lg.addColorStop(0, `rgba(${cr},${cg},${cb},0.12)`);
+        lg.addColorStop(0.75, `rgba(${br},${bg},${bb},0.48)`);
+        lg.addColorStop(1, `rgba(${cr},${cg},${cb},0.15)`);
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x0, y);
+        ctx.lineTo(xLeaderEnd + 12, y);
+        ctx.stroke();
+
+        // Small luminous junction dot at end of feeder
+        // Rhythmic pulsing emitter node at end of feeder
+        const pulseR = 1.6 + 0.9 * (0.5 + 0.5 * Math.sin(simT * 3.2 + ch * 1.1));
+        ctx.fillStyle = `rgba(${wr},${wg},${wb},0.72)`;
+        ctx.beginPath();
+        ctx.arc(xLeaderEnd, y, pulseR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Compute & draw 48 silky continuous organic Bézier strands + flowing energy streaks
+      const curveCache = new Array(strands.length);
+      for (let i = 0; i < strands.length; i++) {
+        const st = strands[i];
+        const yStart = rowYs[st.ch];
+        const sway1 = Math.sin(simT * st.speed + st.phase) * st.amp;
+        const sway2 = Math.cos(simT * (st.speed * 0.78) + st.phase * 1.3) * (st.amp * 0.65);
+
+        // Segment 1: Horizontal feeder -> Arch crest/trough -> Glowing Pinch Nexus
+        const crestDir = st.isTop ? -1 : 1;
+        const crestMag = H * (0.31 + st.rank * 0.085) + st.frac * 22 + sway1;
+        const cp1x = xLeaderEnd + (pinchX - xLeaderEnd) * 0.42;
+        const cp1y = ringCy + crestDir * crestMag;
+        const cp2x = xLeaderEnd + (pinchX - xLeaderEnd) * 0.74;
+        const cp2y = pinchY + crestDir * (H * 0.09 + Math.abs(st.frac) * 16) + sway2;
+        const px = pinchX + st.frac * 8;
+        const py = pinchY + st.pinchOffset + sway2 * 0.35;
+
+        // Segment 2: Glowing Pinch Nexus -> Sweeping into Top/Bottom Tangent of Right Core Ring
+        const ringDir = st.isTop ? -1 : 1;
+        const targetAngle = ringDir < 0 ? (-Math.PI * 0.5) : (Math.PI * 0.5);
+        const endX = ringCx + Math.cos(targetAngle) * ringR;
+        const endY = ringCy + Math.sin(targetAngle) * ringR;
+        const rcp1x = px + (ringCx - ringR - px) * 0.55;
+        const rcp1y = py + ringDir * (ringR * 0.36 + st.frac * 14);
+        const rcp2x = ringCx - ringR * (0.78 - st.frac * 0.15);
+        const rcp2y = endY - ringDir * (st.frac * 10);
+
+        curveCache[i] = { x0, xLeaderEnd, yStart, cp1x, cp1y, cp2x, cp2y, px, py, rcp1x, rcp1y, rcp2x, rcp2y, endX, endY, ringDir };
+
+        const gradS = ctx.createLinearGradient(xLeaderEnd, yStart, endX, endY);
+        gradS.addColorStop(0, `rgba(${cr},${cg},${cb},${(st.alpha * 0.38).toFixed(2)})`);
+        gradS.addColorStop(0.32, `rgba(${br},${bg},${bb},${(st.alpha * 0.95).toFixed(2)})`);
+        gradS.addColorStop(0.66, `rgba(${wr},${wg},${wb},${Math.min(0.82, st.alpha * 1.45).toFixed(2)})`);
+        gradS.addColorStop(1, `rgba(${br},${bg},${bb},${(st.alpha * 0.9).toFixed(2)})`);
+
+        ctx.strokeStyle = gradS;
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        ctx.moveTo(xLeaderEnd, yStart);
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, px, py);
+        ctx.bezierCurveTo(rcp1x, rcp1y, rcp2x, rcp2y, endX, endY);
+        ctx.stroke();
+
+        // Flowing fiber-optic light pulse dash gliding smoothly along primary strands
+        if (i % 4 === 0) {
+          ctx.save();
+          ctx.setLineDash([28, 120]);
+          ctx.lineDashOffset = -(simT * 115 + i * 23);
+          ctx.strokeStyle = `rgba(${wr},${wg},${wb},0.55)`;
+          ctx.lineWidth = 1.45;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function sampleFlowPoint(u, c) {
+        if (u < 0.14) {
+          const t = Math.max(0, u / 0.14);
+          return [c.x0 + (c.xLeaderEnd - c.x0) * t, c.yStart, t];
+        }
+        if (u < 0.56) {
+          const t = (u - 0.14) / 0.42;
+          const [px2, py2] = cubicPt(t, c.xLeaderEnd, c.yStart, c.cp1x, c.cp1y, c.cp2x, c.cp2y, c.px, c.py);
+          return [px2, py2, 1];
+        }
+        if (u < 0.80) {
+          const t = (u - 0.56) / 0.24;
+          const [px2, py2] = cubicPt(t, c.px, c.py, c.rcp1x, c.rcp1y, c.rcp2x, c.rcp2y, c.endX, c.endY);
+          return [px2, py2, 1];
+        }
+        const t = Math.min(1, (u - 0.80) / 0.20);
+        const startAng = c.ringDir < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        const ang = startAng + (c.ringDir < 0 ? 1 : -1) * t * Math.PI * 0.98;
+        return [ringCx + Math.cos(ang) * ringR, ringCy + Math.sin(ang) * ringR, 1 - t * 0.88];
+      }
+
+      // Continuous Autonomous Travelling Photons with Directional Comet Tails
+      for (let pIdx = 0; pIdx < PHOTON_COUNT; pIdx++) {
+        const ph = photons[pIdx];
+        if (!state.motionPaused) {
+          ph.u = (ph.u + dt * ph.speed * sys.speedMult) % 1;
+        }
+        const stIdx = pIdx % strands.length;
+        const c = curveCache[stIdx];
+        const [x, y, alpha] = sampleFlowPoint(ph.u, c);
+
+        // Directional luminous comet tail trailing smoothly behind each moving dot
+        if (ph.u > 0.03) {
+          const tailStep = 0.011;
+          ctx.beginPath();
+          let started = false;
+          for (let seg = 4; seg >= 0; seg--) {
+            const tu = ph.u - seg * tailStep;
+            if (tu < 0) continue;
+            const [tx, ty] = sampleFlowPoint(tu, c);
+            if (!started) { ctx.moveTo(tx, ty); started = true; }
+            else ctx.lineTo(tx, ty);
+          }
+          if (started) {
+            const [tailX, tailY] = sampleFlowPoint(Math.max(0, ph.u - 4 * tailStep), c);
+            const tg = ctx.createLinearGradient(tailX, tailY, x, y);
+            tg.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+            tg.addColorStop(0.65, `rgba(${br},${bg},${bb},${(0.45 * alpha).toFixed(2)})`);
+            tg.addColorStop(1, `rgba(${wr},${wg},${wb},${(0.9 * alpha).toFixed(2)})`);
+            ctx.strokeStyle = tg;
+            ctx.lineWidth = ph.size * 1.35;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+
+        // Crisp luminous moving photon head
+        const rad = ph.size * 2.4;
+        const pg = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        pg.addColorStop(0, `rgba(255,255,255,${(0.98 * alpha).toFixed(2)})`);
+        pg.addColorStop(0.32, `rgba(${wr},${wg},${wb},${(0.75 * alpha).toFixed(2)})`);
+        pg.addColorStop(0.68, `rgba(${br},${bg},${bb},${(0.32 * alpha).toFixed(2)})`);
+        pg.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Right Double Concentric Core Health Ring + Continuous Rotating Luminous Arcs
+      // Outer delicate frame ring
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.22)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR + 14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Main ring track
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.35)`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner delicate ring
+      ctx.strokeStyle = `rgba(${br},${bg},${bb},0.28)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR - 9, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 2 Continuously Orbiting Bright Plasma Arcs on the Main Ring
+      for (let aIdx = 0; aIdx < 2; aIdx++) {
+        const startA = simT * 0.95 + aIdx * Math.PI;
+        const span = 1.35;
+        ctx.strokeStyle = `rgba(${wr},${wg},${wb},0.78)`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(ringCx, ringCy, ringR, startA, startA + span);
+        ctx.stroke();
+
+        // Glowing leading tip bead
+        const tipX = ringCx + Math.cos(startA + span) * ringR;
+        const tipY = ringCy + Math.sin(startA + span) * ringR;
+        const tg = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 10);
+        tg.addColorStop(0, `rgba(${wr},${wg},${wb},1)`);
+        tg.addColorStop(0.45, `rgba(${br},${bg},${bb},0.6)`);
+        tg.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 12 o'clock & 6 o'clock Anchor Starbursts (signature detail from reference!)
+      for (const anchorY of [ringCy - ringR, ringCy + ringR]) {
+        const ag = ctx.createRadialGradient(ringCx, anchorY, 0, ringCx, anchorY, 9);
+        ag.addColorStop(0, `rgba(${wr},${wg},${wb},0.98)`);
+        ag.addColorStop(0.4, `rgba(${br},${bg},${bb},0.5)`);
+        ag.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(ringCx, anchorY, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    orbRaf = requestAnimationFrame(drawFrame);
+  }
+
+  // ==================== GPU THREE.JS MORPHING AI MODEL ORB (ZERO CPU OVERHEAD) ====================
+  function initAiOrbThree() {
+    const canvas = $('#aiOrbCanvas');
+    if (!canvas || typeof window.THREE === 'undefined') return;
+    const THREE = window.THREE;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+    } catch (_) {
+      return;
+    }
+
+    const size = 112;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(size, size, false);
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
+    camera.position.set(0, 0, 3.65);
+
+    // Structured spherical dot-matrix geometry (exact liquid dotted-cloth aesthetic)
+    const geo = new THREE.SphereGeometry(1.0, 92, 64);
+
+    const AI_ORB_THEMES = {
+      good: {
+        low: new THREE.Color('#059669'),  // Rich Emerald base fold
+        mid: new THREE.Color('#4ade80'),  // Vivid Neon Green body
+        hi: new THREE.Color('#ecfccb'),   // Crisp Lime-White luminous crest
+      },
+      medium: {
+        low: new THREE.Color('#c2410c'),  // Deep Amber-Rust fold
+        mid: new THREE.Color('#f97316'),  // Bright Vivid Orange body
+        hi: new THREE.Color('#fef08a'),   // Warm Gold-White crest
+      },
+      bad: {
+        low: new THREE.Color('#9f1239'),  // Deep Crimson fold
+        mid: new THREE.Color('#ef4444'),  // Plasma Red body
+        hi: new THREE.Color('#ffe4e6'),   // Rose-White crest
+      },
+    };
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: dpr },
+      uColorLow: { value: AI_ORB_THEMES.good.low.clone() },
+      uColorMid: { value: AI_ORB_THEMES.good.mid.clone() },
+      uColorHi: { value: AI_ORB_THEMES.good.hi.clone() },
+    };
+
+    // 100% GPU Vertex + Fragment Shaders — 0% CPU per-frame vertex loops!
+    const vertexShader = `
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vWave;
+      varying float vRim;
+      varying float vGrad;
+
+      void main() {
+        vec3 p = normalize(position);
+        float t = uTime;
+
+        // Multi-octave organic fluid cloth ripples matching reference AI orb
+        float w1 = sin(p.x * 2.6 + t * 1.15) * cos(p.y * 2.4 - t * 0.92) * sin(p.z * 2.5 + t * 0.78);
+        float w2 = sin((p.x * 1.7 + p.y * 2.1) * 2.1 - t * 1.45) * cos((p.y * 1.9 - p.z * 1.6) * 2.0 + t * 1.1);
+        float w3 = cos(p.z * 4.8 - t * 1.75 + p.x * 2.2) * 0.35;
+        float disp = (w1 * 0.22 + w2 * 0.14 + w3 * 0.08);
+
+        vec3 displaced = position * (1.0 + disp);
+        vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        // Crisp perspective-scaled micro-dot size
+        float ridgeBoost = smoothstep(-0.18, 0.28, disp);
+        gl_PointSize = (2.15 + ridgeBoost * 1.25) * uPixelRatio * (3.4 / -mvPosition.z);
+
+        // View-space Fresnel rim for luminous folded silhouette ridges
+        vec3 vNorm = normalize(normalMatrix * normalize(displaced));
+        vec3 vDir = normalize(-mvPosition.xyz);
+        vRim = pow(1.0 - max(dot(vNorm, vDir), 0.0), 1.65);
+        vWave = clamp((disp + 0.28) / 0.56, 0.0, 1.0);
+        vGrad = clamp(p.y * 0.5 + 0.5, 0.0, 1.0);
+      }
+    `;
+
+    const fragmentShader = `
+      uniform vec3 uColorLow;
+      uniform vec3 uColorMid;
+      uniform vec3 uColorHi;
+      varying float vWave;
+      varying float vRim;
+      varying float vGrad;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
+        if (d > 0.5) discard;
+
+        float softDot = smoothstep(0.5, 0.12, d);
+        vec3 baseCol = mix(uColorLow, uColorMid, clamp(vGrad * 0.75 + vWave * 0.35, 0.0, 1.0));
+        vec3 col = mix(baseCol, uColorHi, clamp(vWave * 0.62 + vRim * 0.55, 0.0, 1.0));
+        float alpha = softDot * (0.48 + 0.48 * vRim + 0.22 * vWave);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+      }
+    `;
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const aiOrbPoints = new THREE.Points(geo, mat);
+    scene.add(aiOrbPoints);
+
+    let lastTs = performance.now();
+    function renderAiOrb(now) {
+      requestAnimationFrame(renderAiOrb);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      // Arka planda veya farklı sekmedeyken GPU tüketimini sıfırla
+      if (document.hidden || state.activeView !== 'home') return;
+
+      if (!state.motionPaused) {
+        uniforms.uTime.value += dt * 1.15;
+        aiOrbPoints.rotation.y += dt * 0.24;
+        aiOrbPoints.rotation.x = Math.sin(uniforms.uTime.value * 0.35) * 0.28;
+      }
+
+      // Smooth GPU uniform color sync with unified Green / Orange / Red app theme
+      const pal = AI_ORB_THEMES[state.themeMode] || AI_ORB_THEMES.good;
+      const k = Math.min(1, dt * 3.0);
+      uniforms.uColorLow.value.lerp(pal.low, k);
+      uniforms.uColorMid.value.lerp(pal.mid, k);
+      uniforms.uColorHi.value.lerp(pal.hi, k);
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(renderAiOrb);
+  }
+
+  // ==================== RENDERING HELPERS ====================
+  function renderSparkBars(containerId, values) {
+    const el = $(`#${containerId}`);
+    if (!el) return;
+    const maxV = Math.max(...values, 100);
+    el.innerHTML = values
+      .map((v) => `<div class="spark-bar" style="height:${Math.max(14, Math.round((v / maxV) * 100))}%"></div>`)
+      .join('');
+  }
+
+  function updateMetricsUI(metrics) {
+    if (!Array.isArray(metrics)) return;
+    const cpu = metrics.find((m) => m.key === 'CPU');
+    const ram = metrics.find((m) => m.key === 'RAM');
+    const disk = metrics.find((m) => m.key === 'Disk');
+
+    if (cpu) {
+      $('#kpiCpuVal').textContent = cpu.value;
+      const pct = Math.round((cpu.ratio || 0) * 100);
+      state.liveCpuPct = pct;
+      state.cpuHistory.push(pct);
+      if (state.cpuHistory.length > 8) state.cpuHistory.shift();
+      renderSparkBars('sparkCpu', state.cpuHistory);
+    }
+    if (ram) {
+      $('#kpiRamVal').textContent = ram.value;
+      const p = Math.round((ram.ratio || 0) * 100);
+      state.liveRamPct = p;
+      const y2 = Math.max(6, 32 - Math.round(p * 0.24));
+      $('#ramWavePath').setAttribute('d', `M0,28 Q25,${y2 + 6} 50,${y2} T95,${Math.max(5, y2 - 3)} T120,${y2 + 2}`);
+    }
+    if (disk) {
+      const pct = Math.round((disk.ratio || 0) * 100);
+      state.liveDiskPct = pct;
+      if (disk.free_gb != null && disk.total_gb != null) {
+        const freeStr = Number(disk.free_gb).toFixed(1);
+        const totalStr = Math.round(Number(disk.total_gb));
+        $('#kpiDiskVal').textContent = `${freeStr} / ${totalStr} GB`;
+        state.liveDiskText = `${freeStr} GB`;
+      } else {
+        const m = String(disk.subtitle || '').match(/([\d.]+)\s*GB\s*(boş|free)/i);
+        const tot = String(disk.value || '').split('/')[1];
+        if (m) {
+          $('#kpiDiskVal').textContent = tot ? `${m[1]} / ${tot.trim()}` : `${m[1]} GB`;
+          state.liveDiskText = `${m[1]} GB`;
+        } else {
+          $('#kpiDiskVal').textContent = disk.value;
+          state.liveDiskText = disk.value || '—';
+        }
+      }
+      state.diskHistory[state.diskHistory.length - 1] = pct;
+      renderSparkBars('sparkDisk', state.diskHistory);
+    }
+  }
+
+  function updateRamBars(procs) {
+    const wrap = $('#ramVerticalBars');
+    if (!wrap || !Array.isArray(procs) || !procs.length) return;
+    const maxMb = Math.max(...procs.map((p) => p.mb), 1);
+    const now = new Date().toTimeString().slice(0, 8);
+    $('#ramLiveClock').textContent = `● ${tr('Canlı', 'Live')} • ${now}`;
+    wrap.innerHTML = procs
+      .slice(0, 5)
+      .map((p) => {
+        const h = Math.max(14, Math.round((p.mb / maxMb) * 100));
+        const shortName = p.name.replace(/\.exe$/i, '').slice(0, 10);
+        return `
+          <div class="vbar-col" title="${escHtml(p.name)}: ${p.mb} MB">
+            <div class="vbar-val">${Math.round(p.mb)}M</div>
+            <div class="vbar-track"><div class="vbar-fill" style="height:${h}%"></div></div>
+            <div class="vbar-name">${escHtml(shortName)}</div>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderHome() {
+    const scan = state.scan;
+    const score = getEffectiveHealthScore(null);
+
+    $('#kpiHealthVal').textContent = score != null ? `${score}%` : '—';
+    $('#healthRingPct').textContent = score != null ? (state.lang === 'en' ? `${score}%` : `%${score}`) : '—';
+
+    const circ = 2 * Math.PI * 70; // ~439.8
+    const offset = score != null ? circ * (1 - score / 100) : circ;
+    $('#healthRingCircle').style.strokeDashoffset = offset.toFixed(1);
+
+    $('#statCacheVal').textContent = scan ? scan.total_junk_human : '—';
+    $('#statDupVal').textContent = scan ? scan.total_duplicate_human : '—';
+    $('#statDlVal').textContent = scan ? scan.large_downloads_human : '—';
+
+    // Top status pill
+    const pill = $('#statusPillBtn');
+    pill.classList.remove('clean', 'warning', 'critical', 'neutral');
+    if (state.isScanning) {
+      pill.classList.add('neutral');
+      $('#statusPillText').textContent = tr('Sistem Taranıyor...', 'Scanning System...');
+    } else if (scan) {
+      const issues = scan.findings.filter((f) => f.action_type !== 'none' && !f.applied).length;
+      if (score < 50 || !scan.defender_enabled) {
+        pill.classList.add('critical');
+        $('#statusPillText').textContent = tr(`Kritik Risk (%${score})`, `Critical Risk (${score}%)`);
+      } else if (score >= 82 && issues <= 1) {
+        pill.classList.add('clean');
+        $('#statusPillText').textContent = tr(`Sistem Temiz (%${score})`, `System Clean (${score}%)`);
+      } else {
+        pill.classList.add('warning');
+        $('#statusPillText').textContent = tr(`${issues} İyileştirme Hazır`, `${issues} Fixes Ready`);
+      }
+      $('#aiBannerInsight').textContent = issues > 0
+        ? tr(
+            `Sistem sağlık skorun %${score} — ${issues} iyileştirme alanı tespit ettim (${scan.total_junk_human} önbellek, ${scan.startup_count} başlangıç uygulaması). Hepsini otomatik ve %100 geri alınabilir şekilde çözmemi ister misin?`,
+            `Your health score is ${score}% — I found ${issues} actionable improvements (${scan.total_junk_human} cache, ${scan.startup_count} startup apps). Want me to fix them automatically & reversibly?`
+          )
+        : tr(
+            `Harika! Sistem sağlık skorun %${score} ile tertemiz. İstersen tek tıkla Gaming, Editing veya Workstation kapsülünü başlatabilirsin.`,
+            `Awesome! Your PC looks healthy at ${score}%. You can launch Gaming, Editing, or Workstation capsules in one click.`
+          );
+      $('#todayInsightText').textContent = issues > 0
+        ? tr(
+            `Şu an ${issues} bulgu sistemini yavaşlatıyor. Kartın üstüne tıkla — Core Optimizer AI adım adım ne yapacağını yazsın ve onayladığında hepsini otomatik çözsün.`,
+            `${issues} findings are slowing your PC down. Click here — Core Optimizer AI will explain each step and auto-fix everything upon your approval.`
+          )
+        : tr('Sistem dengeli! Düzenli C: Disk Temizleme ile hızını koruyabilirsin.', 'System balanced! Keep it fast with periodic C: Disk Cleanup.');
+    }
+
+    // Quick Health 5 Categories + Today's Maintenance Goals Sync
+    const isGoalDone = (c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id);
+    const qhList = $('#quickHealthList');
+    const cats = scan ? (scan.quick_health || []) : [];
+    const doneCount = cats.filter((c) => isGoalDone(c)).length;
+    const totalGoals = cats.length || 5;
+    $('#focusRatioText').textContent = `${doneCount} / ${totalGoals}`;
+    $('#focusProgressBar').style.width = `${Math.max(doneCount > 0 ? 18 : 10, Math.round((doneCount / totalGoals) * 100))}%`;
+    if (cats.length) {
+      $('#focusSubText').textContent = doneCount >= totalGoals
+        ? tr('Bugünkü tüm bakım hedeflerin tamamlandı! Tıklayıp detayları gör.', 'All maintenance goals completed today! Click to review.')
+        : tr(`${totalGoals - doneCount} bekleyen bakım hedefin var — tıklayıp tek tek veya topluca gerçekleştir.`, `${totalGoals - doneCount} maintenance goal(s) pending — click to complete.`);
+    }
+
+    if (!cats.length) {
+      qhList.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${tr('Canlı sağlık taraması yürütülüyor...', 'Running live health check...')}</div></div></div>`;
+    } else {
+      qhList.innerHTML = cats
+        .map((c) => {
+          const isDone = isGoalDone(c);
+          const checked = state.qhSelected.has(c.cat_id) ? 'checked' : '';
+          const badgeCls = isDone ? 'ok' : (c.severity === 'warn' || c.status_level === 'critical' ? 'warn' : 'cyan');
+          const badgeTxt = isDone ? tr('Tamam', 'Done') : (c.status_text || c.metric_text || tr('Kontrol', 'Check'));
+          const detailTxt = c.detail_text || c.summary || '';
+          return `
+            <label class="task-row">
+              <input type="checkbox" class="neon-check qh-check" data-qh-id="${escHtml(c.cat_id)}" ${checked}>
+              <div class="task-copy">
+                <div class="task-title">${quickHealthIcon(c.cat_id)} <span>${escHtml(c.title)}</span></div>
+                <div class="task-meta">${escHtml(detailTxt)}</div>
+              </div>
+              <span class="badge-pill ${badgeCls}">${isDone ? `${ci('check')} ` : ''}${escHtml(badgeTxt)}</span>
+            </label>`;
+        })
+        .join('');
+    }
+
+    // 5 Performance Capsules (with Dry-Run Preview button)
+    const capList = $('#capsuleCardsList');
+    capList.innerHTML = (state.capsules || [])
+      .map((c) => {
+        const isAct = c.capsule_id === state.activeCapsuleId;
+        const btnTxt = c.capsule_id === 'custom' ? tr('Seç & Başlat', 'Pick & Run') : (isAct ? `${ci('check')} ${tr('Aktif', 'Active')}` : tr('Başlat', 'Launch'));
+        const sub = c.subtitle || c.tagline || '';
+        const previewArr = Array.isArray(c.highlights) ? c.highlights : (Array.isArray(c.actions_preview) ? c.actions_preview : []);
+        const previewTxt = previewArr.slice(0, 2).join(' • ');
+        const metaTxt = [sub, previewTxt].filter(Boolean).join(' • ');
+        return `
+          <div class="task-row">
+            <div class="task-copy">
+              <div class="task-title">${capsuleIcon(c.capsule_id)} <span>${escHtml(c.title)}</span></div>
+              <div class="task-meta">${escHtml(metaTxt)}</div>
+            </div>
+            <div class="capsule-row-actions">
+              <button type="button" class="btn-glass-pill sm-pill" data-preview-capsule="${escHtml(c.capsule_id)}" title="${tr('Sistemi değiştirmeden simüle et', 'Simulate without changing system')}">${ci('eye')} ${tr('Önizle', 'Dry-Run')}</button>
+              <button type="button" class="${isAct ? 'btn-glass-pill' : 'btn-neon-primary'}" data-run-capsule="${escHtml(c.capsule_id)}">${btnTxt}</button>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    // Findings list inside Hub
+    const fList = $('#hubFindingsList');
+    const findings = scan ? scan.findings : [];
+    if (!findings.length) {
+      fList.innerHTML = `<div class="muted sm">${tr('Tarama bekleniyor...', 'Waiting for scan...')}</div>`;
+    } else {
+      fList.innerHTML = findings
+        .map((f) => renderFindingRow(f))
+        .join('');
+    }
+
+    // Highlight active vertical rail pill
+    $$('.rail-item').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.runCapsule === state.activeCapsuleId);
+    });
+  }
+
+  function renderFindingRow(f) {
+    const bCls = f.impact === 'Yüksek' || f.impact === 'High' ? 'danger' : (f.impact === 'Orta' || f.impact === 'Medium' ? 'warn' : (f.impact === 'İyi' || f.impact === 'Good' ? 'ok' : 'cyan'));
+    const actionBtn = f.action_type === 'none'
+      ? ''
+      : (f.applied
+          ? `<span class="badge-pill ok">${tr('Uygulandı ✓', 'Applied ✓')}</span>`
+          : `<button type="button" class="btn-neon-primary" data-apply-finding="${escHtml(f.rec_id)}">${tr('Uygula', 'Apply')}</button>`);
+    return `
+      <div class="task-row">
+        <div class="task-copy">
+          <div class="task-title"><span class="badge-pill ${bCls}">${escHtml(f.category)} • ${escHtml(f.impact)}</span> ${escHtml(f.title)}</div>
+          <div class="task-meta">${escHtml(f.description)}</div>
+        </div>
+        ${actionBtn}
+      </div>`;
+  }
+
+  // ==================== C: DISK CLEANUP VIEW ====================
+  function renderCleanup() {
+    const items = state.cleanupItems;
+    const list = $('#cleanupItemsList');
+    const activeUndo = (state.backups.cleanup_backups || []).filter((b) => !b.reverted && !b.purged);
+
+    $('#cleanupUndoTopBtn').disabled = activeUndo.length === 0;
+    $('#cleanupUndoFooterBtn').disabled = activeUndo.length === 0;
+    if (activeUndo.length > 0) {
+      $('#cleanupUndoTopBtn').innerHTML = `${ci('history')} ${tr('Geri Al', 'Undo')} (${escHtml(activeUndo[0].size_human)})`;
+    } else {
+      $('#cleanupUndoTopBtn').innerHTML = `${ci('history')} ${tr('Son Temizliği Geri Al', 'Undo Last Cleanup')}`;
+    }
+
+    if (!items.length) {
+      list.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${ci('check')} ${tr('C: diski tertemiz veya taranıyor...', 'C: drive spotless or scanning...')}</div></div></div>`;
+    } else {
+      list.innerHTML = items
+        .map((it) => {
+          const checked = state.cleanupSelected.has(it.item_id) ? 'checked' : '';
+          const bCls = it.is_cookie ? 'warn' : (it.category.includes('Tarayıcı') || it.category.includes('Browser') ? 'cyan' : 'violet');
+          return `
+            <div class="task-row">
+              <input type="checkbox" class="neon-check clean-check" data-clean-id="${escHtml(it.item_id)}" ${checked}>
+              <div class="task-copy">
+                <div class="task-title"><span class="badge-pill ${bCls}">${escHtml(it.category)}</span> ${escHtml(it.name)}</div>
+                <div class="task-meta">${escHtml(it.description)} • ${escHtml(it.path)}</div>
+              </div>
+              <div style="text-align:right;margin-right:6px;">
+                <strong>${escHtml(it.size_human)}</strong>
+                <div class="muted sm">${it.file_count.toLocaleString()} ${tr('dosya', 'files')}</div>
+              </div>
+              <button type="button" class="btn-glass-pill violet" data-clean-single="${escHtml(it.item_id)}">${tr('Temizle', 'Clean')}</button>
+            </div>`;
+        })
+        .join('');
+    }
+
+    // Single-responsibility link strip to Backup & Undo instead of duplicating the full backup list here
+    const undoWrap = $('#cleanupUndoListWrap');
+    if (activeUndo.length) {
+      undoWrap.innerHTML = `
+        <div class="shortcut-strip" style="margin-top:8px;margin-bottom:0;">
+          <div class="muted sm">
+            ${ci('history')} ${tr(
+              `${activeUndo.length} geri yüklenebilir temizlik yedeği hazır (en son: ${activeUndo[0].size_human}).`,
+              `${activeUndo.length} restorable cleanup backup(s) ready in vault (latest: ${activeUndo[0].size_human}).`
+            )}
+          </div>
+          <button type="button" class="btn-glass-pill sm-pill" data-jump-view="backups">
+            ${ci('history')} ${tr('Yedek & Geri Al\'da Yönet', 'Manage in Backup & Undo')}
+          </button>
+        </div>`;
+    } else {
+      undoWrap.innerHTML = '';
+    }
+
+    updateCleanupSummary();
+    renderDuplicates();
+    renderDownloadsLifecycle();
+  }
+
+  function syncDownloadsFromScan(items, forceDefaultSelect = false) {
+    if (!Array.isArray(items)) return;
+    state.downloadsLifecycle = items;
+    const validIds = new Set(items.map((x) => x.item_id));
+    for (const id of Array.from(state.downloadsSelected)) {
+      if (!validIds.has(id)) state.downloadsSelected.delete(id);
+    }
+    if (!state.downloadsInitialized || forceDefaultSelect) {
+      state.downloadsSelected = new Set(
+        items.filter((x) => x.default_selected && !x.protected).map((x) => x.item_id)
+      );
+      state.downloadsInitialized = true;
+    }
+  }
+
+  async function refreshDownloadsLifecycle(forceSelect = false) {
+    try {
+      const r = await apiGet('/api/downloads/lifecycle');
+      if (Array.isArray(r.items)) {
+        syncDownloadsFromScan(r.items, forceSelect);
+        renderDownloadsLifecycle();
+      }
+    } catch (err) {
+      toast(err.message, 'warn');
+    }
+  }
+
+  function renderDownloadsLifecycle() {
+    if (!state.downloadsLifecycle.length && state.scan && Array.isArray(state.scan.downloads_lifecycle)) {
+      syncDownloadsFromScan(state.scan.downloads_lifecycle, false);
+    }
+    const items = state.downloadsLifecycle || [];
+    const wrap = $('#downloadsLifecycleList');
+    const statsEl = $('#dlLifecycleStats');
+    if (!wrap) return;
+
+    const recItems = items.filter((x) => x.default_selected && !x.protected);
+    const protItems = items.filter((x) => x.protected);
+    const recBytes = recItems.reduce((a, b) => a + Number(b.size_bytes || 0), 0);
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <span class="badge-pill warn">${ci('bolt')} ${tr(`${recItems.length} Temizlik Önerisi (${formatBytesJS(recBytes)})`, `${recItems.length} Recommended (${formatBytesJS(recBytes)})`)}</span>
+        <span class="badge-pill ok">${ci('shield')} ${tr(`${protItems.length} Yeni / Proje Dosyası Korunuyor`, `${protItems.length} Recent / Project Protected`)}</span>
+        <span class="badge-pill cyan">${tr(`Toplam ${items.length} Büyük İndirme`, `Total ${items.length} Large Downloads`)}</span>`;
+    }
+
+    if (!items.length) {
+      wrap.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${ci('check')} ${tr('İndirilenler klasöründe 15 MB üzeri kurulum veya arşiv dosyası bulunmadı.', 'No installer or archive files over 15 MB found in Downloads.')}</div></div></div>`;
+      updateDownloadsSummary();
+      return;
+    }
+
+    const badgeForStatus = (key) => {
+      if (key === 'installed_old') return 'danger';
+      if (key === 'stale_archive' || key === 'installed_recent') return 'warn';
+      if (key === 'protected_project') return 'ok';
+      return 'cyan';
+    };
+
+    wrap.innerHTML = items
+      .map((it) => {
+        const chk = state.downloadsSelected.has(it.item_id) ? 'checked' : '';
+        const rowCls = it.protected ? 'dl-row-protected' : (it.default_selected ? 'dl-row-priority' : '');
+        const bCls = badgeForStatus(it.status_key);
+        const ageTxt = it.age_days === 0
+          ? tr('Bugün', 'Today')
+          : tr(`${it.age_days} gün önce`, `${it.age_days}d ago`);
+        return `
+          <div class="task-row ${rowCls}">
+            <input type="checkbox" class="neon-check dl-check" data-dl-id="${escHtml(it.item_id)}" ${chk}>
+            <div class="task-copy">
+              <div class="task-title">
+                <span>${escHtml(it.name)}</span>
+                <span class="badge-pill ${bCls}">${escHtml(it.status_label)}</span>
+                ${it.protected ? `<span class="badge-pill ok">${ci('shield')} ${tr('Korunur', 'Protected')}</span>` : ''}
+              </div>
+              <div class="dl-meta-chips">
+                <span class="dl-age-chip">${ci('calendar')} ${escHtml(ageTxt)} • ${escHtml(it.modified_at)}</span>
+                <span class="dl-age-chip">${escHtml((it.extension || '').toUpperCase())}</span>
+                ${it.installed_match ? `<span class="dl-match-chip">${ci('check')} ${tr('Kurulu:', 'Installed:')} ${escHtml(it.installed_match)}</span>` : ''}
+              </div>
+              <div class="task-meta" style="margin-top:4px;">${escHtml(it.recommendation)}</div>
+            </div>
+            <div style="text-align:right;margin-right:6px;flex-shrink:0;">
+              <strong>${escHtml(it.size_human)}</strong>
+              <div class="muted sm">${escHtml(ageTxt)}</div>
+            </div>
+            <button type="button" class="btn-danger-pill" style="padding:5px 11px;font-size:11px;flex-shrink:0;" data-recycle-dl="${escHtml(it.item_id)}" data-recycle-dl-path="${escHtml(it.path)}">${ci('trash')} ${tr('Geri Dönüşüme Taşı', 'Recycle')}</button>
+          </div>`;
+      })
+      .join('');
+    updateDownloadsSummary();
+  }
+
+  function updateDownloadsSummary() {
+    const items = state.downloadsLifecycle || [];
+    const sel = items.filter((x) => state.downloadsSelected.has(x.item_id));
+    const bytes = sel.reduce((a, b) => a + Number(b.size_bytes || 0), 0);
+    const sumEl = $('#dlSelSummary');
+    const btnEl = $('#recycleDownloadsBtn');
+    if (sumEl) {
+      sumEl.textContent = tr(
+        `${sel.length} dosya seçildi • ${formatBytesJS(bytes)} (Geri Dönüşüm Kutusuna taşınır)`,
+        `${sel.length} files selected • ${formatBytesJS(bytes)} (moved to Recycle Bin)`
+      );
+    }
+    if (btnEl) btnEl.disabled = sel.length === 0;
+  }
+
+  function updateCleanupSummary() {
+    const sel = state.cleanupItems.filter((it) => state.cleanupSelected.has(it.item_id));
+    const totalB = sel.reduce((a, b) => a + b.total_bytes, 0);
+    const totalF = sel.reduce((a, b) => a + b.file_count, 0);
+    $('#cleanupSelSummary').textContent = tr(
+      `${sel.length} kategori (${totalF.toLocaleString()} dosya) seçildi • ${formatBytesJS(totalB)} temizlenecek`,
+      `${sel.length} categories (${totalF.toLocaleString()} files) selected • ${formatBytesJS(totalB)} to clean`
+    );
+    $('#cleanupRunBtn').disabled = sel.length === 0;
+  }
+
+  function renderDuplicates() {
+    const groups = state.scan ? state.scan.duplicate_groups : [];
+    const wrap = $('#duplicatesList');
+    if (!groups.length) {
+      wrap.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${tr('✓ C: diskinde güvenli gereksiz dosya bulunmadı (Belgelerim hariç).', '✓ No safe unnecessary files found on C: (Documents excluded).')}</div></div></div>`;
+      $('#dupSelSummary').textContent = tr('0 dosya seçildi', '0 files selected');
+      $('#recycleDupsBtn').disabled = true;
+      return;
+    }
+
+    wrap.innerHTML = groups
+      .map((g) => {
+        const isCaution = g.advice && g.advice.risk_level === 'caution';
+        return `
+          <div class="dup-group-card">
+            <div class="card-head">
+              <strong>[C:] ${escHtml(g.title)}</strong>
+              <span class="badge-pill ${isCaution ? 'warn' : 'ok'}">${escHtml(g.advice?.badge_text || '100%')} • ${escHtml(g.total_human)}</span>
+            </div>
+            <div class="ai-help-box ${isCaution ? 'caution' : ''}">
+              <div><strong>${ci('sparkle')} ${tr('AI Güven Kutusu:', 'AI Safety Note:')}</strong> ${escHtml(g.advice?.why_duplicate || '')}</div>
+              <div>${escHtml(g.advice?.safe_recommendation || '')}</div>
+            </div>
+            <div class="task-row" style="border-color:rgba(52,211,153,0.35)">
+              <span class="badge-pill ok">${tr('ORİJİNAL', 'ORIGINAL')}</span>
+              <div class="task-meta" style="color:#e2e8f0;font-family:Consolas,monospace;">${escHtml(g.original_path)}</div>
+            </div>
+            ${g.copies.map((c) => {
+              const chk = state.dupSelected.has(c.item_id) ? 'checked' : '';
+              return `
+                <div class="task-row">
+                  <input type="checkbox" class="neon-check dup-check" data-dup-id="${escHtml(c.item_id)}" data-dup-path="${escHtml(c.path)}" ${chk}>
+                  <div class="task-meta" style="flex:1;color:#f1f5ff;font-family:Consolas,monospace;">${escHtml(c.path)}</div>
+                  <span class="muted sm">${escHtml(c.size_human)}</span>
+                  <button type="button" class="btn-danger-pill" style="padding:4px 10px;font-size:11px;" data-recycle-one="${escHtml(c.item_id)}" data-recycle-path="${escHtml(c.path)}">${tr('Sil', 'Delete')}</button>
+                </div>`;
+            }).join('')}
+          </div>`;
+      })
+      .join('');
+    updateDupSummary();
+  }
+
+  function updateDupSummary() {
+    const groups = state.scan ? state.scan.duplicate_groups : [];
+    let cnt = 0, bytes = 0;
+    for (const g of groups) {
+      for (const c of g.copies) {
+        if (state.dupSelected.has(c.item_id)) { cnt++; bytes += c.size_bytes; }
+      }
+    }
+    $('#dupSelSummary').textContent = tr(
+      `${cnt} kopya seçildi • ${formatBytesJS(bytes)} (Geri Dönüşüm Kutusuna taşınır)`,
+      `${cnt} copies selected • ${formatBytesJS(bytes)} (moved to Recycle Bin)`
+    );
+    $('#recycleDupsBtn').disabled = cnt === 0;
+  }
+
+  // ==================== BACKUPS & REVERT VIEW ====================
+  function renderBackups() {
+    const snaps = state.backups.snapshots || [];
+    const sWrap = $('#snapshotsList');
+    const snapBadge = $('#snapCountBadge');
+    const vaultBadge = $('#vaultCountBadge');
+
+    if (snapBadge) snapBadge.textContent = String(snaps.length);
+
+    const catTagForSnap = (cid) => {
+      const k = String(cid || '').toLowerCase();
+      if (k === 'smart_dns') return tr('Akıllı DNS', 'Smart DNS');
+      if (k === 'network_latency') return tr('TCP/IP Ağ', 'TCP/IP Network');
+      if (k === 'manual') return tr('Manuel Yedek', 'Manual');
+      if (k.startsWith('ai_') || k === 'optimizer') return tr('İnce Ayar', 'Single Tweak');
+      if (k === 'quick_health') return tr('Kısa Sağlık', 'Quick Health');
+      return tr('Kapsül', 'Capsule');
+    };
+
+    if (!snaps.length) {
+      sWrap.innerHTML = `
+        <div class="backup-empty-card">
+          <div class="title-with-ico">${ci('shield-check')} <strong>${tr('Henüz sistem ayar yedeği oluşmadı', 'No system settings backups yet')}</strong></div>
+          <p>${tr(
+            'Bir Kapsül başlattığınızda, Akıllı DNS / TCP-IP Düşük Gecikme Modu uyguladığınızda veya tekil ince ayar değiştirdiğinizde önceki Windows ayarlarınız otomatik olarak burada yedeklenir.',
+            'Whenever you launch a Capsule, apply Smart DNS or TCP/IP Low-Latency Mode, or change an individual tweak, your previous Windows settings will automatically appear here.'
+          )}</p>
+          <button type="button" class="btn-glass-pill violet" data-trigger-manual-snap="1">${ci('plus')} ${tr('Şimdi Manuel Yedek Al', 'Create Manual Snapshot Now')}</button>
+        </div>`;
+    } else {
+      sWrap.innerHTML = snaps
+        .map((s) => {
+          const whatLines = Array.isArray(s.changes_summary) && s.changes_summary.length
+            ? s.changes_summary.slice(0, 3)
+            : [tr('Güç planı, Oyun Modu, Game DVR ve görsel efektlerin anlık yedeği kaydedildi.', 'Snapshot of power plan, Game Mode, Game DVR, and visual settings saved.')];
+          return `
+            <article class="backup-entry-card ${s.reverted ? 'reverted' : ''}">
+              <div class="backup-entry-top">
+                <div class="task-title">
+                  ${ci('history')}
+                  <span>${escHtml(stripLeadingIcon(s.label))}</span>
+                  <span class="badge-pill cyan">${escHtml(catTagForSnap(s.capsule_id))}</span>
+                </div>
+                <span class="badge-pill ${s.reverted ? 'ok' : 'warn'}">${s.reverted ? `${ci('check')} ${tr('Geri Alındı', 'Reverted')}` : tr('Geri Alınabilir', 'Ready to Revert')}</span>
+              </div>
+              <div class="backup-entry-meta">
+                <span>${ci('calendar')} <strong>${tr('Tarih:', 'Date:')}</strong> ${escHtml(s.created_at)}</span>
+                <span>ID: ${escHtml(s.snapshot_id)}</span>
+              </div>
+              <div class="backup-what-box">
+                <div class="backup-what-label">${tr('Ne değişti?', 'What changed?')}</div>
+                <div>${whatLines.map((ln) => escHtml(ln)).join('<br>')}</div>
+              </div>
+              <div class="backup-entry-actions">
+                <button type="button" class="${s.reverted ? 'btn-glass-pill' : 'btn-neon-primary'}" data-restore-snap="${escHtml(s.snapshot_id)}">${ci('history')} ${tr('Tek Tıkla Geri Al', '1-Click Revert')}</button>
+                <button type="button" class="btn-glass-pill" data-delete-snap="${escHtml(s.snapshot_id)}">${ci('trash')} ${tr('Kaydı Sil', 'Delete')}</button>
+              </div>
+            </article>`;
+        })
+        .join('');
+    }
+
+    const cbWrap = $('#cleanupBackupsList');
+    const cBks = state.backups.cleanup_backups || [];
+    const rLogs = state.backups.recycle_logs || [];
+    if (vaultBadge) vaultBadge.textContent = String(cBks.length + rLogs.length);
+
+    const htmlParts = [];
+    if (cBks.length) {
+      htmlParts.push(`<div class="backup-subgrp-label">${tr('Geri Yüklenebilir Kasa Dosyaları', 'Restorable Cache Vault')}</div>`);
+      for (const b of cBks) {
+        const badge = b.reverted
+          ? `<span class="badge-pill ok">${ci('check')} ${tr('Geri Yüklendi', 'Restored')}</span>`
+          : (b.purged
+              ? `<span class="badge-pill">${tr('Kalıcı Boşaltıldı', 'Purged')}</span>`
+              : `<span class="badge-pill cyan">${tr('Kasada Saklanıyor', 'Stored in Vault')}</span>`);
+        const catsTxt = (b.categories || []).slice(0, 4).join(', ') || tr('C: Önbellek / Geçici Dosyalar', 'C: Caches / Temporary Files');
+        htmlParts.push(`
+          <article class="backup-entry-card ${b.reverted || b.purged ? 'reverted' : ''}">
+            <div class="backup-entry-top">
+              <div class="task-title">${ci('disk')} <span>${escHtml(b.label)}</span></div>
+              ${badge}
+            </div>
+            <div class="backup-entry-meta">
+              <span>${ci('calendar')} <strong>${tr('Tarih:', 'Date:')}</strong> ${escHtml(b.created_at)}</span>
+              <span><strong>${b.file_count.toLocaleString()}</strong> ${tr('dosya', 'files')} • <strong>${escHtml(b.size_human)}</strong></span>
+            </div>
+            <div class="backup-what-box">
+              <div class="backup-what-label">${tr('Ne temizlendi?', 'What was cleaned?')}</div>
+              <div>${escHtml(catsTxt)}</div>
+            </div>
+            ${!b.reverted && !b.purged ? `
+              <div class="backup-entry-actions">
+                <button type="button" class="btn-neon-primary" data-undo-clean="${escHtml(b.batch_id)}">${ci('history')} ${tr('Tek Tıkla Geri Yükle', '1-Click Restore')}</button>
+                <button type="button" class="btn-glass-pill" data-purge-clean="${escHtml(b.batch_id)}">${ci('trash')} ${tr('Kalıcı Boşalt', 'Purge Permanently')}</button>
+              </div>` : ''}
+          </article>`);
+      }
+    }
+
+    if (rLogs.length) {
+      htmlParts.push(`<div class="backup-subgrp-label">${tr('Geri Dönüşüm Kutusu Geçmişi', 'Recycle Bin History')}</div>`);
+      for (const r of rLogs) {
+        htmlParts.push(`
+          <article class="backup-entry-card">
+            <div class="backup-entry-top">
+              <div class="task-title">${ci('trash')} <span>${r.file_count} ${tr('dosya Geri Dönüşüme taşındı', 'file(s) moved to Recycle Bin')} (${escHtml(r.size_human)})</span></div>
+              <span class="badge-pill ok">${tr('Güvenli Silme', 'Safe Recycle')}</span>
+            </div>
+            <div class="backup-entry-meta">
+              <span>${ci('calendar')} <strong>${tr('Tarih:', 'Date:')}</strong> ${escHtml(r.created_at)}</span>
+            </div>
+            <div class="backup-what-box">
+              <div class="backup-what-label">${tr('Taşınan dosyalar', 'Moved files')}</div>
+              <div>${escHtml((r.sample_files || []).join(', ') || '—')}</div>
+            </div>
+            <div class="backup-entry-actions">
+              <button type="button" class="btn-glass-pill" data-open-recycle="1">${ci('external')} ${tr('Geri Dönüşüm Kutusunu Aç', 'Open Recycle Bin')}</button>
+            </div>
+          </article>`);
+      }
+    }
+
+    if (!htmlParts.length) {
+      cbWrap.innerHTML = `
+        <div class="backup-empty-card">
+          <div class="title-with-ico">${ci('disk')} <strong>${tr('Temizlenen dosya kasası şu an boş', 'Cleaned file vault is currently empty')}</strong></div>
+          <p>${tr(
+            'Disk Temizleme sekmesinden çerez veya önbellek temizlediğinizde dosyalar kasa yedeğine alınır; sildiğiniz gereksiz kopya ve büyük indirme dosyaları ise Windows Geri Dönüşüm Kutusu geçmişinde listelenir.',
+            'When you clean cookies or caches from Disk Cleanup, backups are saved to this vault; recycled duplicate files and large downloads appear in Recycle Bin history.'
+          )}</p>
+          <button type="button" class="btn-glass-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+        </div>`;
+    } else {
+      cbWrap.innerHTML = htmlParts.join('');
+    }
+  }
+
+  // ==================== AI ASSISTANT PAGE ====================
+  function renderAiCommands() {
+    const cmds = [
+      [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel AI Teşhis Raporu', 'Personalized AI Report'), tr('Canlı CPU/GPU/RAM/Disk verinle özel plan', 'Tailored plan from live telemetry')],
+      [tr('Bilgisayarım neden yavaş?', 'Why is my PC slow?'), tr('Yavaşlık Kök Neden Analizi', 'Slowness Root-Cause Check'), tr('RAM, başlangıç & arka plan darboğazları', 'RAM, startup & background bottlenecks')],
+      [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & 1-click trim')],
+      [tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'), tr('CPU / GPU / Anakart Isı Analizi', 'CPU / GPU / Mobo Thermal Check'), tr('Canlı °C, Watt, RPM & profil önerisi', 'Live °C, Watts, RPM & fan advice')],
+      [tr('C: diskinde en çok ne yer kaplıyor?', 'What takes up C: drive space?'), tr('C: Disk Alanı Raporu', 'C: Drive Space Breakdown'), tr('En büyük önbellek, çerez & indirmeler', 'Top caches, cookies & downloads')],
+      [tr('FPS nasıl arttırılır?', 'How do I boost FPS?'), tr('Oyun & FPS Planı', 'Gaming & FPS Plan'), tr('GPU sıcaklığı, Oyun Modu & Gaming Kapsülü', 'GPU temps, Game Mode & Gaming Capsule')],
+      ['/editing', tr('Editing Kapsülü', 'Editing Capsule'), tr('Premiere, DaVinci Resolve & Blender', 'Premiere, DaVinci Resolve & Blender')],
+      [tr('/gerial', '/revert'), tr('Yedek & Geri Al', 'Backup & Revert'), tr('Anlık görüntüleri tek tıkla geri yükle', 'Restore snapshots in 1 click')],
+    ];
+    $('#aiCommandList').innerHTML = cmds
+      .map(([c, t, d]) => `<button type="button" class="cmd-card" data-send-cmd="${escHtml(c)}"><div class="cmd-code">${escHtml(c)}</div><div class="task-title">${escHtml(t)}</div><div class="task-meta">${escHtml(d)}</div></button>`)
+      .join('');
+
+    const chips = [
+      tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'),
+      tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'),
+      tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'),
+      tr('C: diskinde en çok ne yer kaplıyor?', 'What takes up C: drive space?'),
+      tr('Başlangıç neden yavaş?', 'Why is startup slow?'),
+      tr('FPS nasıl arttırılır?', 'How do I boost FPS?'),
+    ];
+    const chipWrap = $('#aiQuickChips');
+    if (chipWrap) {
+      chipWrap.innerHTML = chips
+        .map((q) => `<button type="button" class="ai-chip" data-send-cmd="${escHtml(q)}">${ci('sparkle')} ${escHtml(q)}</button>`)
+        .join('');
+    }
+
+    if (!state.chatSeeded) {
+      state.chatSeeded = true;
+      appendChatBubble(
+        'Core Optimizer AI',
+        tr(
+          'Merhaba! Ben Core Optimizer AI — bilgisayarının canlı CPU, GPU, Anakart sıcaklıklarını, RAM süreçlerini, C: önbelleklerini ve başlangıç uygulamalarını okuyarak sana özel spesifik çözümler üretirim.\n\nAşağıdaki hazır sorulardan birine tıkla veya aklındakini doğrudan yaz!',
+          "Hello! I'm Core Optimizer AI — I read your live CPU, GPU, Motherboard temps, RAM processes, C: caches, and startup apps to give you specific, actionable recommendations.\n\nClick any smart prompt below or ask me anything!"
+        ),
+        false,
+        [
+          { label: tr('Kişisel AI Öneri Raporu', 'Personalized AI Report'), icon: 'sparkle', action: 'send_prompt', payload: tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report') },
+          { label: tr('Canlı Isı & Fan Analizi', 'Live Thermal Analysis'), icon: 'thermometer', action: 'send_prompt', payload: tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans') },
+          { label: tr('RAM Dedektifi', 'RAM Detective'), icon: 'ram', action: 'send_prompt', payload: tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?') },
+        ],
+        true
+      );
+    }
+  }
+
+  function appendChatBubble(sender, text, isUser = false, actions = [], typewriter = false) {
+    const feed = $('#aiChatFeed');
+    const div = document.createElement('div');
+    div.className = `chat-bubble ${isUser ? 'user' : ''}`;
+    div.innerHTML = `<div class="chat-sender">${isUser ? '' : `${ci('sparkle')} `}${escHtml(stripLeadingIcon(sender))}</div><div class="chat-text"></div>`;
+    feed.appendChild(div);
+    const txtEl = div.querySelector('.chat-text');
+
+    const addActions = () => {
+      if (actions && actions.length) {
+        const bar = document.createElement('div');
+        bar.className = 'chat-actions';
+        bar.innerHTML = actions
+          .map((a) => `<button type="button" class="btn-glass-pill violet" data-ai-act="${escHtml(a.action)}" data-ai-payload="${escHtml(a.payload || '')}">${a.icon ? `${ci(a.icon)} ` : ''}${escHtml(stripLeadingIcon(a.label))}</button>`)
+          .join('');
+        div.appendChild(bar);
+      }
+      feed.scrollTop = feed.scrollHeight;
+    };
+
+    if (!typewriter || state.motionPaused) {
+      txtEl.textContent = text;
+      addActions();
+    } else {
+      let i = 0;
+      const tick = () => {
+        i = Math.min(text.length, i + 12);
+        txtEl.textContent = text.slice(0, i);
+        feed.scrollTop = feed.scrollHeight;
+        if (i < text.length) setTimeout(tick, 14);
+        else addActions();
+      };
+      tick();
+    }
+  }
+
+  // ==================== 7 ADVANCED TOOLS ====================
+  async function loadActiveTool() {
+    const stage = $('#toolStageContent');
+    const t = state.activeTool;
+    $$('#toolsSubTabs .pill-tab').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+
+    if (t === 'specs') {
+      const s = state.specs;
+      if (!s) {
+        stage.innerHTML = `<div class="muted">${tr('Donanım bilgileri okunuyor...', 'Reading hardware specs...')}</div>`;
+        return;
+      }
+      const rows = [
+        [tr('İşlemci (CPU)', 'Processor (CPU)'), s.cpu_name],
+        [tr('Ekran Kartı (GPU)', 'Graphics (GPU)'), s.gpu_name],
+        [tr('Bellek (RAM)', 'Memory (RAM)'), s.ram_total],
+        [tr('Anakart', 'Motherboard'), s.motherboard],
+        ['BIOS', s.bios_version],
+        ['DirectX', s.directx_version],
+        [tr('İşletim Sistemi', 'Operating System'), s.os_version],
+        [tr('Aktif Diskler', 'Drives'), state.drives.map((d) => `${d.letter} (${d.free_gb.toFixed(0)}/${d.total_gb.toFixed(0)} GB)`).join(' • ')],
+      ];
+      stage.innerHTML = `
+        <div class="card-head">
+          <h3 class="title-with-ico">${ci('cpu')} <span>${tr('Sistem Donanım Profili', 'System Hardware Profile')}</span></h3>
+          <button type="button" class="btn-neon-primary" id="toolOpenAiHealthBtn">${ci('sparkle')} ${tr('AI Sağlık Çözüm Planı', 'AI Health Fix Plan')}</button>
+        </div>
+        <div class="specs-grid">${rows.map(([k, v]) => `<div class="spec-tile"><div class="spec-k">${escHtml(k)}</div><div class="spec-v">${escHtml(v)}</div></div>`).join('')}</div>`;
+      $('#toolOpenAiHealthBtn')?.addEventListener('click', () => openAiSolutionModal(null));
+      return;
+    }
+
+    if (t === 'findings') {
+      const findings = state.scan ? state.scan.findings : [];
+      stage.innerHTML = `
+        <div class="card-head">
+          <h3 class="title-with-ico">${ci('radar')} <span>${tr('Tespit Edilen Eksikler & Fazlalıklar (AI Onaylı Otomatik Uygulama)', 'Detected Findings (AI Confirmed Auto-Fix)')}</span></h3>
+          <button type="button" class="btn-neon-primary" id="toolFixAllBtn">${ci('sparkle')} ${tr('Tümünü AI ile Çöz', 'Auto-Fix All with AI')}</button>
+        </div>
+        <div class="findings-list" style="max-height:460px;">${findings.length ? findings.map(renderFindingRow).join('') : `<div class="muted">${tr('Tarama bekleniyor...', 'Waiting for scan...')}</div>`}</div>`;
+      $('#toolFixAllBtn')?.addEventListener('click', () => openAiSolutionModal(null));
+      return;
+    }
+
+    stage.innerHTML = `<div class="muted">${tr('Canlı veriler yükleniyor...', 'Loading live tool data...')}</div>`;
+    try {
+      if (t === 'bloat') {
+        const data = await apiGet('/api/tools/bloatware');
+        stage.innerHTML = `
+          <h3 class="title-with-ico">${ci('bolt')} <span>${tr('Windows Suçlu Radarı & Geliştirici Disk Envanteri', 'Windows Villain Radar & Developer Disk Inventory')}</span></h3>
+          <div class="specs-grid">${(data.villains || []).map((v) => {
+            const vName = v.name || v.title || '';
+            const vVal = v.value || (v.process_count ? `${v.process_count} ${tr('süreç', 'procs')} • ${Math.round(v.ram_mb || 0)} MB` : (v.status || '—'));
+            const isClean = v.status === 'Temiz' || v.status === 'Clean' || v.process_count === 0;
+            return `
+            <div class="spec-tile">
+              <div class="spec-k">${escHtml(vName)} <span class="badge-pill ${isClean ? 'ok' : 'warn'}">${escHtml(v.status || '')}</span></div>
+              <div class="spec-v">${escHtml(vVal)}</div>
+              <div class="task-meta">${escHtml(v.detail || '')}</div>
+            </div>`;
+          }).join('')}
+          </div>
+          <div class="card-head" style="margin-top:8px;">
+            <h3 class="sub-h3" style="margin:0;">${tr('Yerel AI & Geliştirici Disk Alanları (Salt Okunur)', 'Local AI & Developer Disk Footprints (Read-Only)')}</h3>
+            <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+          </div>
+          <div class="cleanup-list">${(data.dev_disks || []).map((d) => `
+            <div class="task-row">
+              <div class="task-copy">
+                <div class="task-title">${escHtml(d.name)} <span class="badge-pill ${d.exists || d.installed ? 'cyan' : ''}">${escHtml(d.size_human)}</span></div>
+                <div class="task-meta">${escHtml(d.path)} — ${escHtml(d.hint)}</div>
+              </div>
+            </div>`).join('')}
+          </div>`;
+      } else if (t === 'optimizer') {
+        const snap = await apiGet('/api/tools/optimizer');
+        // Kapsül, Disk Temizleme ve Akıllı DNS sekmelerinde zaten yönetilen tekrarları ayıkla; yalnızca tekil ince ayarları göster
+        const delegatedIds = new Set(['ai_power_plan', 'ai_game_mode', 'ai_game_dvr', 'ai_visual_fx', 'ai_temp_clean', 'ai_flush_dns']);
+        const singleItems = (snap.items || []).filter((it) => !delegatedIds.has(it.opt_id));
+        stage.innerHTML = `
+          <div class="card-head">
+            <h3 class="title-with-ico">${ci('sliders')} <span>${tr('Tekil Windows İnce Ayarları', 'Individual Windows Tweaks')}</span></h3>
+            <span class="badge-pill cyan">${singleItems.length} ${tr('Tekil Ayar', 'Single Tweaks')}</span>
+          </div>
+          <div class="shortcut-strip">
+            <div class="muted sm">
+              ${tr(
+                'Güç Planı, Oyun Modu, Game DVR ve Görsel Efektler Kapsüllerden; Önbellekler Disk Temizlemeden; DNS ayarları Akıllı DNS sekmesinden yönetilir.',
+                'Power Plan, Game Mode, Game DVR & Visual FX live in Capsules; caches in Disk Cleanup; DNS in Smart DNS.'
+              )}
+            </div>
+            <div class="hero-btn-group">
+              <button type="button" class="btn-glass-pill sm-pill" data-jump-view="home">${ci('sparkle')} ${tr('Kapsüller', 'Capsules')}</button>
+              <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizle', 'Disk Cleanup')}</button>
+              <button type="button" class="btn-glass-pill sm-pill" data-jump-view="dns">${ci('globe')} ${tr('Akıllı DNS', 'Smart DNS')}</button>
+            </div>
+          </div>
+          <div class="cleanup-list">${singleItems.map((it) => `
+            <div class="task-row">
+              <div class="task-copy">
+                <div class="task-title">${escHtml(it.title)} <span class="badge-pill ${it.already_optimal ? 'ok' : 'warn'}">${it.already_optimal ? `${ci('check')} ${tr('Zaten Optimize', 'Already Optimal')}` : escHtml(it.current_state || it.current_value || '')}</span></div>
+                <div class="task-meta">${escHtml(it.description || it.detail || '')}</div>
+              </div>
+              <div class="capsule-row-actions">
+                <button type="button" class="btn-glass-pill sm-pill" data-preview-opt="${escHtml(it.opt_id)}">${ci('eye')} ${tr('Önizle', 'Dry-Run')}</button>
+                ${!it.already_optimal && it.can_auto_apply ? `<button type="button" class="btn-glass-pill violet" data-apply-opt="${escHtml(it.opt_id)}">${tr('Uygula', 'Apply')}</button>` : ''}
+              </div>
+            </div>`).join('')}
+          </div>`;
+      } else if (t === 'thermal') {
+        const data = await apiGet('/api/tools/thermal');
+        const sn = data.snapshot;
+        const pts = data.curve_points || [];
+        const tempBadge = (val) => {
+          if (val == null) return `<span class="badge-pill">—</span>`;
+          if (val >= 78) return `<span class="badge-pill danger">${tr('Sıcak', 'Hot')}</span>`;
+          if (val >= 62) return `<span class="badge-pill warn">${tr('Ilık', 'Warm')}</span>`;
+          return `<span class="badge-pill ok">${tr('Serin', 'Cool')}</span>`;
+        };
+        const tempColor = (val, fallback) => (val == null ? fallback : (val >= 78 ? '#fb7185' : (val >= 62 ? '#fbbf24' : fallback)));
+        const gpuDetail = [
+          sn.gpu_name || tr('Ekran Kartı', 'Graphics Card'),
+          sn.gpu_power_w != null ? `${sn.gpu_power_w.toFixed(0)} W` : '',
+          sn.gpu_fan_pct != null ? `Fan %${sn.gpu_fan_pct}` : '',
+          sn.gpu_util_pct != null ? `${tr('Yük', 'Load')} %${sn.gpu_util_pct}` : '',
+        ].filter(Boolean).join(' • ');
+        const cpuDetail = `${sn.cpu_source || ''}${sn.cpu_fan_rpm ? ` • ${sn.cpu_fan_rpm} RPM` : ''}`;
+        const moboDetail = `${sn.mobo_source || ''}${sn.case_fan_rpm ? ` • ${tr('Kasa Fanı', 'Case Fan')} ${sn.case_fan_rpm} RPM` : ''}`;
+
+        stage.innerHTML = `
+          <div class="card-head">
+            <h3 class="title-with-ico">${ci('thermometer')} <span>${tr('Canlı Termal Sensörler (İşlemci • GPU • Anakart) & Fan Eğrileri', 'Live Thermal Sensors (CPU • GPU • Motherboard) & Fan Curves')}</span></h3>
+            <div class="hero-btn-group">
+              ${[
+                ['Sessiz', tr('Sessiz', 'Quiet')],
+                ['Otomatik', tr('Otomatik', 'Auto')],
+                ['Performans', tr('Performans', 'Performance')],
+                ['Turbo', 'Turbo'],
+              ].map(([key, lbl]) => `<button type="button" class="${key === data.profile ? 'btn-neon-primary' : 'btn-glass-pill'}" data-fan-prof="${key}">${lbl}</button>`).join('')}
+            </div>
+          </div>
+          <div class="thermal-grid-3">
+            <article class="thermal-card cpu">
+              <div class="thermal-card-head">
+                <span class="spec-k title-with-ico">${ci('cpu')} <span>${tr('İşlemci (CPU)', 'Processor (CPU)')}</span></span>
+                ${tempBadge(sn.cpu_temp_c)}
+              </div>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.cpu_temp_c, '#38bdf8')}">${sn.cpu_is_live ? '' : '~'}${Math.round(sn.cpu_temp_c)} °C</div>
+              <div class="task-meta">${escHtml(cpuDetail)}</div>
+              <canvas id="fanCurveCpu" class="thermal-curve-canvas" width="380" height="165"></canvas>
+            </article>
+
+            <article class="thermal-card gpu">
+              <div class="thermal-card-head">
+                <span class="spec-k title-with-ico">${ci('gamepad')} <span>${tr('Ekran Kartı (GPU)', 'Graphics Card (GPU)')}</span></span>
+                ${tempBadge(sn.gpu_temp_c)}
+              </div>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.gpu_temp_c, '#c084fc')}">${sn.gpu_temp_c != null ? `${Math.round(sn.gpu_temp_c)} °C` : '—'}</div>
+              <div class="task-meta">${escHtml(gpuDetail)}</div>
+              <canvas id="fanCurveGpu" class="thermal-curve-canvas" width="380" height="165"></canvas>
+            </article>
+
+            <article class="thermal-card mobo">
+              <div class="thermal-card-head">
+                <span class="spec-k title-with-ico">${ci('sliders')} <span>${tr('Anakart (Motherboard)', 'Motherboard')}</span></span>
+                ${tempBadge(sn.mobo_temp_c)}
+              </div>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.mobo_temp_c, '#34d399')}">${sn.mobo_is_live ? '' : '~'}${Math.round(sn.mobo_temp_c)} °C</div>
+              <div class="task-meta">${escHtml(moboDetail)}</div>
+              <canvas id="fanCurveMobo" class="thermal-curve-canvas" width="380" height="165"></canvas>
+            </article>
+          </div>`;
+
+        drawFanCurve('fanCurveCpu', pts, sn.cpu_temp_c || 42, '#22d3ee', '#38bdf8');
+        drawFanCurve('fanCurveGpu', pts, sn.gpu_temp_c != null ? sn.gpu_temp_c : 45, '#a855f7', '#ec4899', sn.gpu_fan_pct);
+        drawFanCurve('fanCurveMobo', pts, sn.mobo_temp_c || 36, '#34d399', '#22d3ee');
+      } else if (t === 'integrity') {
+        const rep = await apiGet('/api/tools/integrity');
+        if (rep.ok === false) throw new Error(rep.error || tr('Sistem bütünlüğü taraması başarısız oldu.', 'System integrity scan failed.'));
+        const sum = rep.summary || {};
+        const sevCls = sum.overall_severity === 'critical' ? 'critical' : (sum.overall_severity === 'warn' ? 'warn' : 'ok');
+        const plainRows = (sum.plain_items || []).map((it) => {
+          const bCls = it.severity === 'critical' ? 'danger' : (it.severity === 'warn' ? 'warn' : (it.severity === 'ok' ? 'ok' : 'cyan'));
+          return `
+            <div class="task-row">
+              <div class="task-copy">
+                <div class="task-title"><span class="badge-pill ${bCls}">${escHtml(it.category)}</span> ${escHtml(it.headline)}</div>
+                <div class="task-meta">${escHtml(it.detail)}</div>
+              </div>
+            </div>`;
+        }).join('');
+        const techLines = Array.isArray(sum.technical_details) ? sum.technical_details : [];
+        stage.innerHTML = `
+          <div class="card-head">
+            <h3 class="title-with-ico">${ci('shield-check')} <span>${tr('Windows Sistem Dosyaları Bütünlüğü', 'Windows System Files Integrity')}</span></h3>
+            <div class="hero-btn-group">
+              <button type="button" class="btn-glass-pill" id="rescanIntegrityBtn">${ci('refresh')} ${tr('Yeniden Tara', 'Rescan')}</button>
+              <button type="button" class="btn-neon-primary" id="runSfcBtn">${ci('shield-check')} ${tr('Derin SFC /verifyonly', 'Run sfc /verifyonly')}</button>
+            </div>
+          </div>
+          <div class="integrity-verdict-banner ${sevCls}">
+            <div>
+              <div class="integrity-verdict-title">${escHtml(sum.overall_title || tr('Bütünlük Raporu', 'Integrity Report'))}</div>
+              <div class="integrity-verdict-sub">${escHtml(sum.overall_subtitle || '')}</div>
+              ${sum.recommended_action ? `<div class="drv-official-hint">${ci('sparkle')} ${escHtml(sum.recommended_action)}</div>` : ''}
+            </div>
+            <span class="badge-pill ${sevCls === 'critical' ? 'danger' : sevCls}">%${Number(sum.score ?? 100)} ${tr('Bütünlük', 'Integrity')}</span>
+          </div>
+          <div class="specs-grid">
+            <div class="spec-tile"><div class="spec-k">${tr('Sağlam Çekirdek Dosya', 'Healthy Core Files')}</div><div class="spec-v">${rep.healthy_files} / ${rep.checked_files}</div></div>
+            <div class="spec-tile"><div class="spec-k">${tr('Eksik / Bozuk', 'Missing / Corrupt')}</div><div class="spec-v">${(rep.missing_files || []).length + (rep.corrupt_files || []).length}</div></div>
+            <div class="spec-tile"><div class="spec-k">${tr('Kritik Servisler', 'Critical Services')}</div><div class="spec-v">${rep.healthy_services} / ${rep.total_services}</div></div>
+            <div class="spec-tile"><div class="spec-k">${tr('CBS.log Uyarıları', 'CBS.log Warnings')}</div><div class="spec-v">${(rep.cbs_issues || []).length}</div></div>
+          </div>
+          <div class="cleanup-list" style="margin-top:12px;">${plainRows}</div>
+          ${techLines.length ? `
+            <details class="tech-details-box">
+              <summary>▸ ${tr(`Teknik Detaylar (CBS.log & Ham SFC Çıktısı • ${techLines.length} kayıt)`, `Technical Details (CBS.log & Raw SFC Output • ${techLines.length} entries)`)}</summary>
+              <pre class="tech-details-pre">${escHtml(techLines.join('\n'))}</pre>
+            </details>` : ''}`;
+        $('#rescanIntegrityBtn')?.addEventListener('click', () => loadActiveTool());
+        $('#runSfcBtn')?.addEventListener('click', async () => {
+          try {
+            const r = await apiPost('/api/tools/sfc', {});
+            toast(r.message || tr('SFC komutu çalıştırıldı.', 'SFC command launched.'), r.ok ? 'ok' : 'warn');
+          } catch (err) {
+            toast(tr(`SFC başlatılamadı: ${err.message}`, `Failed to start SFC: ${err.message}`), 'warn');
+          }
+        });
+      } else if (t === 'drivers') {
+        const rep = await apiGet('/api/tools/drivers');
+        if (rep.ok === false) throw new Error(rep.error || tr('Sürücü taraması başarısız oldu.', 'Driver scan failed.'));
+        stage.innerHTML = `
+          <div class="card-head">
+            <h3 class="title-with-ico">${ci('driver')} <span>${tr('Donanım Sürücüleri Güncellik Kontrolü', 'Hardware Drivers Freshness')}</span></h3>
+            <div class="hero-btn-group">
+              <span class="badge-pill ${rep.outdated_count > 0 ? 'danger' : 'ok'}">${rep.outdated_count} ${tr('Güncelleme / Eski', 'Update / Outdated')}</span>
+              <span class="badge-pill warn">${rep.check_count || 0} ${tr('Kontrol', 'Check')}</span>
+              <span class="badge-pill ok">${rep.uptodate_count} ${tr('Güncel', 'Up to Date')}</span>
+              <button type="button" class="btn-glass-pill sm-pill" id="rescanDriversBtn">${ci('refresh')} ${tr('Yenile', 'Refresh')}</button>
+            </div>
+          </div>
+          ${rep.verification_note ? `<div class="shortcut-strip" style="margin-bottom:10px;"><span class="muted sm">${ci('shield-check')} ${tr('Canlı Doğrulama:', 'Live Verification:')} <strong>${escHtml(rep.verification_note)}</strong></span><span class="muted sm">${tr('Windows dahili sürücüleri ve kararlı çevre birimleri yanlış alarm vermez.', 'Windows inbox & stable peripheral drivers will not trigger false alarms.')}</span></div>` : ''}
+          ${rep.scan_warning ? `<div class="integrity-verdict-banner warn"><div class="integrity-verdict-sub">${ci('alert')} ${escHtml(rep.scan_warning)}</div></div>` : ''}
+          <div class="cleanup-list">${(rep.drivers || []).slice(0, 40).map((d) => {
+            const isUpd = Boolean(d.update_available);
+            const needsAttn = isUpd || d.status === 'Eski' || d.status === 'Kontrol';
+            const badgeCls = (isUpd || d.status === 'Eski') ? 'danger' : (d.status === 'Kontrol' ? 'warn' : 'ok');
+            const stText = d.status_label || (d.status === 'Eski' ? tr('Eski', 'Outdated') : (d.status === 'Kontrol' ? tr('Kontrol', 'Check') : tr('Güncel', 'Up to Date')));
+            const stExtra = isUpd && d.latest_version ? `v${d.latest_version}` : d.age_label;
+            const btnCls = (isUpd || d.status === 'Eski') ? 'btn-neon-primary' : (d.status === 'Kontrol' ? 'btn-glass-pill violet' : 'btn-glass-pill');
+            const btnLabel = isUpd
+              ? `${tr('Resmi Güncellemeyi İndir', 'Download Official Update')} ${ci('external')}`
+              : (needsAttn ? `${tr('Resmi Sayfayı Aç', 'Open Official Page')} ${ci('external')}` : `${tr('Resmi Kaynak', 'Official Source')} ${ci('external')}`);
+            const verShow = d.display_version || d.version;
+            return `
+            <div class="task-row" style="${isUpd ? 'border-color:rgba(var(--accent-rgb),0.58);' : ''}">
+              <div class="task-copy">
+                <div class="task-title">
+                  <span>${escHtml(d.device_name)}</span>
+                  <span class="badge-pill ${badgeCls}">${escHtml(stText)}${stExtra ? ` (${escHtml(stExtra)})` : ''}</span>
+                  <span class="badge-pill cyan">${escHtml(d.category || '')}</span>
+                  ${d.check_source ? `<span class="badge-pill">${escHtml(d.check_source)}</span>` : ''}
+                </div>
+                <div class="task-meta">${escHtml(d.provider)} • v${escHtml(verShow)} • ${escHtml(d.driver_date)}${isUpd && d.latest_version ? ` → <strong>v${escHtml(d.latest_version)}</strong>` : ''}</div>
+                ${d.official_label ? `<div class="drv-official-hint">${ci('link')} ${escHtml(d.official_label)}${d.official_hint ? ` — ${escHtml(d.official_hint)}` : ''}</div>` : ''}
+              </div>
+              <button type="button" class="${btnCls}" data-drv-provider="${escHtml(d.provider)}" data-drv-dev="${escHtml(d.device_name)}" data-drv-cat="${escHtml(d.category || '')}" data-drv-url="${escHtml(d.official_url || '')}" data-drv-label="${escHtml(d.official_label || '')}">${btnLabel}</button>
+            </div>`;
+          }).join('')}
+          </div>`;
+        $('#rescanDriversBtn')?.addEventListener('click', () => loadActiveTool());
+      }
+    } catch (err) {
+      stage.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+    }
+  }
+
+  function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {
+    const c = $(`#${canvasId}`);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    const padL = 38, padR = 14, padT = 14, padB = 26;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    const toXY = (temp, pct) => [
+      padL + ((Math.max(25, Math.min(95, temp)) - 25) / 70) * pw,
+      padT + (1 - Math.max(0, Math.min(100, pct)) / 100) * ph,
+    ];
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(125,211,252,0.12)';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#8fa0c4';
+    ctx.font = '10px Segoe UI';
+    for (const p of [0, 50, 100]) {
+      const [, y] = toXY(25, p);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(`${p}%`, 6, y + 3);
+    }
+    for (const tm of [30, 50, 70, 90]) {
+      const [x] = toXY(tm, 0);
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+      ctx.fillText(`${tm}°`, x - 8, h - 8);
+    }
+    if (!points.length) return;
+
+    const sorted = [...points].sort((a, b) => a[0] - b[0]);
+    const full = [[25, sorted[0][1]], ...sorted, [95, sorted[sorted.length - 1][1]]];
+    const pts = full.map(([t, p]) => toXY(t, p));
+
+    // Area fill under curve
+    const areaGrad = ctx.createLinearGradient(0, padT, 0, h - padB);
+    areaGrad.addColorStop(0, `${colA}44`);
+    areaGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = areaGrad;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], h - padB);
+    pts.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.lineTo(pts[pts.length - 1][0], h - padB);
+    ctx.closePath();
+    ctx.fill();
+
+    // Neon curve line
+    const grad = ctx.createLinearGradient(padL, 0, w - padR, 0);
+    grad.addColorStop(0, colA); grad.addColorStop(1, colB);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.stroke();
+
+    // Interpolate exact fan % on curve for live temp
+    const ct = Math.max(25, Math.min(95, Number(curTemp || 40)));
+    let interpPct = full[full.length - 1][1];
+    for (let i = 0; i < full.length - 1; i++) {
+      const [t0, p0] = full[i], [t1, p1] = full[i + 1];
+      if (ct >= t0 && ct <= t1) {
+        interpPct = t1 === t0 ? p0 : p0 + ((ct - t0) / (t1 - t0)) * (p1 - p0);
+        break;
+      }
+    }
+    const dotPct = actualFanPct != null ? actualFanPct : interpPct;
+    const [dx, dy] = toXY(ct, dotPct);
+
+    // Vertical live guide line
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, h - padB); ctx.stroke();
+
+    // Glowing live operating dot
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+    ctx.beginPath(); ctx.arc(dx, dy, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(dx, dy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // Live label pill
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 10px Segoe UI';
+    const lbl = `${Math.round(ct)}°C → %${Math.round(dotPct)}`;
+    const lx = dx > w - 105 ? dx - 72 : dx + 8;
+    const ly = dy < 28 ? dy + 14 : dy - 8;
+    ctx.fillText(lbl, lx, ly);
+  }
+
+  // ==================== NATIVE <dialog> AI STREAMING SOLUTION MODAL ====================
+  async function openAiSolutionModal(recIds) {
+    const dlg = $('#aiModal');
+    const stream = $('#aiModalStream');
+    const approveBtn = $('#aiModalApproveBtn');
+    const cancelBtn = $('#aiModalCancelBtn');
+    const promptEl = $('#aiModalPrompt');
+    const titleEl = $('#aiModalTitle');
+    const subEl = $('#aiModalSub');
+
+    if (titleEl) titleEl.textContent = tr('Core Optimizer AI • Akıllı Çözüm Modeli', 'Core Optimizer AI • Smart Fix Engine');
+    if (subEl) subEl.textContent = tr('Canlı teşhis • Adım adım plan • %100 Geri Alınabilir', 'Live diagnostics • Step-by-step plan • 100% Reversible');
+
+    stream.innerHTML = '';
+    approveBtn.disabled = false;
+    approveBtn.innerHTML = `${ci('sparkle')} ${tr('Onayla ve Otomatik Uygula', 'Approve & Auto-Apply')}`;
+    cancelBtn.textContent = tr('İptal', 'Cancel');
+    promptEl.textContent = tr('Bu otomatik çözüm planını onaylıyor musunuz?', 'Do you approve this automated fix plan?');
+
+    const curScore = getEffectiveHealthScore(null);
+    $('#aiModalScore').textContent = curScore != null ? tr(`%${curScore} SAĞLIK`, `${curScore}% HEALTH`) : 'AI';
+
+    const addModalBubble = (sender, text, isUser = false, typewriter = false) => {
+      const b = document.createElement('div');
+      b.className = `chat-bubble ${isUser ? 'user' : ''}`;
+      b.style.maxWidth = '100%';
+      b.innerHTML = `<div class="chat-sender">${isUser ? '' : `${ci('sparkle')} `}${escHtml(stripLeadingIcon(sender))}</div><div class="chat-text"></div>`;
+      stream.appendChild(b);
+      const tEl = b.querySelector('.chat-text');
+      if (!typewriter || state.motionPaused) {
+        tEl.textContent = text;
+        stream.scrollTop = stream.scrollHeight;
+      } else {
+        let i = 0;
+        const tick = () => {
+          if (!dlg.open) return;
+          i = Math.min(text.length, i + 14);
+          tEl.textContent = text.slice(0, i);
+          stream.scrollTop = stream.scrollHeight;
+          if (i < text.length) setTimeout(tick, 14);
+        };
+        tick();
+      }
+      return tEl;
+    };
+
+    dlg.showModal();
+    const loadingEl = addModalBubble('Core Optimizer AI', tr('Canlı sistem telemetrisi ve sağlık bulguları analiz ediliyor...', 'Analyzing live telemetry and health findings...'));
+
+    let planData;
+    try {
+      planData = await apiPost('/api/findings/plan', { rec_ids: recIds });
+    } catch (err) {
+      loadingEl.textContent = `Error: ${err.message}`;
+      return;
+    }
+
+    const plans = planData.plans || [];
+    const sc = getEffectiveHealthScore(planData.health_score);
+    $('#aiModalScore').textContent = sc != null ? tr(`%${sc} SAĞLIK`, `${sc}% HEALTH`) : 'AI';
+
+    let intro = '';
+    if (!planData.has_scan) {
+      intro = tr(
+        'Canlı sistem taraması henüz bitmedi. Onaylarsan taramayı şimdi başlatıp sonuçlar hazır olduğunda sana özel otomatik çözüm planını çıkarayım.',
+        'A live scan has not completed yet. Approve to start a full health scan right now.'
+      );
+    } else if (!plans.length) {
+      const isCleanScore = sc == null || sc >= 80;
+      intro = isCleanScore
+        ? tr(
+            `Harika haber! Sistemin %${sc} sağlık skoruyla gayet temiz. İstersen senin için koruyucu bir C: önbellek ve RAM rahatlatması uygulayabilirim. Onaylıyor musun?`,
+            `Great news! Your system is healthy at ${sc}%. Would you like me to run a light preventive C: temp & RAM refresh?`
+          )
+        : tr(
+            `Sistem sağlık skorun şu an %${sc} seviyesinde. İstersen senin için hızlı bir C: önbellek temizliği ve RAM tazelemesi uygulayarak sistemi rahatlatabilirim. Onaylıyor musun?`,
+            `Your system health is currently at ${sc}%. Would you like me to run a quick C: cache & RAM refresh to boost responsiveness?`
+          );
+    } else if (plans.length === 1) {
+      const p = plans[0];
+      intro = tr(
+        `Merhaba! '${p.finding_title}' bulgusunu inceledim. Hiçbir ayarı elle aramana gerek yok — senin yerine otomatik olarak şunları yapacağım:\n\n${p.steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}\n\n${p.safety_note}\n\nBu işlemi şimdi otomatik uygulamamı onaylıyor musun?`,
+        `Hello! I inspected '${p.finding_title}'. I can resolve it automatically for you:\n\n${p.steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}\n\n${p.safety_note}\n\nDo you approve me to run this now?`
+      );
+    } else {
+      intro = tr(
+        `Merhaba! Sistem Sağlık Raporunu (%${sc} Sağlık) analiz ettim ve skorunu düşüren ${plans.length} temel iyileştirme tespit ettim. Hepsini senin yerine otomatik, güvenli ve %100 geri alınabilir biçimde çözebilirim:\n\n${plans.map((p, i) => `  ${i + 1}. ${p.action_title}`).join('\n')}\n\nAşağıdan istediğin adımları seçili bırakabilirsin. Onaylıyor musun?`,
+        `Hello! I analyzed your System Health Report (${sc}% Health) and found ${plans.length} improvements lowering your score. I can fix all of them automatically and 100% reversibly:\n\n${plans.map((p, i) => `  ${i + 1}. ${p.action_title}`).join('\n')}\n\nReview the checklist below. Do you approve?`
+      );
+    }
+
+    loadingEl.parentElement.remove();
+    addModalBubble('Core Optimizer AI', intro, false, true);
+
+    if (plans.length > 1) {
+      const listDiv = document.createElement('div');
+      listDiv.className = 'task-list';
+      listDiv.style.maxHeight = '210px';
+      listDiv.innerHTML = plans
+        .map((p, idx) => `
+          <label class="task-row">
+            <input type="checkbox" class="neon-check modal-plan-chk" value="${escHtml(p.rec_id)}" checked>
+            <div class="task-copy">
+              <div class="task-title">${idx + 1}. ${escHtml(p.action_title)}</div>
+              <div class="task-meta">${escHtml((p.steps || []).slice(0, 2).join(' • '))}</div>
+              <div class="muted sm" style="color:#86efac;">${escHtml(p.safety_note)}</div>
+            </div>
+          </label>`)
+        .join('');
+      stream.appendChild(listDiv);
+    }
+
+    approveBtn.onclick = async () => {
+      if (!planData.has_scan) {
+        dlg.close();
+        startRealScan();
+        return;
+      }
+      const chosenIds = plans.length > 1
+        ? Array.from(stream.querySelectorAll('.modal-plan-chk:checked')).map((c) => c.value)
+        : (plans.length === 1 ? [plans[0].rec_id] : ['find_ram_high']);
+
+      if (!chosenIds.length) {
+        toast(tr('En az bir adım seçmelisiniz.', 'Select at least one step.'), 'warn');
+        return;
+      }
+
+      approveBtn.disabled = true;
+      approveBtn.innerHTML = `${ci('refresh')} ${tr('Uygulanıyor...', 'Applying...')}`;
+      addModalBubble(tr('Sen', 'You'), tr(`Onaylıyorum — ${chosenIds.length} çözümü otomatik uygula!`, `Approved — apply ${chosenIds.length} fix(es) automatically!`), true);
+      const logEl = addModalBubble('Core Optimizer AI', tr('Otomatik çözüm motoru başlatıldı...', 'Auto-fix engine started...'));
+
+      const lines = [];
+      let okCount = 0;
+      for (let i = 0; i < chosenIds.length; i++) {
+        const rid = chosenIds[i];
+        const planMeta = plans.find((p) => p.rec_id === rid);
+        lines.push(`[${i + 1}/${chosenIds.length}] ${planMeta ? planMeta.action_title : rid}...`);
+        logEl.textContent = lines.join('\n');
+        stream.scrollTop = stream.scrollHeight;
+        try {
+          const r = await apiPost('/api/findings/execute', { rec_id: rid });
+          if (r.ok) okCount++;
+          lines.push(`   ${r.message}`);
+          if (r.scan) {
+            state.scan = r.scan;
+            syncOpenModalsHealth();
+          }
+          if (r.backups) state.backups = r.backups;
+        } catch (err) {
+          lines.push(`   ${err.message}`);
+        }
+        logEl.textContent = lines.join('\n');
+        stream.scrollTop = stream.scrollHeight;
+      }
+
+      addModalBubble(
+        'Core Optimizer AI',
+        tr(
+          `Tüm onaylanan işlemler tamamlandı! (${okCount}/${chosenIds.length} başarılı). Her değişiklik Yedek & Geri Al kasasına kaydedildi — sağlık skorun güncellendi.`,
+          `All approved fixes complete! (${okCount}/${chosenIds.length} succeeded). Every change is saved in Backup & Revert — health score updated.`
+        ),
+        false,
+        true
+      );
+      promptEl.textContent = tr(`Tamamlandı (${okCount}/${chosenIds.length}) — %100 Geri Alınabilir`, `Complete (${okCount}/${chosenIds.length}) — 100% Reversible`);
+      approveBtn.disabled = false;
+      approveBtn.innerHTML = `${ci('check')} ${tr('Tamamlandı — Kapat', 'Done — Close')}`;
+      approveBtn.onclick = () => dlg.close();
+      await refreshScanData();
+      renderAll();
+      syncOpenModalsHealth();
+    };
+  }
+
+  // Fallback for light-dismiss (<dialog closedby="any">) per modern-web-guidance
+  function installDialogGuards() {
+    for (const dlg of $$('dialog.cosmic-dialog')) {
+      if (dlg.id === 'exitConfirmModal') continue;
+      dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+    }
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e, d) => {
+        const r = d.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dlg of $$('dialog[closedby="any"]')) {
+        let downOut = false;
+        dlg.addEventListener('pointerdown', (e) => { downOut = outside(e, dlg); });
+        dlg.addEventListener('pointerup', (e) => { if (downOut && outside(e, dlg)) dlg.close(); });
+      }
+    }
+  }
+
+  // ==================== TODAY'S MAINTENANCE GOALS MODAL ====================
+  function loadDailyCompletedGoals() {
+    try {
+      const key = `coreoptimizer_goals_${new Date().toISOString().slice(0, 10)}`;
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      if (Array.isArray(arr)) state.completedGoals = new Set(arr);
+    } catch (_) {}
+  }
+
+  function saveDailyCompletedGoals() {
+    try {
+      const key = `coreoptimizer_goals_${new Date().toISOString().slice(0, 10)}`;
+      localStorage.setItem(key, JSON.stringify(Array.from(state.completedGoals)));
+    } catch (_) {}
+  }
+
+  function renderFocusGoalsModal() {
+    const isGoalDone = (c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id);
+    const list = $('#focusGoalsList');
+    const cats = state.scan ? (state.scan.quick_health || []) : [];
+    const total = cats.length || 5;
+    const done = cats.filter((c) => isGoalDone(c)).length;
+
+    $('#focusGoalsRatioPill').textContent = `${done} / ${total}`;
+    $('#focusGoalsBar').style.width = `${Math.round((done / total) * 100)}%`;
+
+    if (!cats.length) {
+      list.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${tr('Canlı tarama verileri hazırlanıyor — birkaç saniye içinde hedeflerin listelenecek...', 'Live scan data is loading — your goals will appear in a moment...')}</div></div></div>`;
+      $('#runAllPendingGoalsBtn').disabled = true;
+      return;
+    }
+
+    const pendingIds = cats
+      .filter((c) => !isGoalDone(c))
+      .map((c) => c.cat_id);
+    const runAllBtn = $('#runAllPendingGoalsBtn');
+    if (runAllBtn) {
+      runAllBtn.disabled = pendingIds.length === 0;
+      runAllBtn.innerHTML =
+        pendingIds.length === 0
+          ? `${ci('check')} ${tr('Tüm Hedefler Tamamlandı', 'All Goals Completed')}`
+          : `${ci('sparkle')} ${tr('Bekleyen Hedefleri Gerçekleştir', 'Complete Pending Goals')}`;
+    }
+
+    list.innerHTML = cats
+      .map((c) => {
+        const isDone = isGoalDone(c);
+        const badgeCls = isDone ? 'ok' : (c.severity === 'warn' || c.status_level === 'critical' ? 'warn' : 'cyan');
+        const statusTxt = isDone ? tr('Tamamlandı', 'Completed') : (c.status_text || c.metric_text || tr('Bekliyor', 'Pending'));
+        const detailTxt = c.detail_text || c.summary || '';
+        const actionBtn = isDone
+          ? `<button type="button" class="btn-glass-pill" data-run-goal="${escHtml(c.cat_id)}">${ci('refresh')} ${tr('Tekrarla', 'Re-run')}</button>`
+          : `<button type="button" class="btn-neon-primary" data-run-goal="${escHtml(c.cat_id)}">${ci('sparkle')} ${tr('Gerçekleştir', 'Complete')}</button>`;
+        return `
+          <div class="task-row" style="${isDone ? 'border-color:rgba(52,211,153,0.38);' : ''}">
+            <div class="task-copy">
+              <div class="task-title">${quickHealthIcon(c.cat_id)} <span>${escHtml(c.title)}</span> <span class="badge-pill ${badgeCls}">${isDone ? `${ci('check')} ` : ''}${escHtml(statusTxt)}</span></div>
+              <div class="task-meta">${escHtml(detailTxt)}</div>
+            </div>
+            ${actionBtn}
+          </div>`;
+      })
+      .join('');
+  }
+
+  function openFocusGoalsModal() {
+    renderFocusGoalsModal();
+    $('#focusGoalsModal').showModal();
+  }
+
+  function showGoalsCelebrationModal(latestMessage = '') {
+    const dlg = $('#goalsCelebrationModal');
+    const wrap = $('#goalsCelebSummary');
+    if (!dlg || !wrap) return;
+    const cats = state.scan ? (state.scan.quick_health || []) : [];
+    const total = cats.length || 5;
+    $('#goalsCelebTitle').textContent = tr('Tüm Günlük Hedefler Tamamlandı!', 'All Daily Goals Completed!');
+    $('#goalsCelebSub').textContent = tr(
+      `${total} / ${total} bakım hedefi başarıyla gerçekleştirildi — sistemin maksimum formda!`,
+      `${total} / ${total} maintenance goals completed — your PC is in peak condition!`
+    );
+    $('#goalsCelebOkBtn').innerHTML = `${ci('sparkle')} ${tr('Harika, Devam Et', 'Awesome, Continue')}`;
+
+    const rowsHtml = cats
+      .map((c) => `
+        <div class="task-row" style="border-color:rgba(52,211,153,0.4);">
+          <div class="task-copy">
+            <div class="task-title">${quickHealthIcon(c.cat_id)} <span>${escHtml(c.title)}</span></div>
+          </div>
+          <span class="badge-pill ok">${ci('check')} ${tr('Tamamlandı', 'Done')}</span>
+        </div>`)
+      .join('');
+
+    const msgHtml = latestMessage
+      ? `<div class="muted sm" style="padding:2px 4px;">${escHtml(latestMessage)}</div>`
+      : '';
+
+    const savedNote = `
+      <div class="celeb-saved-note">
+        <strong>${ci('disk')} ${tr('Ayarlar Kalıcı Olarak Kaydedildi:', 'Settings Saved Permanently:')}</strong>
+        ${tr(
+          'Yaptığın tüm düzeltmeler ve tamamlanan hedefler profiline işlendi. Uygulamayı kapatıp açtığında sıfırlanmaz; istediğin zaman Yedek & Geri Al sekmesinden geri dönebilirsin.',
+          'All fixes and completed goals are saved to your profile. They stay preserved across restarts, and you can revert anytime from Backup & Undo.'
+        )}
+      </div>`;
+
+    wrap.innerHTML = `${rowsHtml}${msgHtml}${savedNote}`;
+    const goalsDlg = $('#focusGoalsModal');
+    if (goalsDlg && goalsDlg.open) goalsDlg.close();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function areAllGoalsCompleted() {
+    const cats = state.scan ? (state.scan.quick_health || []) : [];
+    if (!cats.length) return false;
+    return cats.every((c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id));
+  }
+
+  async function executeMaintenanceGoals(goalIds, triggerBtn = null) {
+    if (!goalIds || !goalIds.length) return;
+    const wasAllDone = areAllGoalsCompleted();
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = tr('⟳ Uygulanıyor...', '⟳ Running...');
+    }
+    const fb = $('#focusGoalsFeedback');
+    if (fb) fb.textContent = tr('Bakım hedefi otomatik yedek alınarak gerçekleştiriliyor...', 'Completing maintenance goal with automatic backup...');
+
+    try {
+      const r = await apiPost('/api/quick-health/run', { selected_ids: goalIds });
+      if (r.backups) state.backups = r.backups;
+      if (Array.isArray(r.completed_goals)) {
+        state.completedGoals = new Set(r.completed_goals);
+      } else {
+        for (const gid of goalIds) state.completedGoals.add(gid);
+      }
+      if (r.scan) state.scan = r.scan;
+      saveDailyCompletedGoals();
+
+      await refreshScanData();
+      renderAll();
+      renderFocusGoalsModal();
+      if (fb) fb.textContent = r.message || tr('✓ Hedef tamamlandı!', '✓ Goal completed!');
+      toast(r.message || tr('✓ Bakım hedefi gerçekleştirildi!', '✓ Maintenance goal completed!'), r.ok ? 'ok' : 'warn');
+
+      if (!wasAllDone && areAllGoalsCompleted()) {
+        setTimeout(() => showGoalsCelebrationModal(r.message || ''), 280);
+      }
+    } catch (err) {
+      toast(err.message, 'warn');
+      renderFocusGoalsModal();
+    }
+  }
+
+  // ==================== ACTIONS & POLLING ====================
+  function formatBytesJS(n) {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let v = Number(n || 0), u = 0;
+    while (v >= 1024 && u < units.length - 1) { v /= 1024; u++; }
+    return `${v.toFixed(u === 0 ? 0 : 1)} ${units[u]}`;
+  }
+
+  async function startRealScan() {
+    await apiPost('/api/scan/start', {});
+    state.isScanning = true;
+    state.wasScanning = true;
+    toast(tr('Akıllı sistem taraması başlatıldı...', 'Smart system scan started...'));
+    renderHome();
+  }
+
+  async function refreshScanData() {
+    const data = await apiGet('/api/scan/result');
+    state.scan = data.scan;
+    if (Array.isArray(data.completed_goals)) {
+      state.completedGoals = new Set(data.completed_goals);
+    }
+    state.cleanupItems = data.cleanup_items || [];
+    state.cleanupSelected = new Set(state.cleanupItems.filter((i) => i.default_selected).map((i) => i.item_id));
+    state.dupSelected = new Set();
+    if (state.scan) {
+      for (const g of state.scan.duplicate_groups) {
+        if (g.advice?.default_selected) {
+          for (const c of g.copies) state.dupSelected.add(c.item_id);
+        }
+      }
+    }
+    state.backups = await apiGet('/api/backups');
+  }
+
+  function renderCapsuleDeltaCard(delta) {
+    const card = $('#capsuleDeltaCard');
+    if (!card) return;
+    if (!delta) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+      return;
+    }
+    const signInt = (n) => (n > 0 ? `+${n}` : `${n}`);
+    const ramNeg = Number(delta.ram_delta_mb || 0) < -0.5;
+    const diskNeg = Number(delta.disk_delta_mb || 0) < -0.5;
+    const diffHtml = (delta.changed_settings || [])
+      .map((it) => `<span class="delta-diff-chip">${escHtml(it.name)}: ${escHtml(it.before)} → <strong>${escHtml(it.after)}</strong></span>`)
+      .join('');
+    const revertedBadge = delta._reverted
+      ? `<span class="badge-pill ok">${ci('check')} ${tr('Geri Alındı', 'Reverted')}</span>`
+      : (delta.snapshot_id
+          ? `<button type="button" class="btn-glass-pill violet" data-restore-snap="${escHtml(delta.snapshot_id)}">${ci('history')} ${tr('Tek Tıkla Geri Al', '1-Click Revert')}</button>`
+          : '');
+    card.innerHTML = `
+      <div class="delta-head">
+        <div class="delta-head-left">
+          <span class="badge-pill ok">${ci('bolt')} ${tr('Etki Kanıtı (Delta)', 'Impact Proof (Delta)')}</span>
+          <h3>${escHtml(delta.capsule_title || delta.capsule_id)}</h3>
+          ${delta.snapshot_id ? `<span class="badge-pill cyan">${ci('shield-check')} ${escHtml(delta.snapshot_id)}</span>` : ''}
+        </div>
+        <div class="delta-head-actions">
+          ${revertedBadge}
+          <button type="button" class="btn-glass-pill sm-pill" id="closeDeltaCardBtn" aria-label="${tr('Kapat', 'Close')}">${ci('close')}</button>
+        </div>
+      </div>
+      <div class="delta-grid-4">
+        <div class="delta-tile">
+          <span class="delta-tile-lbl">${tr('Serbest RAM Değişimi', 'Free RAM Change')}</span>
+          <span class="delta-tile-val ${ramNeg ? 'neg' : ''}">${escHtml(delta.ram_delta_text || '0.0 MB')}</span>
+          <span class="delta-tile-sub">${Number(delta.ram_before_mb || 0).toFixed(0)} MB → ${Number(delta.ram_after_mb || 0).toFixed(0)} MB</span>
+        </div>
+        <div class="delta-tile">
+          <span class="delta-tile-lbl">${tr('Boş Disk Kazanımı', 'Free Disk Gained')}</span>
+          <span class="delta-tile-val ${diskNeg ? 'neg' : ''}">${escHtml(delta.disk_delta_text || '0.0 MB')}</span>
+          <span class="delta-tile-sub">${Number(delta.disk_before_gb || 0).toFixed(2)} GB → ${Number(delta.disk_after_gb || 0).toFixed(2)} GB</span>
+        </div>
+        <div class="delta-tile">
+          <span class="delta-tile-lbl">${tr('Süreç / Servis Değişimi', 'Process / Service Delta')}</span>
+          <span class="delta-tile-val">${signInt(delta.process_delta || 0)} / ${signInt(delta.service_delta || 0)}</span>
+          <span class="delta-tile-sub">${tr('Süreç', 'Proc')}: ${delta.process_before}→${delta.process_after} • ${tr('Servis', 'Svc')}: ${delta.service_before}→${delta.service_after}</span>
+        </div>
+        <div class="delta-tile">
+          <span class="delta-tile-lbl">${tr('Değişen Ayar Sayısı', 'Settings Changed')}</span>
+          <span class="delta-tile-val">${Number(delta.changed_settings_count || 0)} ${tr('Ayar', 'Changed')}</span>
+          <span class="delta-tile-sub">${Number(delta.already_optimal_count || 0)} ${tr('ayar zaten optimizeydi', 'already optimal')}</span>
+        </div>
+      </div>
+      ${diffHtml ? `<div class="delta-diff-strip">${diffHtml}</div>` : ''}`;
+    card.classList.remove('hidden');
+    $('#closeDeltaCardBtn')?.addEventListener('click', () => {
+      state.lastCapsuleDelta = null;
+      renderCapsuleDeltaCard(null);
+    });
+  }
+
+  async function openDryRunModal(kind, payload = {}) {
+    const dlg = $('#dryRunModal');
+    if (!dlg) return;
+    const titleEl = $('#dryRunTitle');
+    const subEl = $('#dryRunSub');
+    const icoEl = $('#dryRunIcon');
+    const countPill = $('#dryRunCountPill');
+    const metaBar = $('#dryRunMetaBar');
+    const listEl = $('#dryRunList');
+    const footEl = $('#dryRunFootNote');
+    const applyBtn = $('#dryRunApplyBtn');
+    const cancelBtn = $('#dryRunCancelBtn');
+
+    if (icoEl) icoEl.innerHTML = ci('eye');
+    if (titleEl) titleEl.textContent = tr('Değişiklikleri Önizle (Dry-Run)', 'Preview Changes (Dry-Run)');
+    if (subEl) subEl.textContent = tr('Canlı sistem ayarları salt okunur analiz ediliyor...', 'Analyzing live system settings (read-only)...');
+    if (countPill) countPill.textContent = '...';
+    if (metaBar) metaBar.innerHTML = '';
+    if (listEl) listEl.innerHTML = `<div class="muted">${tr('Simülasyon hazırlanıyor — sistemde hiçbir değişiklik yapılmaz...', 'Running read-only simulation — no changes made...')}</div>`;
+    if (cancelBtn) cancelBtn.textContent = tr('Kapat', 'Close');
+    if (applyBtn) applyBtn.disabled = true;
+    if (!dlg.open) dlg.showModal();
+
+    try {
+      const endpoint = kind === 'capsule' ? '/api/capsule/preview' : '/api/tools/optimizer/preview';
+      const resp = await apiPost(endpoint, payload);
+      const prev = resp.preview || {};
+      const items = Array.isArray(prev.items) ? prev.items : [];
+      if (icoEl) icoEl.innerHTML = kind === 'capsule' ? capsuleIcon(payload.capsule_id || prev.capsule_id) : ci('sliders');
+      if (titleEl) {
+        const baseTitle = prev.capsule_title || prev.title || tr('Dry-Run Önizleme', 'Dry-Run Preview');
+        titleEl.textContent = `${baseTitle} — ${tr('Önizleme (Dry-Run)', 'Preview (Dry-Run)')}`;
+      }
+      if (subEl) {
+        subEl.textContent = tr(
+          'Salt okunur simülasyon tamamlandı • Sistemde henüz hiçbir ayar değiştirilmedi',
+          'Read-only simulation complete • No system settings have been modified yet'
+        );
+      }
+      const wc = Number(prev.will_change_count || 0);
+      const ao = Number(prev.already_optimal_count || 0);
+      if (countPill) {
+        countPill.textContent = tr(`${wc} Değişecek • ${ao} Optimize`, `${wc} Will Change • ${ao} Optimal`);
+      }
+      if (metaBar) {
+        metaBar.innerHTML = `
+          <span class="dryrun-meta-pill">${ci('broom')} ${tr('Tahmini Önbellek:', 'Est. Cache:')} <strong>${escHtml(prev.estimated_cache_human || '0 B')}</strong> (${Number(prev.estimated_cache_files || 0).toLocaleString()} ${tr('dosya', 'files')})</span>
+          <span class="dryrun-meta-pill">${ci('shield-check')} ${prev.reversible ? tr('%100 Geri Alınabilir', '100% Reversible') : tr('Kısmen Geri Alınabilir', 'Partially Reversible')}</span>`;
+      }
+      if (listEl) {
+        listEl.innerHTML = items.length
+          ? items.map((it) => `
+              <div class="dryrun-row ${it.already_optimal ? 'optimal' : 'changing'}">
+                <div class="dryrun-row-top">
+                  <div class="dryrun-row-name">
+                    <span class="dryrun-cat-tag">${escHtml(it.category || '')}</span>
+                    <span>${escHtml(it.name || '')}</span>
+                  </div>
+                  <span class="badge-pill ${it.already_optimal ? 'ok' : 'warn'}">${it.already_optimal ? `${ci('check')} ${tr('Zaten Optimize', 'Already Optimal')}` : escHtml(it.status_label || tr('Değiştirilecek', 'Will Change'))}</span>
+                </div>
+                <div class="dryrun-transition">
+                  <span class="dryrun-val cur">${escHtml(it.current_value || '—')}</span>
+                  <span class="dryrun-arrow">→</span>
+                  <span class="dryrun-val tgt">${escHtml(it.target_value || '—')}</span>
+                </div>
+                ${it.detail ? `<div class="task-meta">${escHtml(it.detail)}</div>` : ''}
+              </div>`).join('')
+          : `<div class="muted">${tr('Önizlenecek ayar bulunamadı.', 'No settings found to preview.')}</div>`;
+      }
+      if (footEl) footEl.textContent = prev.reversibility_summary || '';
+      if (applyBtn) {
+        applyBtn.disabled = false;
+        applyBtn.innerHTML = wc > 0
+          ? `${ci('play')} ${tr(`Onayla ve Uygula (${wc} değişiklik)`, `Confirm & Apply (${wc} changes)`)}`
+          : `${ci('play')} ${tr('Yine de Uygula (Yedekli)', 'Apply Anyway (Snapshot)')}`;
+        applyBtn.onclick = async () => {
+          dlg.close();
+          if (kind === 'capsule') {
+            await runCapsuleAction(payload.capsule_id || 'gaming', {
+              customApps: Array.isArray(payload.custom_apps) ? payload.custom_apps : null,
+              skipCustomPicker: payload.capsule_id === 'custom' && Array.isArray(payload.custom_apps),
+            });
+          } else {
+            const r = await apiPost('/api/tools/optimizer/apply', payload.opt_id ? { opt_id: payload.opt_id } : {});
+            toast(r.message || tr('Optimizasyon uygulandı.', 'Optimization applied.'), 'ok');
+            state.backups = r.backups || state.backups;
+            loadActiveTool();
+          }
+        };
+      }
+    } catch (err) {
+      if (listEl) listEl.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+    }
+  }
+
+  async function runCapsuleAction(cid, opts = {}) {
+    if (cid === 'custom' && !opts.skipCustomPicker) {
+      openCustomAppsModal();
+      return;
+    }
+    toast(tr('Kapsül uygulanıyor (otomatik yedek alınıyor)...', 'Applying capsule (taking automatic snapshot)...'));
+    try {
+      const body = { capsule_id: cid };
+      if (Array.isArray(opts.customApps)) body.custom_apps = opts.customApps;
+      const r = await apiPost('/api/capsule/run', body);
+      state.activeCapsuleId = cid;
+      state.backups = r.backups || state.backups;
+      if (r.auto_capsule) state.autoCapsule = r.auto_capsule;
+      if (r.delta) {
+        state.lastCapsuleDelta = r.delta;
+        renderCapsuleDeltaCard(r.delta);
+        $('#capsuleDeltaCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      toast(r.summary, r.ok ? 'ok' : 'warn');
+      renderAll();
+    } catch (err) {
+      toast(err.message, 'warn');
+    }
+  }
+
+  async function openCustomAppsModal() {
+    const dlg = $('#customAppsModal');
+    const wrap = $('#customAppsList');
+    const titleEl = $('#customAppsTitle');
+    const subEl = dlg?.querySelector('.dialog-sub');
+    const footEl = dlg?.querySelector('.dialog-footer .muted');
+    const cancelBtn = dlg?.querySelector('button[value="cancel"]');
+    const prevBtn = $('#previewCustomAppsBtn');
+    const saveBtn = $('#saveRunCustomAppsBtn');
+    if (titleEl) titleEl.textContent = tr('Özel Uygulamalar Kapsülü', 'Custom Apps Capsule');
+    if (subEl) subEl.textContent = tr('Yüksek CPU önceliği verilecek uygulamaları seçin', 'Select apps to receive high CPU priority');
+    if (footEl) footEl.textContent = tr('İşlem öncesi otomatik yedek alınır.', 'An automatic snapshot is taken before applying.');
+    if (cancelBtn) cancelBtn.textContent = tr('İptal', 'Cancel');
+    if (prevBtn) prevBtn.innerHTML = `${ci('eye')} ${tr('Önizle (Dry-Run)', 'Preview (Dry-Run)')}`;
+    if (saveBtn) saveBtn.innerHTML = `${ci('play')} ${tr('Kaydet ve Uygula', 'Save & Apply')}`;
+    wrap.innerHTML = `<div class="muted">${tr('Uygulamalar taranıyor...', 'Discovering apps...')}</div>`;
+    dlg.showModal();
+    const data = await apiGet('/api/apps/discover');
+    const sel = new Set(data.selected || []);
+    wrap.innerHTML = (data.apps || [])
+      .map((item) => {
+        const lbl = typeof item === 'string' ? item : (item.label || item.exe || '');
+        const exe = typeof item === 'string' ? item : (item.exe || item.label || '');
+        return `
+        <label class="task-row">
+          <input type="checkbox" class="neon-check custom-app-chk" value="${escHtml(exe)}" ${sel.has(exe) ? 'checked' : ''}>
+          <span class="task-title">${escHtml(lbl)}</span>
+        </label>`;
+      })
+      .join('');
+    const getPicked = () => Array.from(wrap.querySelectorAll('.custom-app-chk:checked')).map((c) => c.value);
+    if (prevBtn) {
+      prevBtn.onclick = () => {
+        const picked = getPicked();
+        dlg.close();
+        openDryRunModal('capsule', { capsule_id: 'custom', custom_apps: picked });
+      };
+    }
+    $('#saveRunCustomAppsBtn').onclick = async () => {
+      const picked = getPicked();
+      dlg.close();
+      await runCapsuleAction('custom', { customApps: picked, skipCustomPicker: true });
+    };
+  }
+
+  // ==================== SMART DNS STANDALONE VIEW ====================
+  async function loadSmartDnsStatus() {
+    try {
+      const st = await apiGet('/api/dns/status');
+      state.dnsStatus = st;
+      if (st && st.network_latency) {
+        state.netLatencyStatus = st.network_latency;
+      }
+      renderSmartDns();
+      renderNetworkQualityCard();
+      updateHomeDnsSnippet();
+    } catch (err) {
+      toast(tr(`DNS bilgisi okunamadı: ${err.message}`, `Could not read DNS status: ${err.message}`), 'warn');
+    }
+  }
+
+  function updateHomeDnsSnippet() {
+    const el = $('#homeDnsSummary');
+    const st = state.dnsStatus;
+    if (!el || !st || !st.ok) return;
+    const srvTxt = (st.servers && st.servers.length) ? st.servers.join(', ') : tr('Otomatik (DHCP)', 'Auto (DHCP)');
+    el.textContent = tr(
+      `Aktif: ${st.adapter_name} (${st.connection_type}) • DNS: ${srvTxt}. Canlı ms testiyle en hızlı DNS'i tek tıkla seç.`,
+      `Active: ${st.adapter_name} (${st.connection_type}) • DNS: ${srvTxt}. Run live ms test to apply the fastest DNS.`
+    );
+  }
+
+  async function runSmartDnsBenchmarkUI() {
+    if (state.dnsBenchmarking) return;
+    state.dnsBenchmarking = true;
+    const btn = $('#dnsBenchBtn');
+    const pill = $('#dnsBenchMetaPill');
+    if (btn) btn.disabled = true;
+    if (pill) pill.textContent = tr('Canlı UDP ms ölçülüyor...', 'Measuring live UDP ms...');
+    try {
+      const r = await apiPost('/api/dns/benchmark', {});
+      state.dnsBenchmark = r;
+      if (r.network) {
+        state.dnsStatus = { ...(state.dnsStatus || {}), ...r.network, active_snapshot: r.active_snapshot };
+      }
+      renderSmartDns();
+      updateHomeDnsSnippet();
+      if (r.fastest) {
+        toast(
+          tr(
+            `En hızlı DNS: ${r.fastest.name} (${r.fastest.avg_ms} ms)` + (r.runner_up ? ` • #2: ${r.runner_up.name} (${r.runner_up.avg_ms} ms)` : ''),
+            `Fastest DNS: ${r.fastest.name} (${r.fastest.avg_ms} ms)` + (r.runner_up ? ` • #2: ${r.runner_up.name} (${r.runner_up.avg_ms} ms)` : '')
+          ),
+          'ok'
+        );
+      }
+    } catch (err) {
+      toast(tr(`DNS testi başarısız: ${err.message}`, `DNS benchmark failed: ${err.message}`), 'warn');
+    } finally {
+      state.dnsBenchmarking = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function applySmartDnsUI(providerId, label = '') {
+    toast(tr(`${label || providerId} DNS uygulanıyor (önce Snapshot yedeği alınıyor)...`, `Applying ${label || providerId} DNS (creating Snapshot first)...`));
+    try {
+      const r = await apiPost('/api/dns/apply', { provider_id: providerId, label });
+      if (r.status) state.dnsStatus = r.status;
+      if (r.backups) state.backups = r.backups;
+      renderSmartDns();
+      renderBackups();
+      updateHomeDnsSnippet();
+      toast(r.message || (r.ok ? tr('DNS uygulandı ✓', 'DNS applied ✓') : tr('DNS uygulanamadı.', 'Could not apply DNS.')), r.ok ? 'ok' : 'warn');
+    } catch (err) {
+      toast(tr(`DNS uygulama hatası: ${err.message}`, `DNS apply error: ${err.message}`), 'warn');
+    }
+  }
+
+  async function revertSmartDnsUI(toAuto = false) {
+    toast(
+      toAuto
+        ? tr('Otomatik (DHCP) DNS moduna dönülüyor...', 'Switching back to Automatic (DHCP) DNS...')
+        : tr('Önceki DNS yedeği geri yükleniyor...', 'Restoring previous DNS snapshot...')
+    );
+    try {
+      const snapId = !toAuto && state.dnsStatus?.active_snapshot ? state.dnsStatus.active_snapshot.snapshot_id : '';
+      const r = await apiPost('/api/dns/revert', { snapshot_id: snapId, to_auto: toAuto });
+      if (r.status) state.dnsStatus = r.status;
+      if (r.backups) state.backups = r.backups;
+      renderSmartDns();
+      renderBackups();
+      updateHomeDnsSnippet();
+      toast(r.message || (r.ok ? tr('DNS geri yüklendi ✓', 'DNS reverted ✓') : tr('DNS geri yüklenemedi.', 'Could not revert DNS.')), r.ok ? 'ok' : 'warn');
+    } catch (err) {
+      toast(tr(`DNS geri dönüş hatası: ${err.message}`, `DNS revert error: ${err.message}`), 'warn');
+    }
+  }
+
+  function renderSmartDns() {
+    const grid = $('#dnsStatusGrid');
+    const list = $('#dnsProvidersList');
+    const topBanner = $('#dnsTopPicksBanner');
+    const pill = $('#dnsBenchMetaPill');
+    const revSum = $('#dnsRevertSummary');
+    const revSnapBtn = $('#dnsRevertSnapBtn');
+    if (!grid || !list) return;
+
+    const st = state.dnsStatus;
+    if (!st) {
+      grid.innerHTML = `<div class="spec-tile"><div class="spec-k">${tr('Ağ Durumu', 'Network Status')}</div><div class="spec-v">${tr('Okunuyor...', 'Detecting...')}</div></div>`;
+      return;
+    }
+
+    const srvTxt = (st.servers && st.servers.length) ? st.servers.join(', ') : tr('Otomatik (ISS)', 'Auto (ISP)');
+    const modeTxt = st.is_dhcp ? tr('Otomatik (DHCP)', 'Automatic (DHCP)') : tr('Statik (Özel)', 'Static (Custom)');
+    const activeSnap = st.active_snapshot;
+
+    grid.innerHTML = `
+      <div class="spec-tile">
+        <div class="spec-k">${tr('Aktif Bağdaştırıcı', 'Active Adapter')}</div>
+        <div class="spec-v">${escHtml(st.adapter_name || tr('Bulunamadı', 'Not Found'))}</div>
+        <div class="muted sm">${escHtml(st.connection_type || '')}${st.link_speed ? ` • ${escHtml(st.link_speed)}` : ''}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-k">${tr('Mevcut IPv4 DNS', 'Current IPv4 DNS')}</div>
+        <div class="spec-v" style="font-family:Consolas,monospace;font-size:13.5px;">${escHtml(srvTxt)}</div>
+        <div class="muted sm">${escHtml(st.provider_name || '')}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-k">${tr('DNS Yapılandırma Modu', 'DNS Mode')}</div>
+        <div class="spec-v">${escHtml(modeTxt)}</div>
+        <div class="muted sm">${escHtml(st.adapter_description || '')}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-k">${tr('Geri Dönüş Yedeği', 'Revert Snapshot')}</div>
+        <div class="spec-v">${activeSnap ? tr('Yedek Hazır ✓', 'Snapshot Ready ✓') : tr('%100 Geri Alınabilir', '100% Reversible')}</div>
+        <div class="muted sm">${activeSnap ? escHtml(activeSnap.snapshot_id) : tr('Değişiklik öncesi otomatik alınır', 'Auto-created before apply')}</div>
+      </div>`;
+
+    if (revSnapBtn) {
+      revSnapBtn.classList.toggle('hidden', !activeSnap);
+    }
+    if (revSum) {
+      revSum.textContent = activeSnap
+        ? tr(
+            `Aktif DNS Yedeği: ${activeSnap.adapter_name} → ${activeSnap.is_dhcp ? 'Otomatik (DHCP)' : (activeSnap.servers || []).join(', ')}`,
+            `Active DNS Snapshot: ${activeSnap.adapter_name} → ${activeSnap.is_dhcp ? 'Auto (DHCP)' : (activeSnap.servers || []).join(', ')}`
+          )
+        : tr(
+            `Aktif bağdaştırıcı: ${st.adapter_name || '—'} • İstediğiniz zaman Otomatik (DHCP) DNS'e dönebilirsiniz.`,
+            `Active adapter: ${st.adapter_name || '—'} • Switch back to Automatic (DHCP) DNS anytime.`
+          );
+    }
+
+    const bench = state.dnsBenchmark;
+    if (topBanner) {
+      if (bench && bench.fastest) {
+        const f1 = bench.fastest;
+        const f2 = bench.runner_up;
+        const curLine = bench.current_avg_ms != null
+          ? tr(`Mevcut DNS (${bench.current_dns_ip}): ${bench.current_avg_ms} ms`, `Current DNS (${bench.current_dns_ip}): ${bench.current_avg_ms} ms`)
+          : '';
+        const f1Active = !st.is_dhcp && st.servers && st.servers[0] === f1.primary;
+        topBanner.innerHTML = `
+          <div class="dns-picks-pair">
+            <div class="dns-pick-chip">
+              <span class="title-with-ico">${ci('trophy')} ${tr('Konumun İçin En Hızlı #1', 'Fastest #1 for Your Location')}</span>
+              <strong>${escHtml(f1.name)} • ${f1.avg_ms} ms</strong>
+              <span>${escHtml(f1.primary)} / ${escHtml(f1.secondary)}</span>
+            </div>
+            ${f2 ? `
+            <div class="dns-pick-chip">
+              <span class="title-with-ico">${ci('medal')} ${tr('2. En Hızlı Alternatif', '#2 Fastest Runner-Up')}</span>
+              <strong>${escHtml(f2.name)} • ${f2.avg_ms} ms</strong>
+              <span>${escHtml(f2.primary)} / ${escHtml(f2.secondary)}</span>
+            </div>` : ''}
+            ${curLine ? `<span class="badge-pill cyan">${escHtml(curLine)}</span>` : ''}
+          </div>
+          <button type="button" class="${f1Active ? 'btn-glass-pill' : 'btn-neon-primary'}" ${f1Active ? 'disabled' : `data-apply-dns="${escHtml(f1.id)}" data-apply-dns-label="${escHtml(f1.name)}"`}>
+            ${f1Active ? `${ci('check')} ${tr(`Aktif (${f1.name})`, `Active (${f1.name})`)}` : `${ci('sparkle')} ${tr(`En Hızlı #1 Uygula (${f1.name})`, `Apply Fastest #1 (${f1.name})`)}`}
+          </button>`;
+        topBanner.classList.remove('hidden');
+      } else {
+        topBanner.classList.add('hidden');
+      }
+    }
+
+    if (pill) {
+      pill.textContent = bench
+        ? tr(`Test Edildi • ${bench.tested_at}`, `Tested • ${bench.tested_at}`)
+        : tr('Canlı Test İçin Hazır', 'Ready for Live Test');
+    }
+
+    const rows = (bench && Array.isArray(bench.results) && bench.results.length)
+      ? bench.results
+      : (st.providers || []).map((p, idx) => ({ ...p, avg_ms: null, secondary_ms: null, reachable: null, rank: idx + 1, badge: `#${idx + 1}` }));
+
+    const maxMs = Math.max(
+      60,
+      ...rows.map((r) => (r.avg_ms != null && r.reachable ? Number(r.avg_ms) : 0))
+    );
+
+    list.innerHTML = rows
+      .map((r) => {
+        const isCurrent = !st.is_dhcp && st.servers && st.servers[0] === r.primary;
+        const hasMs = r.avg_ms != null && r.reachable;
+        const msCls = !hasMs ? '' : (r.avg_ms <= 25 ? 'fast' : (r.avg_ms <= 60 ? 'mid' : 'slow'));
+        const barPct = hasMs ? Math.max(10, Math.min(100, Math.round((1 - (r.avg_ms / (maxMs * 1.15))) * 100))) : 0;
+        const rowCls = `${r.rank === 1 && hasMs ? 'rank-1' : ''} ${isCurrent ? 'is-active' : ''}`.trim();
+        const badgeCls = r.rank === 1 && hasMs ? 'ok' : (r.rank === 2 && hasMs ? 'cyan' : (!r.reachable && r.reachable !== null ? 'danger' : ''));
+        const rankIcon = r.rank === 1 && hasMs ? `${ci('trophy')} ` : (r.rank === 2 && hasMs ? `${ci('medal')} ` : '');
+        const cleanBadge = stripLeadingIcon(r.badge || `#${r.rank}`);
+        return `
+          <div class="dns-row ${rowCls}">
+            <div class="dns-prov-main">
+              <div class="task-title">
+                <span class="badge-pill ${badgeCls}">${rankIcon}${escHtml(cleanBadge)}</span>
+                <span>${escHtml(r.name)}</span>
+                ${isCurrent ? `<span class="badge-pill ok">${ci('check')} ${tr('Aktif', 'Active')}</span>` : ''}
+              </div>
+              <div class="dns-prov-ips">${escHtml(r.primary)}  •  ${escHtml(r.secondary)}</div>
+              <div class="task-meta">${escHtml(r.tagline || '')}</div>
+            </div>
+            <div class="dns-meter-col">
+              <div class="dns-ms-readout">
+                <span class="muted sm">${tr('Çözümleme', 'Latency')}</span>
+                <span class="dns-ms-val ${msCls}">${hasMs ? `${r.avg_ms} ms` : (r.reachable === false ? tr('Zaman Aşımı', 'Timeout') : '—')}</span>
+              </div>
+              <div class="dns-bar-track"><div class="dns-bar-fill" style="width:${barPct}%"></div></div>
+              <div class="muted sm">${r.secondary_ms != null ? `${tr('İkincil:', '2nd:')} ${r.secondary_ms} ms • %${r.success_rate}` : tr('Test edilmedi', 'Not tested')}</div>
+            </div>
+            <button type="button" class="${isCurrent ? 'btn-glass-pill' : (r.rank === 1 && hasMs ? 'btn-neon-primary' : 'btn-glass-pill violet')}" ${isCurrent ? 'disabled' : `data-apply-dns="${escHtml(r.id)}" data-apply-dns-label="${escHtml(r.name)}"`}>
+              ${isCurrent ? `${ci('check')} ${tr('Aktif', 'Active')}` : tr('Tek Tıkla Uygula', 'Apply in 1 Click')}
+            </button>
+          </div>`;
+      })
+      .join('');
+    renderNetworkQualityCard();
+  }
+
+  // ==================== CONNECTION QUALITY (PING / JITTER / BUFFERBLOAT) & LOW-LATENCY ====================
+  async function runConnectionQualityTestUI() {
+    if (state.netQualityTesting) return;
+    state.netQualityTesting = true;
+    const btn = $('#netQualityTestBtn');
+    const pill = $('#netQualityStatusPill');
+    if (btn) btn.disabled = true;
+    if (pill) {
+      pill.className = 'badge-pill cyan';
+      pill.textContent = tr('Tüm sunucular paralel taranıyor (Ping & Bufferbloat)...', 'Scanning all servers in parallel (Ping & Bufferbloat)...');
+    }
+    try {
+      const diag = await apiPost('/api/network/quality/test', {
+        scan_all: true,
+        run_bufferbloat: true,
+      });
+      state.netQualityDiag = diag;
+      if (diag.fastest && diag.fastest.target_ip) {
+        state.netQualityTargetIp = diag.fastest.target_ip;
+      } else if (diag.ping && diag.ping.target_ip) {
+        state.netQualityTargetIp = diag.ping.target_ip;
+      }
+      if (diag.network_latency) state.netLatencyStatus = diag.network_latency;
+      renderNetworkQualityCard();
+      const top = diag.fastest || diag.ping;
+      if (top && top.ok) {
+        const b = diag.bufferbloat;
+        const bloatNote = b && b.delta_ms != null ? ` • Bufferbloat +${b.delta_ms} ms (${b.grade_letter})` : '';
+        toast(
+          tr(
+            `En Hızlı #1: ${top.target_name} (${top.avg_ms} ms • Jitter ${top.jitter_ms} ms)${bloatNote}`,
+            `Fastest #1: ${top.target_name} (${top.avg_ms} ms • Jitter ${top.jitter_ms} ms)${bloatNote}`
+          ),
+          top.grade === 'good' ? 'ok' : (top.grade === 'bad' ? 'warn' : 'info')
+        );
+      }
+    } catch (err) {
+      toast(tr(`Bağlantı kalitesi testi başarısız: ${err.message}`, `Connection quality test failed: ${err.message}`), 'warn');
+    } finally {
+      state.netQualityTesting = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function applyLowLatencyModeUI() {
+    toast(tr('TCP/IP Düşük Gecikme Modu uygulanıyor (önce BackupSnapshot yedeği alınıyor)...', 'Applying TCP/IP Low-Latency Mode (saving BackupSnapshot first)...'));
+    try {
+      const r = await apiPost('/api/network/latency/apply', {});
+      if (r.status) state.netLatencyStatus = r.status;
+      if (r.backups) state.backups = r.backups;
+      renderNetworkQualityCard();
+      renderBackups();
+      toast(r.message || (r.ok ? tr('Düşük Gecikme Modu uygulandı.', 'Low-Latency Mode applied.') : tr('Uygulanamadı.', 'Could not apply.')), r.ok ? 'ok' : 'warn');
+    } catch (err) {
+      toast(tr(`Düşük Gecikme hatası: ${err.message}`, `Low-Latency error: ${err.message}`), 'warn');
+    }
+  }
+
+  async function revertLowLatencyModeUI() {
+    toast(tr('Ağ kayıt defteri ayarları eski / varsayılan değerlerine döndürülüyor...', 'Restoring network registry settings to previous / default values...'));
+    try {
+      const snapId = state.netLatencyStatus?.active_snapshot ? state.netLatencyStatus.active_snapshot.snapshot_id : '';
+      const r = await apiPost('/api/network/latency/revert', { snapshot_id: snapId, to_defaults: !snapId });
+      if (r.status) state.netLatencyStatus = r.status;
+      if (r.backups) state.backups = r.backups;
+      renderNetworkQualityCard();
+      renderBackups();
+      toast(r.message || (r.ok ? tr('Varsayılan ağ ayarlarına dönüldü.', 'Default network settings restored.') : tr('Geri alınamadı.', 'Could not restore.')), r.ok ? 'ok' : 'warn');
+    } catch (err) {
+      toast(tr(`Geri alma hatası: ${err.message}`, `Restore error: ${err.message}`), 'warn');
+    }
+  }
+
+  function renderNetworkQualityCard() {
+    const grid = $('#netQualityMetricsGrid');
+    const visual = $('#netQualityVisualRow');
+    const pill = $('#netQualityStatusPill');
+    const fastestBanner = $('#netQualityFastestBanner');
+    const targetsSec = $('#netQualityTargetsSection');
+    const targetsList = $('#netQualityTargetsList');
+    const targetsTitle = $('#netQualityTargetsTitle');
+    const targetsHint = $('#netQualityTargetsHint');
+    const paramsGrid = $('#netLatencyParamsGrid');
+    const modeBadge = $('#netLatencyModeBadge');
+    const footSum = $('#netLatencyFooterSummary');
+    const applyBtn = $('#netLatencyApplyBtn');
+    const revertBtn = $('#netLatencyRevertBtn');
+    if (!grid) return;
+
+    const nl = state.netLatencyStatus;
+    const dnsSt = state.dnsStatus;
+    const diag = state.netQualityDiag;
+    const ranked = Array.isArray(diag?.targets_ranked) ? diag.targets_ranked : [];
+    const fastest = diag?.fastest || ranked[0] || diag?.ping || null;
+    const runnerUp = diag?.runner_up || ranked[1] || null;
+
+    // Show metrics for the user's selected server row (defaults to #1 Fastest)
+    const selectedPing = ranked.find((r) => r.target_ip === state.netQualityTargetIp) || fastest || diag?.ping || null;
+    const ping = selectedPing;
+    const bloat = diag?.bufferbloat || null;
+
+    if (fastestBanner) {
+      if (fastest && fastest.ok && fastest.avg_ms != null) {
+        const fProvId = fastest.provider_id || '';
+        const fActiveDns = Boolean(
+          fProvId && dnsSt && !dnsSt.is_dhcp && Array.isArray(dnsSt.servers) && dnsSt.servers[0] === fastest.target_ip
+        );
+        fastestBanner.innerHTML = `
+          <div class="dns-picks-pair">
+            <div class="dns-pick-chip">
+              <span class="title-with-ico">${ci('trophy')} ${tr('En Hızlı Ping Sunucusu #1', 'Fastest Ping Endpoint #1')}</span>
+              <strong>${escHtml(fastest.target_name)} • ${fastest.avg_ms} ms</strong>
+              <span>${escHtml(fastest.target_ip)} • Jitter ${fastest.jitter_ms} ms • ${tr('Kayıp', 'Loss')} ${state.lang === 'en' ? `${fastest.packet_loss_pct}%` : `%${fastest.packet_loss_pct}`}</span>
+            </div>
+            ${runnerUp && runnerUp.ok && runnerUp.avg_ms != null ? `
+            <div class="dns-pick-chip">
+              <span class="title-with-ico">${ci('medal')} ${tr('2. En Hızlı Alternatif', '#2 Fastest Alternative')}</span>
+              <strong>${escHtml(runnerUp.target_name)} • ${runnerUp.avg_ms} ms</strong>
+              <span>${escHtml(runnerUp.target_ip)} • Jitter ${runnerUp.jitter_ms} ms</span>
+            </div>` : ''}
+          </div>
+          ${fProvId ? `
+            <button type="button" class="${fActiveDns ? 'btn-glass-pill' : 'btn-neon-primary'}" ${fActiveDns ? 'disabled' : `data-apply-dns="${escHtml(fProvId)}" data-apply-dns-label="${escHtml(fastest.target_name)}"`}>
+              ${fActiveDns ? `${ci('check')} ${tr(`Aktif DNS (${fastest.target_name})`, `Active DNS (${fastest.target_name})`)}` : `${ci('sparkle')} ${tr(`En Hızlı #1 DNS Uygula`, `Apply Fastest #1 DNS`)}`}
+            </button>` : ''}`;
+        fastestBanner.classList.remove('hidden');
+      } else {
+        fastestBanner.classList.add('hidden');
+      }
+    }
+
+    if (pill && !state.netQualityTesting) {
+      if (ping && ping.ok) {
+        const pCls = ping.grade === 'good' ? 'ok' : (ping.grade === 'bad' ? 'danger' : 'warn');
+        pill.className = `badge-pill ${pCls}`;
+        pill.textContent = `${ping.grade_label} • ${ping.tested_at}`;
+      } else {
+        pill.className = 'badge-pill cyan';
+        pill.textContent = tr('Test İçin Hazır', 'Ready to Test');
+      }
+    }
+
+    const pingCls = !ping ? '' : (ping.avg_ms == null ? 'bad' : (ping.avg_ms <= 35 ? 'good' : (ping.avg_ms <= 75 ? 'warn' : 'bad')));
+    const pingPct = ping && ping.avg_ms != null ? Math.max(10, Math.min(100, Math.round((1 - Math.min(ping.avg_ms, 140) / 150) * 100))) : 0;
+
+    const jitCls = !ping ? '' : (ping.jitter_ms == null ? 'bad' : (ping.jitter_ms <= 5 ? 'good' : (ping.jitter_ms <= 15 ? 'warn' : 'bad')));
+    const jitPct = ping && ping.jitter_ms != null ? Math.max(10, Math.min(100, Math.round((1 - Math.min(ping.jitter_ms, 30) / 35) * 100))) : 0;
+
+    const lossCls = !ping ? '' : (ping.packet_loss_pct === 0 ? 'good' : (ping.packet_loss_pct < 3 ? 'warn' : 'bad'));
+    const lossPctBar = ping ? Math.max(8, Math.round(100 - Math.min(100, ping.packet_loss_pct * 8))) : 0;
+
+    const bloatCls = !bloat ? '' : (bloat.grade === 'good' ? 'good' : (bloat.grade === 'bad' ? 'bad' : 'warn'));
+    const bloatPctBar = bloat && bloat.delta_ms != null ? Math.max(10, Math.min(100, Math.round((1 - Math.min(bloat.delta_ms, 100) / 110) * 100))) : 0;
+
+    grid.innerHTML = `
+      <div class="netq-tile ${pingCls}">
+        <div class="netq-tile-top">
+          <span class="spec-k">${tr('Ortalama Ping', 'Average Ping')}</span>
+          <span class="muted sm">${ping ? escHtml(ping.target_ip) : '—'}</span>
+        </div>
+        <div class="netq-tile-val">${ping && ping.avg_ms != null ? `${ping.avg_ms} ms` : '—'}</div>
+        <div class="netq-meter-track"><div class="netq-meter-fill" style="width:${pingPct}%"></div></div>
+        <div class="muted sm">${ping && ping.min_ms != null ? `Min ${ping.min_ms} ms • Max ${ping.max_ms} ms` : tr('Testi başlatarak ölçün', 'Click Test to measure')}</div>
+      </div>
+
+      <div class="netq-tile ${jitCls}">
+        <div class="netq-tile-top">
+          <span class="spec-k">${tr('Jitter (Dalgalanma)', 'Jitter (Stability)')}</span>
+          <span class="muted sm">±ms</span>
+        </div>
+        <div class="netq-tile-val">${ping && ping.jitter_ms != null ? `${ping.jitter_ms} ms` : '—'}</div>
+        <div class="netq-meter-track"><div class="netq-meter-fill" style="width:${jitPct}%"></div></div>
+        <div class="muted sm">${ping && ping.jitter_ms != null ? (ping.jitter_ms <= 5 ? tr('Çok kararlı paket akışı', 'Rock-solid packet pacing') : tr('Hafif dalgalanma algılandı', 'Noticeable RTT variance')) : tr('Ardışık 12 paket farkı', '12-packet variance')}</div>
+      </div>
+
+      <div class="netq-tile ${lossCls}">
+        <div class="netq-tile-top">
+          <span class="spec-k">${tr('Paket Kaybı', 'Packet Loss')}</span>
+          <span class="muted sm">${ping ? `${ping.received}/${ping.sent}` : '—'}</span>
+        </div>
+        <div class="netq-tile-val">${ping ? (state.lang === 'en' ? `${ping.packet_loss_pct}%` : `%${ping.packet_loss_pct}`) : '—'}</div>
+        <div class="netq-meter-track"><div class="netq-meter-fill" style="width:${lossPctBar}%"></div></div>
+        <div class="muted sm">${ping ? (ping.lost === 0 ? tr('Kayıpsız iletim (0 kayıp)', 'Zero dropped packets') : tr(`${ping.lost} paket kayboldu`, `${ping.lost} packet(s) dropped`)) : tr('ICMP Echo doğrulaması', 'ICMP Echo verification')}</div>
+      </div>
+
+      <div class="netq-tile ${bloatCls}">
+        <div class="netq-tile-top">
+          <span class="spec-k">${tr('Bufferbloat (Yük Şişmesi)', 'Bufferbloat (Under Load)')}</span>
+          ${bloat && bloat.grade_letter && bloat.grade_letter !== '—' ? `<span class="netq-grade-badge ${bloatCls}">${escHtml(bloat.grade_letter)}</span>` : ''}
+        </div>
+        <div class="netq-tile-val">${bloat && bloat.delta_ms != null ? `+${bloat.delta_ms} ms` : (bloat ? escHtml(bloat.classification) : '—')}</div>
+        <div class="netq-meter-track"><div class="netq-meter-fill" style="width:${bloatPctBar}%"></div></div>
+        <div class="muted sm">${bloat && bloat.loaded_avg_ms != null ? `${tr('Boşta', 'Idle')} ${bloat.idle_avg_ms} → ${tr('Yükte', 'Loaded')} ${bloat.loaded_avg_ms} ms` : tr('Paralel DL/UL yük farkı', 'Parallel DL/UL swell test')}</div>
+      </div>`;
+
+    if (visual) {
+      if (ping && Array.isArray(ping.samples_ms) && ping.samples_ms.length) {
+        const validNums = ping.samples_ms.filter((x) => x != null);
+        const maxSample = Math.max(25, ...validNums);
+        const barsHtml = ping.samples_ms
+          .map((val, idx) => {
+            if (val == null) {
+              return `<div class="netq-spark-bar lost" title="#${idx + 1}: ${tr('Paket Kaybı', 'Dropped')}"></div>`;
+            }
+            const hPct = Math.max(14, Math.min(100, Math.round((val / maxSample) * 100)));
+            return `<div class="netq-spark-bar" style="height:${hPct}%" title="#${idx + 1}: ${val} ms"></div>`;
+          })
+          .join('');
+        const dlUlMeta = bloat && (bloat.download_mbps || bloat.upload_mbps)
+          ? `<span class="badge-pill cyan">${bloat.download_mbps ? `DL ~${bloat.download_mbps} Mbps` : ''}${bloat.download_mbps && bloat.upload_mbps ? ' • ' : ''}${bloat.upload_mbps ? `UL ~${bloat.upload_mbps} Mbps` : ''}</span>`
+          : '';
+        visual.innerHTML = `
+          <div class="netq-spark-wrap">
+            <span class="spec-k">${tr(`Paket Gecikme Grafiği (${ping.samples_ms.length} Paket)`, `Packet RTT Timeline (${ping.samples_ms.length} Probes)`)}</span>
+            <div class="netq-spark-bars">${barsHtml}</div>
+            <span class="muted sm">${escHtml(ping.target_name)} (${escHtml(ping.target_ip)})</span>
+          </div>
+          <div class="netq-diag-box">
+            <div class="netq-diag-head">
+              <span class="badge-pill ${ping.grade === 'good' ? 'ok' : (ping.grade === 'bad' ? 'danger' : 'warn')}">${escHtml(ping.grade_label)}</span>
+              ${bloat ? `<span class="badge-pill ${bloat.grade === 'good' ? 'ok' : (bloat.grade === 'bad' ? 'danger' : 'warn')}">${escHtml(bloat.classification)}</span>` : ''}
+              ${dlUlMeta}
+            </div>
+            <div class="task-meta" style="color:#e2e8f0;">${escHtml(ping.summary)}</div>
+            ${bloat && bloat.description ? `<div class="task-meta">${escHtml(bloat.description)}</div>` : ''}
+          </div>`;
+        visual.classList.remove('hidden');
+      } else {
+        visual.classList.add('hidden');
+      }
+    }
+
+    // Ranked vertical list of ALL scanned servers (click to inspect, or apply as active DNS)
+    if (targetsSec && targetsList) {
+      if (ranked.length) {
+        if (targetsTitle) {
+          targetsTitle.textContent = tr(
+            `Tüm Sunucular (${ranked.length}) — En Hızlıdan Yavaşa Ping Sıralaması`,
+            `All Servers (${ranked.length}) — Ranked Fastest to Slowest`
+          );
+        }
+        if (targetsHint) {
+          targetsHint.textContent = tr(
+            'Detayları görmek için bir satır seçin veya DNS olarak tek tıkla uygulayın',
+            'Select any row to inspect its metrics, or apply it as your DNS in 1 click'
+          );
+        }
+        const maxPingMs = Math.max(60, ...ranked.map((r) => (r.ok && r.avg_ms != null ? Number(r.avg_ms) : 0)));
+        targetsList.innerHTML = ranked
+          .map((r) => {
+            const isSel = ping && r.target_ip === ping.target_ip;
+            const hasMs = r.ok && r.avg_ms != null;
+            const msCls = !hasMs ? 'slow' : (r.avg_ms <= 35 ? 'fast' : (r.avg_ms <= 75 ? 'mid' : 'slow'));
+            const barPct = hasMs ? Math.max(12, Math.min(100, Math.round((1 - (r.avg_ms / (maxPingMs * 1.18))) * 100))) : 0;
+            const rankBadgeCls = r.rank === 1 && hasMs ? 'ok' : (r.rank === 2 && hasMs ? 'cyan' : (!hasMs ? 'danger' : ''));
+            const rankIcon = r.rank === 1 && hasMs ? `${ci('trophy')} ` : (r.rank === 2 && hasMs ? `${ci('medal')} ` : '');
+            const provId = r.provider_id || '';
+            const isCurDns = Boolean(
+              provId && dnsSt && !dnsSt.is_dhcp && Array.isArray(dnsSt.servers) && dnsSt.servers[0] === r.target_ip
+            );
+            return `
+              <div class="netq-target-row ${r.rank === 1 && hasMs ? 'rank-1' : ''} ${isSel ? 'is-selected' : ''}" data-select-netq-row="${escHtml(r.target_ip)}">
+                <div class="netq-target-main">
+                  <div class="task-title">
+                    <span class="badge-pill ${rankBadgeCls}">${rankIcon}${escHtml(r.badge || `#${r.rank}`)}</span>
+                    <span>${escHtml(r.target_name)}</span>
+                    ${isCurDns ? `<span class="badge-pill ok">${ci('check')} ${tr('Aktif DNS', 'Active DNS')}</span>` : ''}
+                  </div>
+                  <div class="dns-prov-ips">${escHtml(r.target_ip)}${r.region ? ` • ${escHtml(r.region)}` : ''}</div>
+                </div>
+                <div class="netq-target-stats">
+                  <div class="dns-ms-readout">
+                    <span class="muted sm">Jitter ${hasMs ? `${r.jitter_ms} ms` : '—'} • ${tr('Kayıp', 'Loss')} ${state.lang === 'en' ? `${r.packet_loss_pct}%` : `%${r.packet_loss_pct}`}</span>
+                    <span class="dns-ms-val ${msCls}">${hasMs ? `${r.avg_ms} ms` : tr('Zaman Aşımı', 'Timeout')}</span>
+                  </div>
+                  <div class="dns-bar-track"><div class="dns-bar-fill" style="width:${barPct}%"></div></div>
+                  <div class="muted sm">${hasMs ? `Min ${r.min_ms} ms • Max ${r.max_ms} ms (${r.received}/${r.sent})` : tr('Erişilemedi', 'Unreachable')}</div>
+                </div>
+                <div class="netq-target-actions">
+                  <button type="button" class="${isSel ? 'btn-glass-pill' : 'btn-glass-pill sm-pill'}" data-select-netq-ip="${escHtml(r.target_ip)}">
+                    ${isSel ? `${ci('check')} ${tr('Seçili', 'Selected')}` : tr('Seç', 'Select')}
+                  </button>
+                  ${provId ? `
+                    <button type="button" class="${isCurDns ? 'btn-glass-pill' : (r.rank === 1 && hasMs ? 'btn-neon-primary' : 'btn-glass-pill violet')}" ${isCurDns ? 'disabled' : `data-apply-dns="${escHtml(provId)}" data-apply-dns-label="${escHtml(r.target_name)}"`}>
+                      ${isCurDns ? `${ci('check')} ${tr('Aktif', 'Active')}` : tr('DNS Uygula', 'Apply DNS')}
+                    </button>` : ''}
+                </div>
+              </div>`;
+          })
+          .join('');
+        targetsSec.classList.remove('hidden');
+      } else {
+        targetsSec.classList.add('hidden');
+      }
+    }
+
+    // TCP/IP Low-Latency Registry Parameters & Buttons
+    const isOpt = Boolean(nl?.is_optimized);
+    const activeSnap = nl?.active_snapshot || null;
+    if (modeBadge) {
+      modeBadge.className = `badge-pill ${isOpt ? 'ok' : ''}`;
+      modeBadge.innerHTML = isOpt
+        ? `${ci('check')} ${tr('Düşük Gecikme Aktif', 'Low-Latency Active')}`
+        : tr('Windows Varsayılanı', 'Windows Default');
+    }
+    if (paramsGrid) {
+      const params = nl?.params || [];
+      paramsGrid.innerHTML = params.length
+        ? params
+            .map((p) => `
+              <div class="netq-param-row ${p.optimized ? 'opt' : ''}">
+                <div>
+                  <div class="netq-param-name">${escHtml(p.label)}</div>
+                  <div class="netq-param-vals">${escHtml(p.name)}: ${escHtml(p.current_display)} → ${escHtml(p.target_display)}</div>
+                </div>
+                <span class="badge-pill ${p.optimized ? 'ok' : ''}">${p.optimized ? `${ci('check')} ${tr('Aktif', 'Active')}` : tr('Varsayılan', 'Default')}</span>
+              </div>`)
+            .join('')
+        : `<div class="muted sm">${tr('Aktif ağ bağdaştırıcısı okunuyor...', 'Reading active network adapter...')}</div>`;
+    }
+    if (footSum) {
+      footSum.textContent = activeSnap
+        ? tr(
+            `Aktif Ağ Yedeği: ${activeSnap.snapshot_id} (${activeSnap.adapter_name} • ${activeSnap.entries_count} anahtar)`,
+            `Active Network Snapshot: ${activeSnap.snapshot_id} (${activeSnap.adapter_name} • ${activeSnap.entries_count} keys)`
+          )
+        : tr(
+            `Aktif Bağdaştırıcı: ${nl?.adapter_name || '—'} • Değişiklik öncesi otomatik Snapshot oluşturulur.`,
+            `Active Adapter: ${nl?.adapter_name || '—'} • Automatic Snapshot is created before changes.`
+          );
+    }
+    if (applyBtn) {
+      applyBtn.disabled = isOpt;
+      applyBtn.className = isOpt ? 'btn-glass-pill' : 'btn-neon-primary';
+      applyBtn.innerHTML = isOpt
+        ? `${ci('check')} ${tr('Düşük Gecikme Aktif', 'Low-Latency Active')}`
+        : `${ci('bolt')} ${tr('Düşük Gecikme Modunu Uygula', 'Apply Low-Latency Mode')}`;
+    }
+    if (revertBtn) {
+      revertBtn.innerHTML = activeSnap
+        ? `${ci('history')} ${tr('Önceki Ağ Yedeğine Dön', 'Restore Previous Network Snapshot')}`
+        : `${ci('history')} ${tr('Varsayılan Ağ Ayarlarına Dön', 'Restore Default Network Settings')}`;
+    }
+  }
+
+  function switchView(viewName) {
+    state.activeView = viewName;
+    $$('.page-view').forEach((v) => v.classList.toggle('active', v.dataset.view === viewName));
+    $$('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === viewName));
+    if (viewName === 'dns') loadSmartDnsStatus();
+    else if (viewName === 'cleanup') renderCleanup();
+    else if (viewName === 'backups') renderBackups();
+    else if (viewName === 'ai') renderAiCommands();
+    else if (viewName === 'tools') loadActiveTool();
+  }
+
+  function renderAutoCapsuleBar() {
+    const ac = state.autoCapsule || {};
+    const enBtn = $('#autoCapEnableBtn');
+    const pill = $('#autoCapStatusPill');
+    const revChk = $('#autoCapRevertChk');
+    const cdSel = $('#autoCapCooldownSel');
+    const revNowBtn = $('#autoCapRevertNowBtn');
+    if (!enBtn || !pill) return;
+
+    enBtn.textContent = ac.enabled ? tr('Açık ✓', 'On ✓') : tr('Kapalı', 'Off');
+    enBtn.classList.toggle('violet', !!ac.enabled);
+    $$('[data-auto-mode]').forEach((b) => b.classList.toggle('active', b.dataset.autoMode === (ac.mode || 'suggest')));
+    if (revChk) revChk.checked = ac.revert_enabled !== false;
+    if (cdSel && ac.cooldown_sec) cdSel.value = String(ac.cooldown_sec);
+
+    if (ac.active_snapshot_id && ac.trigger_app) {
+      pill.innerHTML = `${ci('bolt')} ${escHtml(tr(`${ac.trigger_app} • Oto Aktif`, `${ac.trigger_app} • Auto Active`))}`;
+      pill.className = 'badge-pill ok';
+      if (revNowBtn) revNowBtn.classList.remove('hidden');
+    } else if (!ac.enabled) {
+      pill.textContent = tr('Duraklatıldı', 'Paused');
+      pill.className = 'badge-pill';
+      if (revNowBtn) revNowBtn.classList.add('hidden');
+    } else {
+      pill.textContent =
+        ac.mode === 'auto'
+          ? tr('Otomatik İzleniyor', 'Auto Watching')
+          : tr('Öneri Modu Aktif', 'Suggest Mode');
+      pill.className = 'badge-pill cyan';
+      if (revNowBtn) revNowBtn.classList.add('hidden');
+    }
+  }
+
+  function renderAll() {
+    renderHome();
+    renderAutoCapsuleBar();
+    renderCleanup();
+    renderBackups();
+    renderAiCommands();
+    if (state.activeView === 'dns') renderSmartDns();
+    if (state.activeView === 'tools') loadActiveTool();
+  }
+
+  async function pollLive() {
+    try {
+      const d = await apiGet('/api/live');
+      if (d.specs) state.specs = d.specs;
+      if (d.gpu_temp_c != null) state.liveGpuTemp = Number(d.gpu_temp_c);
+      if (d.gpu_power_w != null) state.liveGpuPower = Number(d.gpu_power_w);
+      updateMetricsUI(d.metrics);
+      updateGreeting();
+      applyGlobalTheme(computeGlobalHealthMode().mode);
+      syncOpenModalsHealth();
+      updateRamBars(d.top_ram);
+      state.isScanning = !!d.is_scanning;
+      $('#scanMiniBar').style.width = `${d.scan_pct || 0}%`;
+      $('#scanMiniPct').textContent = `${d.scan_pct || 0}%`;
+      $('#scanMiniMsg').textContent = d.scan_msg || tr('Hazır', 'Ready');
+
+      if (typeof d.guard_enabled === 'boolean') {
+        state.guardEnabled = d.guard_enabled;
+        syncGuardButton();
+      }
+      if (d.auto_capsule) {
+        state.autoCapsule = d.auto_capsule;
+        if (typeof d.active_capsule_id === 'string' && d.active_capsule_id !== state.activeCapsuleId) {
+          state.activeCapsuleId = d.active_capsule_id;
+          renderHome();
+        }
+        renderAutoCapsuleBar();
+      }
+      if (Array.isArray(d.anomalies)) {
+        processIncomingAnomalies(d.anomalies, false);
+      }
+
+      if ((state.wasScanning && !d.is_scanning) || (!state.scan && d.has_scan)) {
+        state.wasScanning = false;
+        await refreshScanData();
+        renderAll();
+      } else if (d.is_scanning) {
+        state.wasScanning = true;
+      }
+    } catch (_) {
+      // ignore transient poll glitch
+    }
+  }
+
+  // ==================== EVENT BINDINGS ====================
+  function bindEvents() {
+    // Bottom dock navigation
+    $$('.dock-btn').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.nav)));
+
+    // Dummy Theme Preview Switcher (Auto / Good / Medium / Bad)
+    $$('[data-theme-preview]').forEach((b) =>
+      b.addEventListener('click', () => previewSystemTheme(b.dataset.themePreview))
+    );
+
+    // Instant <3ms TR / EN switch
+    $$('.lang-btn').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const next = b.dataset.lang;
+        if (next === state.lang) return;
+        state.lang = next;
+        applyI18n();
+        try {
+          const r = await apiPost('/api/language', { lang: next });
+          state.capsules = r.capsules || state.capsules;
+          if (r.scan) state.scan = r.scan;
+          if (r.cleanup_items) state.cleanupItems = r.cleanup_items;
+          renderAll();
+          loadSmartDnsStatus();
+        } catch (_) {}
+      })
+    );
+
+    // Motion pause/play control (WCAG 2.2.2)
+    $('#motionToggleBtn').addEventListener('click', () => {
+      state.motionPaused = !state.motionPaused;
+      $('#motionToggleIcon').innerHTML = ci(state.motionPaused ? 'play' : 'pause');
+    });
+
+    // Live Anomaly Guard toggle & bottom-right test popup
+    $('#guardToggleBtn').addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/anomalies/toggle', {});
+        state.guardEnabled = !!r.guard_enabled;
+        syncGuardButton();
+        toast(
+          state.guardEnabled
+            ? tr('Canlı Anomali Koruması AKTİF (ani kasma, ısı ve voltaj izleniyor).', 'Live Anomaly Guard ENABLED (monitoring lag, heat & voltage).')
+            : tr('Canlı Anomali Koruması duraklatıldı.', 'Live Anomaly Guard paused.'),
+          state.guardEnabled ? 'ok' : 'warn'
+        );
+      } catch (_) {}
+    });
+
+    $('#guardTestBtn').addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/anomalies/test', {});
+        if (r.anomalies) processIncomingAnomalies(r.anomalies, false);
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    });
+
+    // Smart Auto-Capsule Watcher Controls
+    const pushAutoCapConfig = async (patch) => {
+      try {
+        const r = await apiPost('/api/auto-capsule/config', patch);
+        if (r.auto_capsule) {
+          state.autoCapsule = r.auto_capsule;
+          renderAutoCapsuleBar();
+        }
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    };
+    $('#autoCapEnableBtn')?.addEventListener('click', () => pushAutoCapConfig({ enabled: !state.autoCapsule.enabled }));
+    $$('[data-auto-mode]').forEach((b) =>
+      b.addEventListener('click', () => pushAutoCapConfig({ mode: b.dataset.autoMode }))
+    );
+    $('#autoCapRevertChk')?.addEventListener('change', (e) => pushAutoCapConfig({ revert_enabled: !!e.target.checked }));
+    $('#autoCapCooldownSel')?.addEventListener('change', (e) => pushAutoCapConfig({ cooldown_sec: Number(e.target.value) || 60 }));
+    $('#autoCapRevertNowBtn')?.addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/auto-capsule/revert-now', {});
+        if (r.auto_capsule) state.autoCapsule = r.auto_capsule;
+        if (r.backups) state.backups = r.backups;
+        if (typeof r.active_capsule_id === 'string') state.activeCapsuleId = r.active_capsule_id;
+        renderAll();
+        toast(r.message, r.ok ? 'ok' : 'warn');
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    });
+
+    // Top scan & status clicks
+    $('#quickScanBtn').addEventListener('click', startRealScan);
+    $('#hubRefreshBtn').addEventListener('click', startRealScan);
+    $('#statusPillBtn').addEventListener('click', () => openAiSolutionModal(null));
+
+    // Today's Maintenance Focus Card -> Interactive Goals Modal
+    const focusCard = $('#focusGoalCard');
+    focusCard.addEventListener('click', openFocusGoalsModal);
+    focusCard.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFocusGoalsModal(); }
+    });
+    $('#runAllPendingGoalsBtn').addEventListener('click', async () => {
+      const cats = state.scan ? (state.scan.quick_health || []) : [];
+      const pending = cats
+        .filter((c) => !(c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id)))
+        .map((c) => c.cat_id);
+      if (pending.length) {
+        await executeMaintenanceGoals(pending, $('#runAllPendingGoalsBtn'));
+      }
+    });
+
+    // Health Ring & KPI Health & Today Insight -> AI Streaming Pop-Up
+    $('#healthRingCard').addEventListener('click', () => openAiSolutionModal(null));
+    $('#openHealthAiBtn').addEventListener('click', () => openAiSolutionModal(null));
+    $('#kpiHealthCard').addEventListener('click', () => openAiSolutionModal(null));
+    $('#todayInsightCard').addEventListener('click', () => openAiSolutionModal(null));
+    $('#homeSmartDnsCard')?.addEventListener('click', () => switchView('dns'));
+    $('#dnsRefreshBtn')?.addEventListener('click', () => loadSmartDnsStatus());
+    $('#dnsBenchBtn')?.addEventListener('click', () => runSmartDnsBenchmarkUI());
+    $('#dnsRevertSnapBtn')?.addEventListener('click', () => revertSmartDnsUI(false));
+    $('#dnsRevertAutoBtn')?.addEventListener('click', () => revertSmartDnsUI(true));
+    $('#dnsFlushBtn')?.addEventListener('click', async () => {
+      try {
+        const r = await apiPost('/api/dns/flush', {});
+        toast(r.message || tr('DNS önbelleği temizlendi.', 'DNS cache flushed.'), r.ok ? 'ok' : 'warn');
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    });
+    $('#netQualityTestBtn')?.addEventListener('click', () => runConnectionQualityTestUI());
+    $('#netLatencyApplyBtn')?.addEventListener('click', () => applyLowLatencyModeUI());
+    $('#netLatencyRevertBtn')?.addEventListener('click', () => revertLowLatencyModeUI());
+    $('#bannerFixNowBtn').addEventListener('click', () => openAiSolutionModal(null));
+    $('#bannerAskAiBtn').addEventListener('click', () => switchView('ai'));
+
+    // Hub sub-tabs (Quick Health | Capsules | Findings)
+    $$('[data-hub-tab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const t = b.dataset.hubTab;
+        $$('[data-hub-tab]').forEach((x) => x.classList.toggle('active', x === b));
+        $$('.hub-sub').forEach((p) => p.classList.toggle('active', p.id === `hub-${t}`));
+      })
+    );
+
+    // Quick Health 1-click fix
+    $('#runQuickFixBtn').addEventListener('click', async () => {
+      const ids = Array.from(state.qhSelected);
+      if (!ids.length) return toast(tr('En az bir kategori seçin.', 'Select at least one category.'), 'warn');
+      const wasAllDone = areAllGoalsCompleted();
+      toast(tr('Hızlı Bakım uygulanıyor (otomatik yedek alınıyor)...', 'Running Quick Fix (taking automatic snapshot)...'));
+      const r = await apiPost('/api/quick-health/run', { selected_ids: ids });
+      state.backups = r.backups || state.backups;
+      if (Array.isArray(r.completed_goals)) state.completedGoals = new Set(r.completed_goals);
+      if (r.scan) state.scan = r.scan;
+      toast(r.message, r.ok ? 'ok' : 'warn');
+      await refreshScanData();
+      renderAll();
+      if (!wasAllDone && areAllGoalsCompleted()) {
+        setTimeout(() => showGoalsCelebrationModal(r.message || ''), 280);
+      }
+    });
+
+    // Bottom Quick Capsule Launcher
+    $$('.mc-pill').forEach((p) =>
+      p.addEventListener('click', () => {
+        state.selectedLauncherCapsule = p.dataset.pickCap;
+        $$('.mc-pill').forEach((x) => x.classList.toggle('active', x === p));
+      })
+    );
+    $('#launchSelectedCapsuleBtn').addEventListener('click', () => runCapsuleAction(state.selectedLauncherCapsule));
+    $('#previewSelectedCapsuleBtn')?.addEventListener('click', () =>
+      openDryRunModal('capsule', { capsule_id: state.selectedLauncherCapsule })
+    );
+    $('#railCustomBtn').addEventListener('click', openCustomAppsModal);
+
+    // Cleanup sub-tabs & buttons
+    $$('[data-clean-tab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const t = b.dataset.cleanTab;
+        $$('[data-clean-tab]').forEach((x) => x.classList.toggle('active', x === b));
+        $('#cleanupCookiesPanel').classList.toggle('hidden', t !== 'cookies');
+        $('#cleanupDuplicatesPanel').classList.toggle('hidden', t !== 'duplicates');
+        $('#cleanupDownloadsPanel')?.classList.toggle('hidden', t !== 'downloads');
+        if (t === 'downloads') refreshDownloadsLifecycle(false);
+      })
+    );
+
+    $('#dlSelectRecBtn')?.addEventListener('click', () => {
+      syncDownloadsFromScan(state.downloadsLifecycle, true);
+      renderDownloadsLifecycle();
+      toast(tr('Yalnızca eski ve kurulu eşleşen öneriler seçildi (yeni/proje dosyaları korundu).', 'Selected only old/installed recommendations (recent/project files protected).'), 'info');
+    });
+
+    $('#dlRefreshBtn')?.addEventListener('click', async () => {
+      await refreshDownloadsLifecycle(false);
+      toast(tr('İndirilenler yaşam döngüsü güncellendi.', 'Downloads lifecycle refreshed.'), 'ok');
+    });
+
+    $('#recycleDownloadsBtn')?.addEventListener('click', async () => {
+      const sel = (state.downloadsLifecycle || []).filter((x) => state.downloadsSelected.has(x.item_id));
+      if (!sel.length) return;
+      const paths = sel.map((x) => x.path);
+      const ids = sel.map((x) => x.item_id);
+      const r = await apiPost('/api/downloads/recycle', { paths, item_ids: ids });
+      if (Array.isArray(r.items)) syncDownloadsFromScan(r.items, false);
+      if (r.scan) state.scan = r.scan;
+      if (r.backups) state.backups = r.backups;
+      renderAll();
+      toast(
+        r.moved > 0
+          ? tr(`✓ ${r.moved} dosya (${r.freed_human}) Geri Dönüşüm Kutusuna taşındı ve günlüğe işlendi.`, `✓ Moved ${r.moved} files (${r.freed_human}) to Recycle Bin and logged.`)
+          : tr('Dosyalar taşınamadı (açık/kilitli olabilir).', 'Could not move files (may be in use).'),
+        r.moved > 0 ? 'ok' : 'warn'
+      );
+    });
+
+    $('#cleanupScanBtn').addEventListener('click', async () => {
+      toast(tr('C: diski çerez ve önbellekleri taranıyor...', 'Scanning C: cookies & caches...'));
+      const d = await apiGet('/api/cleanup/scan');
+      state.cleanupItems = d.items || [];
+      state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+      state.backups = d.backups || state.backups;
+      renderCleanup();
+      toast(tr(`C: tarandı (${state.cleanupItems.length} kategori).`, `C: scanned (${state.cleanupItems.length} categories).`), 'ok');
+    });
+
+    $('#cleanupSelectAllBtn').addEventListener('click', () => {
+      if (state.cleanupSelected.size === state.cleanupItems.length) state.cleanupSelected.clear();
+      else state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+      renderCleanup();
+    });
+
+    $('#cleanupRunBtn').addEventListener('click', async () => {
+      const ids = Array.from(state.cleanupSelected);
+      if (!ids.length) return;
+      toast(tr('Seçili C: dosyaları yedeklenerek temizleniyor...', 'Backing up & cleaning selected C: items...'));
+      const r = await apiPost('/api/cleanup/clean', { item_ids: ids });
+      state.cleanupItems = r.items || [];
+      state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+      state.backups = r.backups || state.backups;
+      renderCleanup();
+      renderBackups();
+      toast(
+        r.moved > 0
+          ? tr(`✓ ${r.moved} dosya (${r.freed_human}) temizlendi (Geri Alınabilir)!`, `✓ Cleaned ${r.moved} files (${r.freed_human} • Reversible)!`)
+          : tr('Dosyalar açık tarayıcı tarafından kilitli olabilir.', 'Files may be locked by an open browser.'),
+        r.moved > 0 ? 'ok' : 'warn'
+      );
+    });
+
+    const undoLatestCleanup = async () => {
+      const r = await apiPost('/api/cleanup/restore', {});
+      state.cleanupItems = r.items || [];
+      state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+      state.backups = r.backups || state.backups;
+      renderCleanup();
+      renderBackups();
+      toast(r.message, r.ok ? 'ok' : 'warn');
+    };
+    $('#cleanupUndoTopBtn').addEventListener('click', undoLatestCleanup);
+    $('#cleanupUndoFooterBtn').addEventListener('click', undoLatestCleanup);
+
+    $('#recycleDupsBtn').addEventListener('click', async () => {
+      const groups = state.scan ? state.scan.duplicate_groups : [];
+      const paths = [], ids = [];
+      for (const g of groups) {
+        for (const c of g.copies) {
+          if (state.dupSelected.has(c.item_id)) { paths.push(c.path); ids.push(c.item_id); }
+        }
+      }
+      if (!paths.length) return;
+      const r = await apiPost('/api/duplicates/recycle', { paths, item_ids: ids });
+      if (r.scan) state.scan = r.scan;
+      if (r.backups) state.backups = r.backups;
+      renderAll();
+      toast(tr(`✓ ${r.moved} kopya (${r.freed_human}) Geri Dönüşüm Kutusuna taşındı.`, `✓ Moved ${r.moved} copies (${r.freed_human}) to Recycle Bin.`), 'ok');
+    });
+
+    // Backups buttons
+    $('#createManualSnapBtn').addEventListener('click', async () => {
+      const r = await apiPost('/api/backups/create', {});
+      state.backups = r.backups || state.backups;
+      renderBackups();
+      toast(tr('Yeni sistem yedeği kaydedildi!', 'New system snapshot saved!'), 'ok');
+    });
+    $('#openRecycleBinBtn').addEventListener('click', () => apiPost('/api/backups/open-recycle', {}));
+
+    // AI Chat submit
+    $('#aiChatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = $('#aiChatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      sendAiMessage(txt);
+    });
+
+    // Tools sub-tabs
+    $$('#toolsSubTabs .pill-tab').forEach((b) =>
+      b.addEventListener('click', () => {
+        state.activeTool = b.dataset.tool;
+        loadActiveTool();
+      })
+    );
+
+    // Delegated dynamic clicks & checkboxes
+    document.body.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.classList.contains('qh-check')) {
+        if (t.checked) state.qhSelected.add(t.dataset.qhId);
+        else state.qhSelected.delete(t.dataset.qhId);
+      } else if (t.classList.contains('clean-check')) {
+        if (t.checked) state.cleanupSelected.add(t.dataset.cleanId);
+        else state.cleanupSelected.delete(t.dataset.cleanId);
+        updateCleanupSummary();
+      } else if (t.classList.contains('dup-check')) {
+        if (t.checked) state.dupSelected.add(t.dataset.dupId);
+        else state.dupSelected.delete(t.dataset.dupId);
+        updateDupSummary();
+      } else if (t.classList.contains('dl-check')) {
+        if (t.checked) state.downloadsSelected.add(t.dataset.dlId);
+        else state.downloadsSelected.delete(t.dataset.dlId);
+        updateDownloadsSummary();
+      }
+    });
+
+    document.body.addEventListener('click', async (e) => {
+      const jumpEl = e.target.closest('[data-jump-view]');
+      if (jumpEl) {
+        switchView(jumpEl.dataset.jumpView);
+        return;
+      }
+      const btn = e.target.closest('button');
+      if (btn && btn.dataset.selectNetqIp) {
+        state.netQualityTargetIp = btn.dataset.selectNetqIp;
+        renderNetworkQualityCard();
+        return;
+      }
+      if (!btn) {
+        const netqRow = e.target.closest('[data-select-netq-row]');
+        if (netqRow) {
+          state.netQualityTargetIp = netqRow.dataset.selectNetqRow;
+          renderNetworkQualityCard();
+        }
+        return;
+      }
+      if (btn.dataset.triggerManualSnap) {
+        $('#createManualSnapBtn')?.click();
+      } else if (btn.dataset.openRecycle) {
+        $('#openRecycleBinBtn')?.click();
+      } else if (btn.dataset.runGoal) {
+        executeMaintenanceGoals([btn.dataset.runGoal], btn);
+      } else if (btn.dataset.previewCapsule) {
+        openDryRunModal('capsule', { capsule_id: btn.dataset.previewCapsule });
+      } else if (btn.dataset.previewOpt) {
+        openDryRunModal('optimizer', { opt_id: btn.dataset.previewOpt });
+      } else if (btn.dataset.runCapsule) {
+        runCapsuleAction(btn.dataset.runCapsule);
+      } else if (btn.dataset.applyFinding) {
+        openAiSolutionModal([btn.dataset.applyFinding]);
+      } else if (btn.dataset.cleanSingle) {
+        const r = await apiPost('/api/cleanup/clean', { item_ids: [btn.dataset.cleanSingle] });
+        state.cleanupItems = r.items || [];
+        state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+        state.backups = r.backups || state.backups;
+        renderCleanup();
+        renderBackups();
+        toast(r.moved > 0 ? tr(`✓ ${r.moved} dosya (${r.freed_human}) temizlendi!`, `✓ Cleaned ${r.moved} files (${r.freed_human})!`) : tr('Dosyalar kilitli olabilir.', 'Files may be in use.'), r.moved > 0 ? 'ok' : 'warn');
+      } else if (btn.dataset.undoClean) {
+        const r = await apiPost('/api/cleanup/restore', { batch_id: btn.dataset.undoClean });
+        state.cleanupItems = r.items || [];
+        state.cleanupSelected = new Set(state.cleanupItems.map((i) => i.item_id));
+        state.backups = r.backups || state.backups;
+        renderCleanup();
+        renderBackups();
+        toast(r.message, r.ok ? 'ok' : 'warn');
+      } else if (btn.dataset.purgeClean) {
+        const r = await apiPost('/api/cleanup/purge', { batch_id: btn.dataset.purgeClean });
+        state.backups = r.backups || state.backups;
+        renderCleanup();
+        renderBackups();
+        toast(r.message, 'info');
+      } else if (btn.dataset.recycleDl) {
+        const r = await apiPost('/api/downloads/recycle', {
+          paths: [btn.dataset.recycleDlPath],
+          item_ids: [btn.dataset.recycleDl],
+        });
+        if (Array.isArray(r.items)) syncDownloadsFromScan(r.items, false);
+        if (r.scan) state.scan = r.scan;
+        if (r.backups) state.backups = r.backups;
+        renderAll();
+        toast(
+          r.moved > 0
+            ? tr(`✓ Dosya (${r.freed_human}) Geri Dönüşüm Kutusuna taşındı.`, `✓ Moved file (${r.freed_human}) to Recycle Bin.`)
+            : tr('Dosya taşınamadı.', 'Could not move file.'),
+          r.moved > 0 ? 'ok' : 'warn'
+        );
+      } else if (btn.dataset.recycleOne) {
+        const r = await apiPost('/api/duplicates/recycle', { paths: [btn.dataset.recyclePath], item_ids: [btn.dataset.recycleOne] });
+        if (r.scan) state.scan = r.scan;
+        if (r.backups) state.backups = r.backups;
+        renderAll();
+        toast(tr('Dosya Geri Dönüşüm Kutusuna taşındı.', 'File moved to Recycle Bin.'), 'ok');
+      } else if (btn.dataset.restoreSnap) {
+        const r = await apiPost('/api/backups/restore', { snapshot_id: btn.dataset.restoreSnap });
+        state.backups = r.backups || state.backups;
+        if (typeof r.active_capsule_id === 'string') state.activeCapsuleId = r.active_capsule_id;
+        if (Array.isArray(r.completed_goals)) state.completedGoals = new Set(r.completed_goals);
+        if (r.scan) state.scan = r.scan;
+        if (state.lastCapsuleDelta && state.lastCapsuleDelta.snapshot_id === btn.dataset.restoreSnap && r.ok) {
+          state.lastCapsuleDelta = { ...state.lastCapsuleDelta, _reverted: true };
+          renderCapsuleDeltaCard(state.lastCapsuleDelta);
+        }
+        renderAll();
+        toast(r.message, r.ok ? 'ok' : 'warn');
+      } else if (btn.dataset.deleteSnap) {
+        const r = await apiPost('/api/backups/delete', { snapshot_id: btn.dataset.deleteSnap });
+        state.backups = r.backups || state.backups;
+        renderBackups();
+      } else if (btn.dataset.sendCmd) {
+        sendAiMessage(btn.dataset.sendCmd);
+      } else if (btn.dataset.aiAct) {
+        const act = btn.dataset.aiAct, pl = btn.dataset.aiPayload;
+        if (act === 'nav') switchView(pl);
+        else if (act === 'run_capsule') runCapsuleAction(pl);
+        else if (act === 'open_health_modal') openAiSolutionModal(null);
+        else if (act === 'start_scan') startRealScan();
+        else if (act === 'send_prompt') sendAiMessage(pl);
+        else if (act === 'apply_finding') openAiSolutionModal([pl]);
+        else if (act === 'open_tool') {
+          state.activeTool = pl;
+          switchView('tools');
+        } else if (act === 'set_fan_profile') {
+          const r = await apiPost('/api/tools/fan-profile', { profile: pl });
+          toast(r.message, r.ok ? 'ok' : 'warn');
+        }
+      } else if (btn.dataset.applyDns) {
+        applySmartDnsUI(btn.dataset.applyDns, btn.dataset.applyDnsLabel || '');
+      } else if (btn.dataset.applyOpt) {
+        const r = await apiPost('/api/tools/optimizer/apply', { opt_id: btn.dataset.applyOpt });
+        toast(r.message, 'ok');
+        loadActiveTool();
+      } else if (btn.dataset.fanProf) {
+        const r = await apiPost('/api/tools/fan-profile', { profile: btn.dataset.fanProf });
+        toast(r.message, r.ok ? 'ok' : 'warn');
+        loadActiveTool();
+      } else if (btn.dataset.drvProvider) {
+        try {
+          const r = await apiPost('/api/tools/driver-url', {
+            provider: btn.dataset.drvProvider,
+            device_name: btn.dataset.drvDev || '',
+            category: btn.dataset.drvCat || '',
+            official_url: btn.dataset.drvUrl || '',
+            official_label: btn.dataset.drvLabel || '',
+          });
+          if (r.ok) {
+            toast(
+              r.message || tr(`✓ Açıldı: ${r.label || ''} (${r.url || ''})`, `✓ Opened: ${r.label || ''} (${r.url || ''})`),
+              'ok'
+            );
+          } else {
+            toast(r.error || tr('Resmi sürücü sayfası açılamadı.', 'Could not open official driver page.'), 'warn');
+          }
+        } catch (err) {
+          toast(tr(`Bağlantı açılamadı: ${err.message}`, `Could not open link: ${err.message}`), 'warn');
+        }
+      } else if (btn.dataset.anomalyDismiss) {
+        const aid = btn.dataset.anomalyDismiss;
+        const card = btn.closest('.anomaly-popup');
+        if (card) {
+          card.classList.add('closing');
+          setTimeout(() => card.remove(), 220);
+        }
+        apiPost('/api/anomalies/dismiss', { alert_id: aid }).catch(() => {});
+      } else if (btn.dataset.anomalyFix) {
+        const hint = btn.dataset.anomalyFix;
+        const card = btn.closest('.anomaly-popup');
+        if (card) card.remove();
+        if (hint.startsWith('run_capsule:')) {
+          runCapsuleAction(hint.slice('run_capsule:'.length));
+        } else if (hint === 'open_tool:thermal') {
+          state.activeTool = 'thermal';
+          switchView('tools');
+        } else if (hint === 'nav:cleanup') {
+          switchView('cleanup');
+        } else if (hint === 'nav:backups') {
+          switchView('backups');
+        } else {
+          openAiSolutionModal(null);
+        }
+      }
+    });
+
+    // Exit confirmation dialog triggered by native window X button
+    const exitDlg = $('#exitConfirmModal');
+    if (exitDlg) {
+      window.__openExitConfirm = () => {
+        const titleEl = $('#exitConfirmTitle');
+        const subEl = $('#exitConfirmSub');
+        const descEl = $('#exitConfirmDesc');
+        const cancelBtn = $('#exitCancelBtn');
+        const trayBtn = $('#exitTrayBtn');
+        const okBtn = $('#exitConfirmBtn');
+        if (titleEl) {
+          titleEl.textContent = tr(
+            'Uygulamadan Çıkmak İstediğinize Emin misiniz?',
+            'Are you sure you want to exit?'
+          );
+        }
+        if (subEl) {
+          subEl.textContent = tr(
+            'Core Optimizer tamamen kapatılacak',
+            'Core Optimizer will be fully closed'
+          );
+        }
+        if (descEl) {
+          descEl.innerHTML = tr(
+            'Uygulamayı kapatırsanız arka plandaki <strong>Canlı Anomali Koruması</strong> ve <strong>Otomatik Kapsül İzleyici</strong> durdurulur. Arka planda sessizce çalışmaya devam etmesi için <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.',
+            'Closing the app will stop background <strong>Live Anomaly Guard</strong> and <strong>Auto-Capsule Monitoring</strong>. Choose <strong>Minimize</strong> to keep protection running silently.'
+          );
+        }
+        if (cancelBtn) cancelBtn.textContent = tr('İptal', 'Cancel');
+        if (trayBtn) trayBtn.innerHTML = `${ci('chevron-down')} ${tr('Simge Durumuna Küçült', 'Minimize')}`;
+        if (okBtn) okBtn.innerHTML = `${ci('close')} ${tr('Evet, Kapat', 'Yes, Exit')}`;
+        if (!exitDlg.open) {
+          exitDlg.showModal();
+        }
+        return true;
+      };
+
+      exitDlg.addEventListener('close', () => {
+        const choice = exitDlg.returnValue;
+        exitDlg.returnValue = '';
+        if (choice === 'minimize' || choice === 'tray') {
+          apiPost('/api/window/minimize', {}).catch(() => {});
+        } else if (choice === 'exit') {
+          apiPost('/api/window/confirm-exit', {}).catch(() => {});
+        }
+      });
+    }
+
+    // Cleanly notify local Python host on window close
+    window.addEventListener('beforeunload', () => {
+      try {
+        navigator.sendBeacon(`/api/shutdown?token=${encodeURIComponent(TOKEN)}`);
+      } catch (_) {}
+    });
+  }
+
+  async function sendAiMessage(txt) {
+    appendChatBubble(tr('Sen', 'You'), txt, true);
+    try {
+      const r = await apiPost('/api/ai/chat', { message: txt });
+      appendChatBubble('✦ Core Optimizer AI', r.reply, false, r.actions || [], true);
+    } catch (err) {
+      appendChatBubble('✦ Core Optimizer AI', `Error: ${err.message}`);
+    }
+  }
+
+  // ==================== BOOTSTRAP ====================
+  async function init() {
+    window.hydrateIcons?.();
+    loadDailyCompletedGoals();
+    installDialogGuards();
+    initCosmicCanvas();
+    initNeuralOrb();
+    initAiOrbThree();
+    bindEvents();
+    applyI18n();
+
+    try {
+      const boot = await apiGet('/api/bootstrap');
+      state.lang = boot.lang || 'en';
+      state.activeCapsuleId = boot.active_capsule_id || '';
+      if (state.activeCapsuleId) {
+        state.selectedLauncherCapsule = state.activeCapsuleId;
+        $$('.mc-pill').forEach((x) => x.classList.toggle('active', x.dataset.pickCap === state.selectedLauncherCapsule));
+      }
+      if (Array.isArray(boot.completed_goals)) {
+        state.completedGoals = new Set(boot.completed_goals);
+      }
+      state.customApps = boot.custom_apps || [];
+      state.capsules = boot.capsules || [];
+      state.drives = boot.drives || [];
+      state.specs = boot.specs;
+      state.scan = boot.scan;
+      state.isScanning = !!boot.is_scanning;
+      state.wasScanning = state.isScanning;
+      state.cleanupItems = boot.cleanup_items || [];
+      state.cleanupSelected = new Set(state.cleanupItems.filter((i) => i.default_selected).map((i) => i.item_id));
+      state.backups = boot.backups || state.backups;
+      state.guardEnabled = boot.guard_enabled !== false;
+      if (boot.auto_capsule) state.autoCapsule = boot.auto_capsule;
+      syncGuardButton();
+      if (Array.isArray(boot.anomalies)) {
+        processIncomingAnomalies(boot.anomalies, true);
+      }
+      updateMetricsUI(boot.metrics);
+      applyI18n();
+      syncGuardButton();
+      loadSmartDnsStatus();
+    } catch (err) {
+      toast(`Bootstrap error: ${err.message}`, 'warn');
+    }
+
+    setInterval(pollLive, 1500);
+    pollLive();
+  }
+
+  init();
+})();

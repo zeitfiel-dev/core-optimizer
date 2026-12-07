@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="good">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Core Optimizer — Cosmic AI PC Optimizer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Ambient 60fps Cosmic Starfield & Aurora Canvas -->
+  <canvas id="cosmicBg" class="cosmic-bg" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Floating Cosmic Header -->
+    <header class="top-bar glass-panel">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true"><i data-ci="sparkle"></i></div>
+        <div class="brand-copy">
+          <div class="brand-name">Core Optimizer <span class="brand-tag">AI</span></div>
+          <div class="brand-sub" data-i18n="tagline">Tek kapsül • Sıfır tereddüt • %100 geri alınabilir</div>
+        </div>
+      </div>
+
+      <div class="top-telemetry">
+        <button type="button" id="statusPillBtn" class="status-pill neutral">
+          <span class="pulse-dot"></span>
+          <span id="statusPillText" data-i18n="status_ready">Sistem Taranıyor...</span>
+        </button>
+
+        <div class="scan-mini-track" id="scanMiniWrap" aria-live="polite">
+          <div class="scan-mini-meta">
+            <span id="scanMiniMsg">Ready</span>
+            <span id="scanMiniPct">0%</span>
+          </div>
+          <div class="neon-bar-track"><div class="neon-bar-fill" id="scanMiniBar"></div></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" id="guardToggleBtn" class="guard-pill-btn active" title="Toggle Live Anomaly Guard">
+          <span class="guard-dot" aria-hidden="true"></span>
+          <span id="guardToggleText" data-i18n="guard_on">Live Guard</span>
+        </button>
+        <div class="theme-preview-switch" id="themePreviewSwitch" role="group" aria-label="Theme Preview" title="Theme Preview (Auto / Good / Moderate / Critical)">
+          <button type="button" class="tp-btn active" data-theme-preview="auto" data-i18n="theme_auto" title="Live System State (Auto)">Auto</button>
+          <button type="button" class="tp-dot good" data-theme-preview="good" title="Optimal State Preview (Green Theme)" aria-label="Preview Green Theme"></button>
+          <button type="button" class="tp-dot medium" data-theme-preview="medium" title="Moderate State Preview (Orange Theme)" aria-label="Preview Orange Theme"></button>
+          <button type="button" class="tp-dot bad" data-theme-preview="bad" title="Critical State Preview (Red Theme)" aria-label="Preview Red Theme"></button>
+        </div>
+        <button type="button" id="guardTestBtn" class="icon-pill-btn" title="Test Bottom-Right Anomaly Alert">
+          <i data-ci="bell"></i>
+        </button>
+        <button type="button" id="motionToggleBtn" class="icon-pill-btn" title="Pause / Play Animations">
+          <span id="motionToggleIcon"><i data-ci="pause"></i></span>
+        </button>
+        <button type="button" id="quickScanBtn" class="btn-neon-primary">
+          <span class="btn-ico"><i data-ci="refresh"></i></span>
+          <span data-i18n="btn_scan">Hızlı Bakım Tara</span>
+        </button>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="tr">TR</button>
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Views -->
+    <main class="main-stage" id="mainStage">
+      <!-- ==================== VIEW 1: KAPSÜL MERKEZİ (HOME HERO) ==================== -->
+      <section class="page-view active" id="view-home" data-view="home">
+        <!-- Hero Row: Greeting + Focus Card | 3D Neural Energy Orb | Vertical Capsule Rail -->
+        <div class="hero-grid">
+          <div class="hero-left">
+            <div class="hero-kicker" data-i18n="hero_kicker">OPTIMIZE • PROTECT • ACCELERATE • REVERT</div>
+            <h1 class="hero-greeting">
+              <span id="greetingLine">Good Evening,</span><br>
+              <span class="hero-accent-name">Core Optimizer</span> <span class="sparkle-star" aria-hidden="true"><i data-ci="sparkle"></i></span>
+            </h1>
+            <p class="hero-quote" data-i18n="hero_quote">
+              "Tek kapsül. Sıfır tereddüt. Her değişiklik öncesi otomatik yedekle %100 geri alınabilir PC optimizasyonu."
+            </p>
+
+            <!-- Today's Focus / Quick Health Progress Card (Clickable -> Goals Modal) -->
+            <div class="focus-card glass-panel clickable" id="focusGoalCard" role="button" tabindex="0">
+              <div class="focus-head">
+                <span class="focus-ico"><i data-ci="target"></i></span>
+                <span class="focus-title" data-i18n="focus_title">Bugünkü Bakım Hedefi</span>
+                <span class="focus-ratio" id="focusRatioText">0 / 5</span>
+                <span class="focus-open-chip" data-i18n="focus_open_hint">Hedefleri Gör ›</span>
+              </div>
+              <div class="focus-sub" id="focusSubText" data-i18n="focus_sub">5 kategorilik 1 dakikalık sağlık kontrolü hazır — tıklayıp hedefleri yönet</div>
+              <div class="neon-bar-track lg"><div class="neon-bar-fill cyan-violet" id="focusProgressBar" style="width: 20%"></div></div>
+            </div>
+          </div>
+
+          <!-- Centerpiece Continuous Energy-Flow Telemetry Visualizer -->
+          <div class="energy-flow-stage glass-panel state-good" id="neuralOrbStage" role="region" aria-label="Core Optimizer Canlı Sistem Akışı">
+            <canvas id="neuralOrb" aria-hidden="true"></canvas>
+
+            <!-- Left Live App Metrics Column (6 Core Optimizer Channels) -->
+            <div class="flow-metrics-col" id="flowMetricsCol">
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="cpu"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_cpu">CPU YÜKÜ</span>
+                  <span class="flow-m-val" id="flowCpuVal">—</span>
+                </div>
+              </div>
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="ram"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_ram">RAM BELLEK</span>
+                  <span class="flow-m-val" id="flowRamVal">—</span>
+                </div>
+              </div>
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="disk"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_disk">C: BOŞ ALAN</span>
+                  <span class="flow-m-val" id="flowDiskVal">—</span>
+                </div>
+              </div>
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="thermometer"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_temp">GPU & ISI</span>
+                  <span class="flow-m-val" id="flowTempVal">—</span>
+                </div>
+              </div>
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="target"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_goals">BAKIM HEDEFİ</span>
+                  <span class="flow-m-val" id="flowGoalsVal">0 / 5</span>
+                </div>
+              </div>
+              <div class="flow-metric-row">
+                <span class="flow-ico"><i data-ci="shield-check"></i></span>
+                <div class="flow-m-copy">
+                  <span class="flow-m-lbl" data-i18n="flow_guard">CANLI KORUMA</span>
+                  <span class="flow-m-val" id="flowGuardVal">ACTIVE</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Core Health Ring Center Readout -->
+            <div class="flow-ring-overlay" id="flowRingOverlay">
+              <span class="flow-ring-kicker" data-i18n="flow_health_lbl">SİSTEM</span>
+              <span class="flow-ring-score" id="flowHealthPct">—</span>
+              <span class="flow-ring-status" id="flowHealthStatus">
+                <span class="flow-status-dot" aria-hidden="true"></span>
+                <span id="flowHealthStateTxt">OPTIMAL</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Vertical Quick-Capsule Rail -->
+          <aside class="capsule-rail glass-panel" aria-label="Quick Capsules">
+            <button type="button" class="rail-item" data-run-capsule="gaming" title="Gaming Capsule (FPS & Low Latency)">
+              <span class="rail-ico"><i data-ci="gamepad"></i></span>
+              <span class="rail-lbl">GAME</span>
+            </button>
+            <button type="button" class="rail-item" data-run-capsule="balanced" title="Balanced / Daily Use (Movies, Browsing, Social Media)">
+              <span class="rail-ico"><i data-ci="leaf"></i></span>
+              <span class="rail-lbl">DAILY</span>
+            </button>
+            <button type="button" class="rail-item" data-run-capsule="editing" title="Editing & Design Capsule">
+              <span class="rail-ico"><i data-ci="film"></i></span>
+              <span class="rail-lbl">EDIT</span>
+            </button>
+            <button type="button" class="rail-item" data-run-capsule="workstation" title="Workstation Capsule">
+              <span class="rail-ico"><i data-ci="laptop"></i></span>
+              <span class="rail-lbl">WORK</span>
+            </button>
+            <button type="button" class="rail-item" id="railCustomBtn" title="Custom Apps Capsule">
+              <span class="rail-ico"><i data-ci="puzzle"></i></span>
+              <span class="rail-lbl">APPS</span>
+            </button>
+          </aside>
+        </div>
+
+        <!-- Primary Action Split: Today's Insight | Quick Capsule Launcher | Smart DNS Quick Card -->
+        <div class="bottom-split three-col">
+          <article class="glass-panel insight-card clickable" id="todayInsightCard" tabindex="0">
+            <div class="insight-head">
+              <span class="insight-ico"><i data-ci="bulb"></i></span>
+              <h3 data-i18n="insight_title">Bugünün AI Önerisi</h3>
+              <span class="arrow-chip"><i data-ci="chevron-right"></i></span>
+            </div>
+            <p id="todayInsightText" data-i18n="insight_default">
+              Sağlık raporuna tıklayarak başlangıç uygulamaları, arka plan WebView yükleri ve C: önbelleklerini tek onayda otomatik çözebilirsin.
+            </p>
+          </article>
+
+          <article class="glass-panel focus-launcher-card">
+            <div class="insight-head">
+              <span class="insight-ico"><i data-ci="bolt"></i></span>
+              <h3 data-i18n="launcher_title">Hızlı Kapsül Modu</h3>
+              <div class="mini-capsule-pills">
+                <button type="button" class="mc-pill active" data-pick-cap="gaming" title="Gaming"><i data-ci="gamepad"></i></button>
+                <button type="button" class="mc-pill" data-pick-cap="balanced" title="Balanced / Daily Use"><i data-ci="leaf"></i></button>
+                <button type="button" class="mc-pill" data-pick-cap="editing" title="Editing"><i data-ci="film"></i></button>
+                <button type="button" class="mc-pill" data-pick-cap="workstation" title="Workstation"><i data-ci="laptop"></i></button>
+              </div>
+            </div>
+            <p id="launcherDesc" data-i18n="launcher_desc">
+              Oyun, kurgu veya iş istasyonu modunu tek tıkla başlat — işlem öncesi otomatik yedek alınır.
+            </p>
+            <div class="launcher-btn-row">
+              <button type="button" class="btn-glass-pill violet" id="previewSelectedCapsuleBtn">
+                <i data-ci="eye"></i> <span data-i18n="btn_dry_run_short">Önizle (Dry-Run)</span>
+              </button>
+              <button type="button" class="btn-neon-wide" id="launchSelectedCapsuleBtn">
+                <i data-ci="play"></i> <span data-i18n="btn_start_capsule">Kapsülü Başlat</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="glass-panel insight-card clickable" id="homeSmartDnsCard" tabindex="0">
+            <div class="insight-head">
+              <span class="insight-ico"><i data-ci="globe"></i></span>
+              <h3 data-i18n="home_dns_title">Akıllı DNS & Ağ</h3>
+              <span class="arrow-chip"><i data-ci="chevron-right"></i></span>
+            </div>
+            <p id="homeDnsSummary" data-i18n="home_dns_desc">
+              Konumuna göre en hızlı DNS sunucusunu (Cloudflare, Google, Quad9, AdGuard, OpenDNS) canlı ms testiyle bul ve tek tıkla uygula.
+            </p>
+          </article>
+        </div>
+
+        <!-- Post-Capsule Real Delta (Impact Proof) Card -->
+        <section class="glass-panel delta-proof-card hidden" id="capsuleDeltaCard" aria-live="polite"></section>
+
+        <!-- 2-Column Main Hub: Left (Quick Health / Capsules / Findings) | Right (Health Ring & RAM Bars) -->
+        <div class="hub-split">
+          <!-- Left Card -->
+          <section class="glass-panel hub-card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="card-ico"><i data-ci="sparkle"></i></span>
+                <h2 data-i18n="hub_left_title">Hızlı Bakım & Kapsüller</h2>
+              </div>
+              <button type="button" class="circle-add-btn" id="hubRefreshBtn" title="Rescan"><i data-ci="refresh"></i></button>
+            </div>
+
+            <div class="pill-tabs" role="tablist">
+              <button type="button" class="pill-tab active" data-hub-tab="capsules" data-i18n="tab_capsules">Kapsüller</button>
+              <button type="button" class="pill-tab" data-hub-tab="quick" data-i18n="tab_quick">Kısa Sağlık</button>
+              <button type="button" class="pill-tab" data-hub-tab="findings" data-i18n="tab_findings">Bulgular</button>
+            </div>
+
+            <!-- Subpanel: 5 Capsules + Smart Auto-Capsule Watcher Bar (Primary Focus) -->
+            <div class="hub-sub active" id="hub-capsules">
+              <div class="auto-capsule-bar" id="autoCapsuleBar">
+                <div class="auto-cap-top">
+                  <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span></span>
+                  <span class="badge-pill cyan" id="autoCapStatusPill">Watching</span>
+                  <button type="button" class="btn-glass-pill sm-pill" id="autoCapEnableBtn">Açık</button>
+                </div>
+                <div class="auto-cap-controls">
+                  <div class="pill-tabs mini" role="group" aria-label="Auto Capsule Mode">
+                    <button type="button" class="pill-tab active" data-auto-mode="suggest" data-i18n="auto_mode_suggest">Öneri</button>
+                    <button type="button" class="pill-tab" data-auto-mode="auto" data-i18n="auto_mode_auto">Otomatik</button>
+                  </div>
+                  <label class="auto-cap-chk">
+                    <input type="checkbox" class="neon-check" id="autoCapRevertChk" checked>
+                    <span data-i18n="auto_cap_revert">Kapanınca Geri Al</span>
+                  </label>
+                  <select id="autoCapCooldownSel" class="auto-cap-select" title="Cooldown">
+                    <option value="30">30 sn</option>
+                    <option value="60" selected>60 sn</option>
+                    <option value="120">120 sn</option>
+                  </select>
+                  <button type="button" class="btn-glass-pill sm-pill hidden" id="autoCapRevertNowBtn"><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
+                </div>
+              </div>
+              <div class="capsule-list" id="capsuleCardsList"></div>
+            </div>
+
+            <!-- Subpanel: Quick Health Summary (Cleanups route to Disk Cleanup) -->
+            <div class="hub-sub" id="hub-quick">
+              <div class="task-list" id="quickHealthList"></div>
+              <div class="hub-foot hub-foot-split">
+                <button type="button" class="btn-glass-pill" data-jump-view="cleanup">
+                  <i data-ci="disk"></i> <span data-i18n="btn_goto_cleanup">Disk Temizlemeye Git</span>
+                </button>
+                <button type="button" class="btn-neon-primary" id="runQuickFixBtn" style="flex:1;">
+                  <i data-ci="sparkle"></i> <span data-i18n="btn_quick_fix">Seçilenleri Güvenle Düzelt (Otomatik Yedekli)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Subpanel: Actionable Findings -->
+            <div class="hub-sub" id="hub-findings">
+              <div class="findings-list" id="hubFindingsList"></div>
+            </div>
+          </section>
+
+          <!-- Right Card: Health Ring (Clickable -> AI Pop-Up!) + Live RAM Bars -->
+          <section class="glass-panel hub-card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="card-ico"><i data-ci="heart"></i></span>
+                <h2 data-i18n="hub_right_title">Sistem Sağlık Raporu</h2>
+              </div>
+              <button type="button" class="ai-badge-btn" id="openHealthAiBtn">
+                <i data-ci="sparkle"></i> <span data-i18n="btn_ai_plan">AI Çözüm Planı</span>
+              </button>
+            </div>
+
+            <!-- Clickable Glowing SVG Ring Gauge -->
+            <div class="health-ring-hero clickable" id="healthRingCard" tabindex="0">
+              <div class="ring-wrap">
+                <svg class="neon-ring" viewBox="0 0 180 180">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop id="rgStop0" offset="0%" stop-color="#10b981"/>
+                      <stop id="rgStop1" offset="55%" stop-color="#84cc16"/>
+                      <stop id="rgStop2" offset="100%" stop-color="#d9f99d"/>
+                    </linearGradient>
+                    <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <circle class="ring-bg" cx="90" cy="90" r="70"/>
+                  <circle class="ring-fg" id="healthRingCircle" cx="90" cy="90" r="70" filter="url(#neonGlow)"/>
+                </svg>
+                <div class="ring-center">
+                  <div class="ring-pct" id="healthRingPct">—</div>
+                  <div class="ring-lbl" data-i18n="health_overall">SAĞLIK</div>
+                </div>
+              </div>
+              <div class="ring-hint" data-i18n="ring_click_hint">Tıkla: AI teşhis & otomatik çözüm</div>
+            </div>
+
+            <!-- 3 Storage Reclaim Metrics (Click -> Disk Cleanup) -->
+            <div class="mini-stat-row clickable" data-jump-view="cleanup" title="Open Disk Cleanup">
+              <div class="mini-stat">
+                <span class="dot cyan"></span>
+                <span class="ms-lbl" data-i18n="lbl_cache">Önbellek</span>
+                <strong id="statCacheVal">—</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="dot violet"></span>
+                <span class="ms-lbl" data-i18n="lbl_dups">Gereksizler</span>
+                <strong id="statDupVal">—</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="dot magenta"></span>
+                <span class="ms-lbl" data-i18n="lbl_dl">İndirilenler</span>
+                <strong id="statDlVal">—</strong>
+              </div>
+            </div>
+
+            <!-- Live Top RAM Neon Vertical Bars -->
+            <div class="ram-bars-head">
+              <span data-i18n="top_ram_title">En Çok RAM Kullanan Süreçler</span>
+              <span class="live-tag" id="ramLiveClock">● Canlı</span>
+            </div>
+            <div class="neon-vbars" id="ramVerticalBars"></div>
+          </section>
+        </div>
+
+        <!-- GPU Three.js Morphing AI Model Orb Banner -->
+        <section class="glass-panel ai-banner-card">
+          <div class="bot-avatar-wrap" aria-hidden="true">
+            <canvas id="aiOrbCanvas" class="ai-orb-canvas"></canvas>
+          </div>
+          <div class="ai-banner-body">
+            <div class="ai-banner-top">
+              <div>
+                <h2 data-i18n="ai_banner_title">Core Optimizer AI Asistan</h2>
+                <p class="muted" data-i18n="ai_banner_sub">Kişisel çevrimdışı sistem teşhis ve optimizasyon eşlikçin.</p>
+              </div>
+              <button type="button" class="btn-glass-pill" id="bannerAskAiBtn">
+                <i data-ci="sparkle"></i> <span data-i18n="btn_ask_ai">AI'ya Sor</span>
+              </button>
+            </div>
+            <div class="ai-banner-quote-row">
+              <div class="ai-quote-bubble" id="aiBannerInsight">
+                Sistem sağlık telemetrisi analiz ediliyor — tek tıkla otomatik çözüm planı hazırlamamı ister misin?
+              </div>
+              <button type="button" class="btn-circle-violet" id="bannerFixNowBtn" aria-label="AI Çözüm Planını Aç"><i data-ci="arrow-right"></i></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom 4 Frosted Neon KPI Telemetry Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card glass-panel cyan-glow">
+            <div class="kpi-icon-badge cyan"><i data-ci="cpu"></i></div>
+            <div class="kpi-val" id="kpiCpuVal">—</div>
+            <div class="kpi-lbl" data-i18n="kpi_cpu">CPU Yükü</div>
+            <div class="spark-bars" id="sparkCpu"></div>
+          </article>
+
+          <article class="kpi-card glass-panel violet-glow">
+            <div class="kpi-icon-badge violet"><i data-ci="ram"></i></div>
+            <div class="kpi-val" id="kpiRamVal">—</div>
+            <div class="kpi-lbl" data-i18n="kpi_ram">RAM Bellek</div>
+            <svg class="spark-wave" viewBox="0 0 120 36" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="waveGrad1" x1="0" y1="0" x2="1" y2="0">
+                  <stop id="wg1Stop0" offset="0%" stop-color="#22c55e"/><stop id="wg1Stop1" offset="100%" stop-color="#bef264"/>
+                </linearGradient>
+              </defs>
+              <path id="ramWavePath" d="M0,26 Q20,18 40,22 T80,14 T120,18" fill="none" stroke="url(#waveGrad1)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </article>
+
+          <article class="kpi-card glass-panel magenta-glow">
+            <div class="kpi-icon-badge magenta"><i data-ci="disk"></i></div>
+            <div class="kpi-val" id="kpiDiskVal">—</div>
+            <div class="kpi-lbl" data-i18n="kpi_disk">C: Boş Alan</div>
+            <div class="spark-bars magenta" id="sparkDisk"></div>
+          </article>
+
+          <article class="kpi-card glass-panel health-glow clickable" id="kpiHealthCard" tabindex="0">
+            <div class="kpi-icon-badge emerald"><i data-ci="heart"></i></div>
+            <div class="kpi-val" id="kpiHealthVal">—</div>
+            <div class="kpi-lbl" data-i18n="kpi_health">Sistem Sağlığı</div>
+            <svg class="spark-wave" viewBox="0 0 120 36" preserveAspectRatio="none">
+              <path id="healthWavePath" d="M0,28 Q30,22 60,16 T120,10" fill="none" stroke="url(#waveGrad1)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1B: AKILLI DNS (SMART DNS • HIZ & AĞ) ==================== -->
+      <section class="page-view" id="view-dns" data-view="dns">
+        <div class="glass-panel section-hero">
+          <div>
+            <h2 class="title-with-ico"><i data-ci="globe"></i> <span data-i18n="dns_title">Akıllı DNS • Hız Testi & Ağ Optimizasyonu</span></h2>
+            <p class="muted" id="dnsSubtitle" data-i18n="dns_sub">
+              Konumuna göre en hızlı DNS sunucusunu canlı ms testiyle bul, tek tıkla uygula — değişiklik öncesi otomatik Snapshot yedeği alınır.
+            </p>
+          </div>
+          <div class="hero-btn-group">
+            <button type="button" class="btn-glass-pill" id="dnsRefreshBtn"><i data-ci="refresh"></i> <span data-i18n="btn_refresh">Yenile</span></button>
+            <button type="button" class="btn-glass-pill" id="dnsFlushBtn"><i data-ci="broom"></i> <span data-i18n="btn_dns_flush">DNS Önbellek Temizle</span></button>
+            <button type="button" class="btn-neon-primary" id="dnsBenchBtn"><i data-ci="bolt"></i> <span data-i18n="btn_dns_bench">Canlı Hız Testi (ms)</span></button>
+          </div>
+        </div>
+
+        <!-- Live Active Adapter & Current IPv4 DNS Overview -->
+        <div class="dns-status-grid" id="dnsStatusGrid"></div>
+
+        <!-- Fastest #1 & #2 Recommendation Banner (Populated after live benchmark) -->
+        <section class="glass-panel dns-top-picks hidden" id="dnsTopPicksBanner"></section>
+
+        <!-- Ranked Comparative DNS Providers Card -->
+        <div class="glass-panel list-card">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="card-ico"><i data-ci="bolt"></i></span>
+              <h3 data-i18n="dns_list_title">DNS Sağlayıcıları — Konuma Göre Canlı Gecikme Karşılaştırması</h3>
+            </div>
+            <span class="badge-pill cyan" id="dnsBenchMetaPill" data-i18n="dns_ready_pill">Test İçin Hazır</span>
+          </div>
+          <div class="cleanup-list" id="dnsProvidersList"></div>
+          <div class="list-footer">
+            <div>
+              <strong id="dnsRevertSummary">—</strong>
+              <div class="muted sm" data-i18n="dns_safe_note">Her DNS değişikliği öncesi mevcut bağdaştırıcı ve IPv4 DNS ayarınız Yedek & Geri Al (BackupSnapshot) kaydına işlenir.</div>
+            </div>
+            <div class="hero-btn-group">
+              <button type="button" class="btn-glass-pill violet hidden" id="dnsRevertSnapBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_snap">Önceki DNS Yedeğine Dön</span></button>
+              <button type="button" class="btn-glass-pill" id="dnsRevertAutoBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_auto">Otomatik (DHCP) DNS'e Dön</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connection Quality (Ping, Jitter, Packet Loss, Bufferbloat) & Reversible TCP/IP Low-Latency Mode -->
+        <div class="glass-panel list-card netq-card" id="netQualityCard">
+          <div class="card-head">
+            <div class="card-head-left">
+              <span class="card-ico"><i data-ci="radar"></i></span>
+              <h3 data-i18n="netq_title">Bağlantı Kalitesi (Ping & Jitter) & Düşük Gecikme Modu</h3>
+            </div>
+            <div class="hero-btn-group">
+              <span class="badge-pill cyan" id="netQualityStatusPill" data-i18n="netq_ready_pill">Test İçin Hazır</span>
+              <button type="button" class="btn-neon-primary" id="netQualityTestBtn"><i data-ci="radar"></i> <span data-i18n="btn_netq_test">Tümünü Tara (Ping & Bufferbloat)</span></button>
+            </div>
+          </div>
+
+          <!-- Fastest #1 Server Highlight Banner (Populated after scanning all endpoints) -->
+          <div class="netq-fastest-banner hidden" id="netQualityFastestBanner"></div>
+
+          <!-- 4 Visual Connection Quality & Bufferbloat Gauges -->
+          <div class="netq-metrics-grid" id="netQualityMetricsGrid"></div>
+
+          <!-- Packet RTT Sparkline + Plain-Language Diagnosis Banner -->
+          <div class="netq-visual-row hidden" id="netQualityVisualRow"></div>
+
+          <!-- All Scanned Endpoints Ranked Fastest-First (Interactive Selection & 1-Click DNS Apply) -->
+          <div class="netq-targets-section hidden" id="netQualityTargetsSection">
+            <div class="netq-targets-head">
+              <strong class="title-with-ico"><i data-ci="trophy"></i> <span id="netQualityTargetsTitle">Tüm Sunucular — En Hızlıdan Yavaşa Ping Sıralaması</span></strong>
+              <span class="muted sm" id="netQualityTargetsHint">İncelemek için bir sunucu seçin veya DNS olarak tek tıkla uygulayın</span>
+            </div>
+            <div class="netq-targets-list" id="netQualityTargetsList"></div>
+          </div>
+
+          <!-- Reversible TCP/IP Low-Latency Mode Registry Status & Actions -->
+          <div class="netq-tcp-section">
+            <div class="netq-tcp-head">
+              <div class="title-with-ico">
+                <i data-ci="sliders"></i>
+                <strong data-i18n="netq_tcp_title">TCP/IP Düşük Gecikme Modu (Windows Ağ Yığını)</strong>
+              </div>
+              <span class="badge-pill" id="netLatencyModeBadge">—</span>
+            </div>
+            <div class="netq-params-grid" id="netLatencyParamsGrid"></div>
+            <div class="list-footer" style="margin-top:10px;">
+              <div>
+                <strong id="netLatencyFooterSummary">—</strong>
+                <div class="muted sm" data-i18n="netq_safe_note">Değişiklik öncesi 4 kayıt anahtarının tam durumu (yoksa "tanımlı değil" bilgisiyle) BackupSnapshot yedeğine alınır; tek tıkla eksiksiz geri döner.</div>
+              </div>
+              <div class="hero-btn-group">
+                <button type="button" class="btn-neon-primary" id="netLatencyApplyBtn"><i data-ci="bolt"></i> <span data-i18n="btn_netq_apply">Düşük Gecikme Modunu Uygula</span></button>
+                <button type="button" class="btn-glass-pill violet" id="netLatencyRevertBtn"><i data-ci="history"></i> <span data-i18n="btn_netq_revert">Varsayılan Ağ Ayarlarına Dön</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: C: DİSK TEMİZLEME ==================== -->
+      <section class="page-view" id="view-cleanup" data-view="cleanup">
+        <div class="glass-panel section-hero">
+          <div>
+            <h2 class="title-with-ico"><i data-ci="disk"></i> <span data-i18n="cleanup_title">C: Disk Temizleme Merkezi</span></h2>
+            <p class="muted" id="cleanupSubtitle" data-i18n="cleanup_sub">
+              Yalnızca C: diskini tarar — Belgelerim (Documents) hariç tutulur. %100 Geri Alınabilir.
+            </p>
+          </div>
+          <div class="hero-btn-group">
+            <button type="button" class="btn-glass-pill" id="cleanupSelectAllBtn"><i data-ci="check"></i> <span data-i18n="btn_sel_all">Tümünü Seç</span></button>
+            <button type="button" class="btn-glass-pill violet" id="cleanupUndoTopBtn" disabled><i data-ci="history"></i> <span data-i18n="btn_undo_last">Son Temizliği Geri Al</span></button>
+            <button type="button" class="btn-neon-primary" id="cleanupScanBtn"><i data-ci="refresh"></i> <span data-i18n="btn_scan_c">C: Diskini Tara</span></button>
+          </div>
+        </div>
+
+        <div class="cleanup-mode-bar">
+          <div class="pill-tabs">
+            <button type="button" class="pill-tab active" data-clean-tab="cookies"><i data-ci="broom"></i> <span data-i18n="tab_cookies">Çerez & Önbellek (C:)</span></button>
+            <button type="button" class="pill-tab" data-clean-tab="duplicates"><i data-ci="copy"></i> <span data-i18n="tab_dups">C: Gereksiz Dosyalar (Belgelerim Hariç)</span></button>
+            <button type="button" class="pill-tab" data-clean-tab="downloads"><i data-ci="download"></i> <span data-i18n="tab_downloads">İndirilenler Yaşam Döngüsü</span></button>
+          </div>
+          <div class="shield-badge"><i data-ci="shield-check"></i> <span data-i18n="shield_text">Yalnızca C: • Belgelerim Korunur</span></div>
+        </div>
+
+        <div class="glass-panel list-card" id="cleanupCookiesPanel">
+          <div class="cleanup-list" id="cleanupItemsList"></div>
+          <div id="cleanupUndoListWrap"></div>
+          <div class="list-footer">
+            <div>
+              <strong id="cleanupSelSummary">—</strong>
+              <div class="muted sm" id="cleanupFeedback" data-i18n="cleanup_safe_note">Temizlenen dosyalar geri alma kasasına yedeklenir — tek tıkla geri yükleyebilirsiniz.</div>
+            </div>
+            <div class="hero-btn-group">
+              <button type="button" class="btn-glass-pill" id="cleanupUndoFooterBtn" disabled><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
+              <button type="button" class="btn-neon-primary" id="cleanupRunBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_clean_now">Tek Tıkla Temizle</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel list-card hidden" id="cleanupDuplicatesPanel">
+          <div class="cleanup-list" id="duplicatesList"></div>
+          <div class="list-footer">
+            <div>
+              <strong id="dupSelSummary">—</strong>
+              <div class="muted sm" id="dupFeedback" data-i18n="dup_safe_note">Seçilen kopyalar kalıcı silinmez, Windows Geri Dönüşüm Kutusuna taşınır.</div>
+            </div>
+            <button type="button" class="btn-danger-pill" id="recycleDupsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
+          </div>
+        </div>
+
+        <div class="glass-panel list-card hidden" id="cleanupDownloadsPanel">
+          <div class="dl-lifecycle-bar" id="dlLifecycleBar">
+            <div class="dl-bar-stats" id="dlLifecycleStats"></div>
+            <div class="hero-btn-group">
+              <button type="button" class="btn-glass-pill sm-pill" id="dlSelectRecBtn"><i data-ci="check"></i> <span data-i18n="btn_dl_select_rec">Önerilenleri Seç</span></button>
+              <button type="button" class="btn-glass-pill sm-pill" id="dlRefreshBtn"><i data-ci="refresh"></i> <span data-i18n="btn_refresh">Yenile</span></button>
+            </div>
+          </div>
+          <div class="cleanup-list" id="downloadsLifecycleList"></div>
+          <div class="list-footer">
+            <div>
+              <strong id="dlSelSummary">—</strong>
+              <div class="muted sm" id="dlFeedback" data-i18n="dl_safe_note">Seçilen dosyalar kalıcı silinmez; Windows Geri Dönüşüm Kutusuna taşınır ve denetim günlüğüne kaydedilir.</div>
+            </div>
+            <button type="button" class="btn-danger-pill" id="recycleDownloadsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: YEDEK & GERİ AL ==================== -->
+      <section class="page-view" id="view-backups" data-view="backups">
+        <div class="glass-panel section-hero">
+          <div>
+            <h2 class="title-with-ico"><i data-ci="history"></i> <span data-i18n="backup_title">Yedek & Geri Al • 1-Tık Geri Dönüş Merkezi</span></h2>
+            <p class="muted" id="backupFeedback" data-i18n="backup_sub">
+              Her kapsül, DNS/TCP-IP değişikliği ve disk temizliği öncesi otomatik yedek alınır — tek tıkla eski haline dönebilirsin.
+            </p>
+          </div>
+          <div class="hero-btn-group">
+            <button type="button" class="btn-neon-primary" id="createManualSnapBtn"><i data-ci="plus"></i> <span data-i18n="btn_manual_snap">Manuel Yedek Al</span></button>
+            <button type="button" class="btn-glass-pill" id="openRecycleBinBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_bin">Geri Dönüşüm Kutusu</span></button>
+          </div>
+        </div>
+
+        <!-- 3-Step Recovery Guide Card -->
+        <section class="glass-panel backup-guide-card">
+          <div class="card-head" style="margin-bottom:10px;">
+            <div class="card-head-left">
+              <span class="card-ico"><i data-ci="shield-check"></i></span>
+              <h3 data-i18n="backup_guide_title">Nasıl Çalışır? (3 Adımda Geri Dönüş)</h3>
+            </div>
+            <span class="badge-pill ok" data-i18n="backup_guide_badge">%100 Geri Alınabilir</span>
+          </div>
+          <div class="backup-guide-grid">
+            <div class="backup-step-tile">
+              <div class="backup-step-num">1</div>
+              <div class="backup-step-copy">
+                <strong data-i18n="backup_step1_t">Otomatik Yedek Oluşur</strong>
+                <p class="muted sm" data-i18n="backup_step1_d">Bir kapsül, DNS/TCP-IP ayarı, ince ayar veya C: temizliği başlattığınızda mevcut ayarlarınız işlem öncesi otomatik yedeklenir.</p>
+              </div>
+            </div>
+            <div class="backup-step-tile">
+              <div class="backup-step-num">2</div>
+              <div class="backup-step-copy">
+                <strong data-i18n="backup_step2_t">Tek Tıkla Eski Ayarlara Dönün</strong>
+                <p class="muted sm" data-i18n="backup_step2_d">"Geri Al" butonu güç planı, Game DVR, DNS, başlangıç ve TCP/IP kayıt anahtarlarını birebir önceki durumuna döndürür.</p>
+              </div>
+            </div>
+            <div class="backup-step-tile">
+              <div class="backup-step-num">3</div>
+              <div class="backup-step-copy">
+                <strong data-i18n="backup_step3_t">Temizlenen Dosyaları Geri Yükleyin</strong>
+                <p class="muted sm" data-i18n="backup_step3_d">Temizlenen önbellekler kasa yedeğinden geri yüklenir; silinen indirme/kopya dosyalar ise Windows Geri Dönüşüm Kutusunda güvenle saklanır.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="hub-split">
+          <section class="glass-panel hub-card">
+            <div class="backup-group-head">
+              <div>
+                <h3 class="sub-h3 title-with-ico"><i data-ci="sliders"></i> <span data-i18n="snap_list_title">Sistem Ayar Yedekleri</span></h3>
+                <p class="muted sm" data-i18n="snap_list_sub">Güç planı, Game DVR, DNS, başlangıç kayıtları ve TCP/IP ayarları</p>
+              </div>
+              <span class="badge-pill cyan" id="snapCountBadge">0</span>
+            </div>
+            <div class="backup-list" id="snapshotsList"></div>
+          </section>
+
+          <section class="glass-panel hub-card">
+            <div class="backup-group-head">
+              <div>
+                <h3 class="sub-h3 title-with-ico"><i data-ci="disk"></i> <span data-i18n="undo_list_title">Temizlenen Dosya Kasası</span></h3>
+                <p class="muted sm" data-i18n="undo_list_sub">Geri yüklenebilir kasa dosyaları ve Geri Dönüşüm Kutusu geçmişi</p>
+              </div>
+              <span class="badge-pill cyan" id="vaultCountBadge">0</span>
+            </div>
+            <div class="backup-list" id="cleanupBackupsList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: AI ASİSTAN ==================== -->
+      <section class="page-view" id="view-ai" data-view="ai">
+        <div class="ai-chat-layout">
+          <section class="glass-panel ai-chat-panel">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="card-ico"><i data-ci="bot"></i></span>
+                <h2 data-i18n="ai_chat_title">Core Optimizer AI Komut Merkezi</h2>
+              </div>
+              <span class="live-pill">● <span data-i18n="ai_local_badge">YEREL NÖRAL MOTOR</span></span>
+            </div>
+            <div class="chat-feed" id="aiChatFeed"></div>
+            <div class="ai-quick-chips" id="aiQuickChips"></div>
+            <form class="chat-input-bar" id="aiChatForm">
+              <input type="text" id="aiChatInput" autocomplete="off" placeholder="Komut yaz veya sor (örn: /gaming, /temizle, /gerial, 'bilgisayarım yavaş')...">
+              <button type="submit" class="btn-neon-primary"><span data-i18n="btn_send">Gönder</span> <i data-ci="send"></i></button>
+            </form>
+          </section>
+
+          <aside class="glass-panel ai-cmd-panel">
+            <h3 class="sub-h3 title-with-ico"><i data-ci="bolt"></i> <span data-i18n="cmd_catalog_title">Komut Kataloğu</span></h3>
+            <div class="cmd-list" id="aiCommandList"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: GELİŞMİŞ ARAÇLAR (TEK SORUMLULUKLU 6 ALT ARAÇ) ==================== -->
+      <section class="page-view" id="view-tools" data-view="tools">
+        <div class="glass-panel tools-nav-bar">
+          <div class="pill-tabs wrap" id="toolsSubTabs">
+            <button type="button" class="pill-tab active" data-tool="specs"><i data-ci="cpu"></i> <span data-i18n="tool_specs">Donanım & İzleme</span></button>
+            <button type="button" class="pill-tab" data-tool="thermal"><i data-ci="thermometer"></i> <span data-i18n="tool_thermal">Isı & Fan</span></button>
+            <button type="button" class="pill-tab" data-tool="drivers"><i data-ci="driver"></i> <span data-i18n="tool_drv">Sürücüler</span></button>
+            <button type="button" class="pill-tab" data-tool="integrity"><i data-ci="shield-check"></i> <span data-i18n="tool_sys">Sistem Bütünlüğü</span></button>
+            <button type="button" class="pill-tab" data-tool="bloat"><i data-ci="bolt"></i> <span data-i18n="tool_bloat">Bloatware & Disk</span></button>
+            <button type="button" class="pill-tab" data-tool="optimizer"><i data-ci="sliders"></i> <span data-i18n="tool_opt">Tekil İnce Ayarlar</span></button>
+          </div>
+        </div>
+        <div class="glass-panel tool-stage" id="toolStageContent"></div>
+      </section>
+    </main>
+
+    <!-- Floating Glassmorphic Bottom Navigation Dock -->
+    <nav class="bottom-dock glass-panel" aria-label="Ana Navigasyon">
+      <button type="button" class="dock-btn active" data-nav="home">
+        <span class="dock-orb"><i data-ci="sparkle"></i></span>
+        <span class="dock-lbl" data-i18n="nav_home">Kapsül</span>
+      </button>
+      <button type="button" class="dock-btn" data-nav="dns">
+        <span class="dock-orb"><i data-ci="globe"></i></span>
+        <span class="dock-lbl" data-i18n="nav_dns">Akıllı DNS</span>
+      </button>
+      <button type="button" class="dock-btn" data-nav="cleanup">
+        <span class="dock-orb"><i data-ci="disk"></i></span>
+        <span class="dock-lbl" data-i18n="nav_cleanup">Disk Temizle</span>
+      </button>
+      <button type="button" class="dock-btn" data-nav="backups">
+        <span class="dock-orb"><i data-ci="history"></i></span>
+        <span class="dock-lbl" data-i18n="nav_backups">Yedek & Geri Al</span>
+      </button>
+      <button type="button" class="dock-btn" data-nav="ai">
+        <span class="dock-orb"><i data-ci="bot"></i></span>
+        <span class="dock-lbl" data-i18n="nav_ai">AI Asistan</span>
+      </button>
+      <button type="button" class="dock-btn" data-nav="tools">
+        <span class="dock-orb"><i data-ci="sliders"></i></span>
+        <span class="dock-lbl" data-i18n="nav_tools">Araçlar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Native Modal Dialog: AI-Model-Style Streaming Diagnosis, Approval & Live Execution -->
+  <dialog id="aiModal" class="cosmic-dialog" closedby="any" aria-labelledby="aiModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="sparkle"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="aiModalTitle">Core Optimizer AI • Akıllı Çözüm Modeli</h1>
+          <div class="dialog-sub" id="aiModalSub">Canlı teşhis • Adım adım plan • %100 Geri Alınabilir</div>
+        </div>
+        <div class="dialog-score-pill" id="aiModalScore">—</div>
+      </div>
+
+      <div class="dialog-stream" id="aiModalStream"></div>
+
+      <div class="dialog-footer">
+        <span class="dialog-prompt" id="aiModalPrompt">Bu otomatik çözüm planını onaylıyor musunuz?</span>
+        <div class="hero-btn-group">
+          <form method="dialog">
+            <button type="submit" value="cancel" class="btn-glass-pill" id="aiModalCancelBtn" autofocus>İptal</button>
+          </form>
+          <button type="button" class="btn-neon-primary" id="aiModalApproveBtn"><i data-ci="sparkle"></i> Onayla ve Otomatik Uygula</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Today's Maintenance Goals -->
+  <dialog id="focusGoalsModal" class="cosmic-dialog" closedby="any" aria-labelledby="focusGoalsTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="target"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="focusGoalsTitle" data-i18n="goals_modal_title">Bugünkü Bakım Hedefleri</h1>
+          <div class="dialog-sub" id="focusGoalsSub" data-i18n="goals_modal_sub">Hedefleri durumuna göre tek tek veya topluca gerçekleştirin (%100 Geri Alınabilir)</div>
+        </div>
+        <div class="dialog-score-pill" id="focusGoalsRatioPill">0 / 5</div>
+      </div>
+
+      <div style="padding: 10px 18px 0;">
+        <div class="neon-bar-track lg"><div class="neon-bar-fill" id="focusGoalsBar" style="width: 0%"></div></div>
+      </div>
+
+      <div class="dialog-stream" id="focusGoalsList"></div>
+
+      <div class="dialog-footer">
+        <span class="muted sm" id="focusGoalsFeedback" data-i18n="goals_safe_note">Her hedef öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsin.</span>
+        <div class="hero-btn-group">
+          <form method="dialog">
+            <button type="submit" value="cancel" class="btn-glass-pill" autofocus data-i18n="btn_close">Kapat</button>
+          </form>
+          <button type="button" class="btn-neon-primary" id="runAllPendingGoalsBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_run_goals">Bekleyen Hedefleri Gerçekleştir</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Custom Apps Picker for Custom Capsule -->
+  <dialog id="customAppsModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="customAppsTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="puzzle"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="customAppsTitle">Özel Uygulamalar Kapsülü</h1>
+          <div class="dialog-sub">Yüksek CPU önceliği verilecek uygulamaları seçin</div>
+        </div>
+      </div>
+      <div class="dialog-stream" id="customAppsList"></div>
+      <div class="dialog-footer">
+        <span class="muted sm">İşlem öncesi otomatik yedek alınır.</span>
+        <div class="hero-btn-group">
+          <form method="dialog">
+            <button type="submit" value="cancel" class="btn-glass-pill" autofocus>İptal</button>
+          </form>
+          <button type="button" class="btn-glass-pill violet" id="previewCustomAppsBtn"><i data-ci="eye"></i> Önizle (Dry-Run)</button>
+          <button type="button" class="btn-neon-primary" id="saveRunCustomAppsBtn"><i data-ci="play"></i> Kaydet ve Uygula</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: All Daily Maintenance Goals Completed Celebration -->
+  <dialog id="goalsCelebrationModal" class="cosmic-dialog sm celebration-dialog" closedby="any" aria-labelledby="goalsCelebTitle">
+    <div class="dialog-inner">
+      <div class="celebration-hero">
+        <div class="celebration-orb" aria-hidden="true"><i data-ci="check"></i></div>
+        <h1 id="goalsCelebTitle" data-i18n="celeb_title">Tüm Günlük Hedefler Tamamlandı!</h1>
+        <p class="celebration-sub" id="goalsCelebSub" data-i18n="celeb_sub">5 / 5 bakım hedefi başarıyla gerçekleştirildi ve kalıcı olarak kaydedildi.</p>
+      </div>
+      <div class="dialog-stream" id="goalsCelebSummary"></div>
+      <div class="dialog-footer" style="justify-content:center;">
+        <form method="dialog">
+          <button type="submit" value="ok" class="btn-neon-primary" autofocus id="goalsCelebOkBtn"><i data-ci="sparkle"></i> Harika, Devam Et</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Capsule & Optimizer Dry-Run Simulation Preview -->
+  <dialog id="dryRunModal" class="cosmic-dialog" closedby="any" aria-labelledby="dryRunTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" id="dryRunIcon" aria-hidden="true"><i data-ci="eye"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="dryRunTitle">Değişiklikleri Önizle (Dry-Run)</h1>
+          <div class="dialog-sub" id="dryRunSub">Sistemde hiçbir değişiklik yapılmadan simüle edildi</div>
+        </div>
+        <div class="dialog-score-pill" id="dryRunCountPill">—</div>
+      </div>
+      <div class="dryrun-meta-bar" id="dryRunMetaBar"></div>
+      <div class="dialog-stream" id="dryRunList"></div>
+      <div class="dialog-footer">
+        <span class="muted sm" id="dryRunFootNote">İşlem öncesi otomatik Snapshot yedeği oluşturulur.</span>
+        <div class="hero-btn-group">
+          <form method="dialog">
+            <button type="submit" value="cancel" class="btn-glass-pill" id="dryRunCancelBtn" autofocus>Kapat</button>
+          </form>
+          <button type="button" class="btn-neon-primary" id="dryRunApplyBtn"><i data-ci="play"></i> Onayla ve Uygula</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Exit Confirmation when clicking Window X -->
+  <dialog id="exitConfirmModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="exitConfirmTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge exit-warn-orb" aria-hidden="true"><i data-ci="alert"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="exitConfirmTitle">Uygulamadan Çıkmak İstediğinize Emin misiniz?</h1>
+          <div class="dialog-sub" id="exitConfirmSub">Core Optimizer tamamen kapatılacak</div>
+        </div>
+      </div>
+      <div class="dialog-stream exit-dialog-body">
+        <p id="exitConfirmDesc">
+          Uygulamayı kapatırsanız arka plandaki <strong>Canlı Anomali Koruması</strong> ve
+          <strong>Otomatik Kapsül İzleyici</strong> durdurulur. Arka planda sessizce çalışmaya devam etmesi için
+          <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.
+        </p>
+      </div>
+      <div class="dialog-footer exit-dialog-footer">
+        <form method="dialog" class="exit-dialog-actions">
+          <button type="submit" value="cancel" class="btn-glass-pill" id="exitCancelBtn" autofocus>İptal</button>
+          <button type="submit" value="minimize" class="btn-glass-pill violet" id="exitTrayBtn"><i data-ci="chevron-down"></i> Simge Durumuna Küçült</button>
+          <button type="submit" value="exit" class="btn-danger-pill" id="exitConfirmBtn"><i data-ci="close"></i> Evet, Kapat</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Bottom-Right Live System Anomaly Pop-Up Alert Stack -->
+  <div class="anomaly-alert-stack" id="anomalyAlertStack" aria-live="assertive"></div>
+
+  <!-- Offline Local Three.js (GPU AI Core Orb) + Unified Icon Pack + App Logic -->
+  <script src="/vendor/three.min.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
