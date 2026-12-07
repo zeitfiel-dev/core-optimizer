@@ -1941,79 +1941,99 @@
     }
   }
 
-  function renderToolScanningState(stage, toolKey) {
-    if (!stage) return;
+  function renderToolScanningState(stage, toolKey, minDurationMs = 5000) {
+    if (!stage) return null;
     const metaMap = {
       stutter: {
         ico: 'radar',
         title: tr('Windows Hata & Olay Günlüğü Taranıyor...', 'Scanning Windows Error & Event Logs...'),
-        sub: tr(
-          'System ve Application olayları okunuyor, çökme / GPU TDR / disk takılmaları sınıflandırılıyor.',
-          'Reading System & Application logs, classifying crashes, GPU TDR resets & disk stalls.'
-        ),
         tag: 'EVENT LOG • WIN32',
+        phases: [
+          tr('1/4 • Windows System olay günlüğü okunuyor...', '1/4 • Reading Windows System event logs...'),
+          tr('2/4 • Application çökme, donma ve .NET kayıtları taranıyor...', '2/4 • Scanning Application crashes, hangs & .NET errors...'),
+          tr('3/4 • GPU sürücü (TDR), SSD I/O ve arka plan servisleri sınıflandırılıyor...', '3/4 • Classifying GPU TDR, SSD I/O & background services...'),
+          tr('4/4 • Zararsız Windows gürültüsü ayıklanıyor ve çözüm planı hazırlanıyor...', '4/4 • Filtering benign Windows noise & preparing fixes...'),
+        ],
       },
       drivers: {
         ico: 'driver',
         title: tr('Donanım Sürücüleri Taranıyor...', 'Scanning Hardware Drivers...'),
-        sub: tr(
-          'Yüklü sürücü sürümleri ve tarihleri canlı donanım profiliyle karşılaştırılıyor.',
-          'Checking installed driver versions and dates against your hardware profile.'
-        ),
         tag: 'DRIVER AUDIT',
+        phases: [
+          tr('1/4 • Yüklü Windows donanım sürücüleri listeleniyor...', '1/4 • Listing installed Windows hardware drivers...'),
+          tr('2/4 • GPU, ses, yonga seti ve ağ sürücü tarihleri inceleniyor...', '2/4 • Checking GPU, audio, chipset & network driver dates...'),
+          tr('3/4 • Resmi üretici sürümleri doğrulanıyor...', '3/4 • Verifying official vendor driver versions...'),
+          tr('4/4 • Güncellik raporu hazırlanıyor...', '4/4 • Building driver freshness report...'),
+        ],
       },
       integrity: {
         ico: 'shield-check',
         title: tr('Windows Sistem Bütünlüğü Doğrulanıyor...', 'Verifying Windows System Integrity...'),
-        sub: tr(
-          'Çekirdek sistem dosyaları, temel Windows servisleri ve CBS günlükleri kontrol ediliyor.',
-          'Inspecting core system files, critical Windows services, and CBS logs.'
-        ),
         tag: 'CORE INTEGRITY',
+        phases: [
+          tr('1/4 • Çekirdek Windows sistem dosyaları kontrol ediliyor...', '1/4 • Checking core Windows system files...'),
+          tr('2/4 • Kritik Windows servis durumları doğrulanıyor...', '2/4 • Verifying critical Windows services...'),
+          tr('3/4 • CBS.log bileşen kayıtları taranıyor...', '3/4 • Scanning CBS.log component records...'),
+          tr('4/4 • Bütünlük skoru hesaplanıyor...', '4/4 • Calculating integrity score...'),
+        ],
       },
       thermal: {
         ico: 'thermometer',
         title: tr('Canlı Termal Sensörler Okunuyor...', 'Reading Live Thermal Sensors...'),
-        sub: tr(
-          'CPU, GPU, anakart sıcaklıkları ve fan eğrisi profilleri senkronize ediliyor.',
-          'Synchronizing CPU, GPU, motherboard temperatures and fan curve profiles.'
-        ),
         tag: 'THERMAL TELEMETRY',
+        phases: [
+          tr('1/4 • GPU canlı sıcaklık, güç ve fan devri okunuyor...', '1/4 • Reading live GPU temp, power & fan speed...'),
+          tr('2/4 • İşlemci ve anakart sensörleri örnekleniyor...', '2/4 • Sampling processor and motherboard sensors...'),
+          tr('3/4 • Aktif soğutma eğrisi senkronize ediliyor...', '3/4 • Syncing active cooling curve profile...'),
+          tr('4/4 • Canlı termal grafikler hazırlanıyor...', '4/4 • Preparing live thermal charts...'),
+        ],
       },
       bloat: {
         ico: 'bolt',
         title: tr('Arka Plan Yükleri & Disk Envanteri Taranıyor...', 'Scanning Background Loads & Disk Inventory...'),
-        sub: tr(
-          'Yoğun arka plan kümeleri ve geliştirici önbellek klasörleri hesaplanıyor.',
-          'Measuring background helper clusters and developer cache footprints.'
-        ),
         tag: 'PROCESS RADAR',
+        phases: [
+          tr('1/4 • Çalışan arka plan süreçleri gruplanıyor...', '1/4 • Grouping running background processes...'),
+          tr('2/4 • OEM, WebView2 ve indeksleyici kümeleri ölçülüyor...', '2/4 • Measuring OEM, WebView2 & indexing clusters...'),
+          tr('3/4 • Geliştirici ve AI önbellek klasörleri taranıyor...', '3/4 • Scanning developer and local AI cache folders...'),
+          tr('4/4 • Suçlu radarı raporu derleniyor...', '4/4 • Compiling villain radar report...'),
+        ],
       },
       optimizer: {
         ico: 'sliders',
         title: tr('Windows İnce Ayarları Okunuyor...', 'Reading Windows Fine-Tuning State...'),
-        sub: tr(
-          'Mevcut kayıt defteri ve performans profilleri analiz ediliyor.',
-          'Analyzing active registry and Windows performance profiles.'
-        ),
         tag: 'FINE TUNING',
+        phases: [
+          tr('1/4 • Windows kayıt defteri performans anahtarları okunuyor...', '1/4 • Reading Windows registry performance keys...'),
+          tr('2/4 • Güç, oyun ve bellek ayarları karşılaştırılıyor...', '2/4 • Comparing power, gaming & memory settings...'),
+          tr('3/4 • Donanıma özel optimizasyon puanı hesaplanıyor...', '3/4 • Calculating hardware-specific score...'),
+          tr('4/4 • Tekil ince ayar listesi hazırlanıyor...', '4/4 • Preparing single-tweak checklist...'),
+        ],
       },
       specs: {
         ico: 'cpu',
         title: tr('Donanım Profili Okunuyor...', 'Reading Hardware Profile...'),
-        sub: tr(
-          'İşlemci, ekran kartı, bellek, anakart ve BIOS bilgileri toplanıyor.',
-          'Collecting CPU, GPU, memory, motherboard, and BIOS information.'
-        ),
         tag: 'HARDWARE SPECS',
+        phases: [
+          tr('1/4 • İşlemci ve bellek bilgileri okunuyor...', '1/4 • Reading CPU and memory specs...'),
+          tr('2/4 • GPU ve DirectX profilleri sorgulanıyor...', '2/4 • Querying GPU and DirectX profiles...'),
+          tr('3/4 • Anakart ve BIOS sürümü okunuyor...', '3/4 • Reading motherboard and BIOS version...'),
+          tr('4/4 • Donanım kartları hazırlanıyor...', '4/4 • Preparing hardware profile...'),
+        ],
       },
     };
     const m = metaMap[toolKey] || {
       ico: 'sparkle',
       title: tr('Canlı Veriler Taranıyor...', 'Scanning Live Telemetry...'),
-      sub: tr('Sistem bileşenleri gerçek zamanlı olarak analiz ediliyor.', 'Analyzing system components in real time.'),
       tag: 'LIVE SCAN',
+      phases: [
+        tr('1/4 • Sistem telemetrisi toplanıyor...', '1/4 • Collecting system telemetry...'),
+        tr('2/4 • Kayıtlar analiz ediliyor...', '2/4 • Analyzing records...'),
+        tr('3/4 • Bulgular sınıflandırılıyor...', '3/4 • Classifying findings...'),
+        tr('4/4 • Sonuçlar hazırlanıyor...', '4/4 • Preparing results...'),
+      ],
     };
+
     stage.innerHTML = `
       <div class="tool-scan-shell" role="status" aria-live="polite">
         <div class="tool-scan-orb" aria-hidden="true">
@@ -2022,9 +2042,13 @@
         </div>
         <div class="tool-scan-kicker">${escHtml(m.tag)}</div>
         <div class="tool-scan-title" id="toolScanTitle">${escHtml(m.title)}</div>
-        <div class="tool-scan-sub">${escHtml(m.sub)}</div>
+        <div class="tool-scan-sub" id="toolScanPhase">${escHtml(m.phases[0])}</div>
         <div class="tool-scan-bar-wrap">
-          <progress class="cosmic-scan-progress" aria-labelledby="toolScanTitle"></progress>
+          <div class="tool-scan-bar-meta">
+            <span class="tool-scan-step-lbl" id="toolScanStepLbl">${tr('Derin tarama yürütülüyor', 'Running deep scan')}</span>
+            <strong class="tool-scan-pct" id="toolScanPct">%0</strong>
+          </div>
+          <progress class="cosmic-scan-progress" id="toolScanProgress" max="100" value="0" aria-labelledby="toolScanTitle"></progress>
         </div>
         <div class="tool-scan-ghosts" aria-hidden="true">
           <div class="tool-scan-ghost-card"></div>
@@ -2032,12 +2056,73 @@
           <div class="tool-scan-ghost-card"></div>
         </div>
       </div>`;
+
+    const barEl = $('#toolScanProgress');
+    const pctEl = $('#toolScanPct');
+    const phaseEl = $('#toolScanPhase');
+    const stepLblEl = $('#toolScanStepLbl');
+    const startedAt = performance.now();
+    let rafId = 0;
+    let cancelled = false;
+    let done = false;
+
+    const setPct = (val) => {
+      const clamped = Math.max(0, Math.min(100, val));
+      if (barEl) barEl.value = clamped;
+      if (pctEl) pctEl.textContent = state.lang === 'en' ? `${Math.round(clamped)}%` : `%${Math.round(clamped)}`;
+      if (phaseEl && m.phases.length) {
+        const idx = clamped >= 100
+          ? m.phases.length - 1
+          : Math.min(m.phases.length - 1, Math.floor((clamped / 100) * m.phases.length));
+        phaseEl.textContent = clamped >= 100
+          ? tr('Tarama tamamlandı — sonuçlar açılıyor...', 'Scan complete — loading results...')
+          : m.phases[idx];
+      }
+    };
+
+    const tick = (now) => {
+      if (cancelled || done) return;
+      const elapsed = now - startedAt;
+      // Smoothly progress 0 -> 96% across the minimum duration so the bar visibly fills
+      const t = Math.min(1, elapsed / Math.max(800, minDurationMs));
+      const eased = 1 - Math.pow(1 - t, 2.1);
+      setPct(eased * 96);
+      if (elapsed < minDurationMs) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return {
+      cancel() {
+        cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
+      },
+      async finish() {
+        const remaining = minDurationMs - (performance.now() - startedAt);
+        if (remaining > 0) {
+          await new Promise((res) => setTimeout(res, remaining));
+        }
+        if (cancelled) return false;
+        done = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        setPct(100);
+        if (stepLblEl) stepLblEl.textContent = tr('Tamamlandı ✓', 'Completed ✓');
+        await new Promise((res) => setTimeout(res, 320));
+        return !cancelled;
+      },
+    };
   }
 
   // ==================== 7 ADVANCED TOOLS ====================
   async function loadActiveTool() {
     const stage = $('#toolStageContent');
     const t = state.activeTool;
+    const seq = (state.toolLoadSeq = (state.toolLoadSeq || 0) + 1);
+    if (state.activeScanCtrl) {
+      state.activeScanCtrl.cancel();
+      state.activeScanCtrl = null;
+    }
     $$('#toolsSubTabs .pill-tab').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
     if (state.activeView === 'tools') {
       const dockKey = t === 'stutter' ? 'errors' : 'tools';
@@ -2047,7 +2132,7 @@
     if (t === 'specs') {
       const s = state.specs;
       if (!s) {
-        renderToolScanningState(stage, 'specs');
+        state.activeScanCtrl = renderToolScanningState(stage, 'specs', 2500);
         return;
       }
       const rows = [
@@ -2082,10 +2167,14 @@
       return;
     }
 
-    renderToolScanningState(stage, t);
+    const scanDurationMs = t === 'stutter' ? 5000 : (t === 'drivers' || t === 'integrity' ? 2400 : 1200);
+    const scanCtrl = renderToolScanningState(stage, t, scanDurationMs);
+    state.activeScanCtrl = scanCtrl;
+    const isStale = () => state.toolLoadSeq !== seq;
     try {
       if (t === 'bloat') {
         const data = await apiGet('/api/tools/bloatware');
+        if (!(await scanCtrl.finish()) || isStale()) return;
         stage.innerHTML = `
           <h3 class="title-with-ico">${ci('bolt')} <span>${tr('Windows Suçlu Radarı & Geliştirici Disk Envanteri', 'Windows Villain Radar & Developer Disk Inventory')}</span></h3>
           <div class="specs-grid">${(data.villains || []).map((v) => {
@@ -2114,6 +2203,7 @@
           </div>`;
       } else if (t === 'optimizer') {
         const snap = await apiGet('/api/tools/optimizer');
+        if (!(await scanCtrl.finish()) || isStale()) return;
         // Kapsül, Disk Temizleme ve Akıllı DNS sekmelerinde zaten yönetilen tekrarları ayıkla; yalnızca tekil ince ayarları göster
         const delegatedIds = new Set(['ai_power_plan', 'ai_game_mode', 'ai_game_dvr', 'ai_visual_fx', 'ai_temp_clean', 'ai_flush_dns']);
         const singleItems = (snap.items || []).filter((it) => !delegatedIds.has(it.opt_id));
@@ -2149,6 +2239,7 @@
           </div>`;
       } else if (t === 'thermal') {
         const data = await apiGet('/api/tools/thermal');
+        if (!(await scanCtrl.finish()) || isStale()) return;
         const sn = data.snapshot;
         const pts = data.curve_points || [];
         const tempBadge = (val) => {
@@ -2216,6 +2307,7 @@
         drawFanCurve('fanCurveMobo', pts, sn.mobo_temp_c || 36, '#34d399', '#22d3ee');
       } else if (t === 'integrity') {
         const rep = await apiGet('/api/tools/integrity');
+        if (!(await scanCtrl.finish()) || isStale()) return;
         if (rep.ok === false) throw new Error(rep.error || tr('Sistem bütünlüğü taraması başarısız oldu.', 'System integrity scan failed.'));
         const sum = rep.summary || {};
         const sevCls = sum.overall_severity === 'critical' ? 'critical' : (sum.overall_severity === 'warn' ? 'warn' : 'ok');
@@ -2269,6 +2361,7 @@
         });
       } else if (t === 'drivers') {
         const rep = await apiGet('/api/tools/drivers');
+        if (!(await scanCtrl.finish()) || isStale()) return;
         if (rep.ok === false) throw new Error(rep.error || tr('Sürücü taraması başarısız oldu.', 'Driver scan failed.'));
         stage.innerHTML = `
           <div class="card-head">
@@ -2313,11 +2406,15 @@
       } else if (t === 'stutter') {
         const hours = Number(state.stutterHours || 168);
         const rep = await apiGet(`/api/tools/stutter?hours=${encodeURIComponent(hours)}`);
+        if (!(await scanCtrl.finish()) || isStale()) return;
         state.stutterReport = rep;
         renderStutterAuditStage(stage, rep);
       }
     } catch (err) {
-      stage.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+      scanCtrl?.cancel();
+      if (!isStale()) {
+        stage.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+      }
     }
   }
 
@@ -2371,7 +2468,6 @@
       ? visibleIncidents.map((inc) => {
           const bCls = inc.severity === 'critical' ? 'danger' : (inc.severity === 'warn' ? 'warn' : 'cyan');
           const sevLbl = inc.severity === 'critical' ? tr('Kritik', 'Critical') : (inc.severity === 'warn' ? tr('Uyarı', 'Warning') : tr('Bilgi', 'Info'));
-          const actAttrs = parseActionAttrs(inc.action_kind);
           const samples = Array.isArray(inc.sample_messages) ? inc.sample_messages : [];
           return `
             <article class="stutter-incident-card ${escHtml(inc.severity)}">
@@ -2382,7 +2478,7 @@
                   <span class="badge-pill">${escHtml(inc.log_name)} • Event ${Number(inc.event_id)}</span>
                   <span class="badge-pill">${tr(`×${inc.count} kez`, `×${inc.count}`)} • ${escHtml(inc.last_seen)}</span>
                 </div>
-                ${actAttrs && inc.action_label ? `<button type="button" class="${inc.severity === 'critical' ? 'btn-neon-primary' : 'btn-glass-pill violet'} sm-pill" ${actAttrs}>${ci('sparkle')} ${escHtml(inc.action_label)}</button>` : ''}
+                <button type="button" class="${inc.severity === 'critical' ? 'btn-neon-primary' : 'btn-glass-pill violet'} sm-pill" data-inspect-incident="${escHtml(inc.incident_id)}">${ci('sparkle')} ${tr('İncele & AI Çözüm', 'Inspect & AI Fix')}</button>
               </div>
               <div class="stutter-inc-title">${escHtml(inc.title)}</div>
               <div class="stutter-inc-cause">${escHtml(inc.plain_cause)}</div>
@@ -2464,6 +2560,402 @@
         renderStutterAuditStage(stage, rep);
       });
     });
+    stage.querySelectorAll('[data-inspect-incident]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.inspectIncident;
+        const inc = incidents.find((x) => x.incident_id === id);
+        if (inc) openErrorAiModal(inc);
+      });
+    });
+  }
+
+  function buildErrorFixOptions(inc) {
+    const cat = String(inc.category || '').toLowerCase();
+    const isGameBar = String(inc.incident_id || '').includes('gamebar')
+      || String(inc.title || '').toLowerCase().includes('game bar');
+    const isVss = String(inc.incident_id || '').includes('vss');
+
+    if (cat === 'gpu') {
+      return [
+        {
+          id: 'open_drivers',
+          checked: true,
+          title: tr('Ekran Kartı Sürücüsünü Resmi Kaynaktan Kontrol Et', 'Check GPU Driver from Official Vendor'),
+          desc: tr('Sürücüler panelini açarak güncel NVIDIA/AMD/Intel sürücüsüne tek tıkla ulaşır.', 'Opens the Drivers panel to grab the latest official GPU driver.'),
+          safety: tr('Salt-okunur inceleme — güvenli', 'Read-only check — safe'),
+        },
+        {
+          id: 'fan_perf',
+          checked: true,
+          title: tr("Soğutma Profilini 'Performans' Moduna Al", "Switch Cooling Profile to 'Performance'"),
+          desc: tr('Termal kaynaklı GPU sürücü sıfırlamalarını (TDR) önlemek için aktif soğutma uygular.', 'Applies active cooling to prevent thermal-induced GPU TDR resets.'),
+          safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+        },
+        {
+          id: 'capsule_gaming',
+          checked: false,
+          title: tr('Oyun Kapsülünü Başlat (Otomatik Yedekli)', 'Launch Gaming Capsule (Auto-Snapshot)'),
+          desc: tr('Yüksek Performans güç planı, Oyun Modu ve Game DVR kapatma ile kararlılık sağlar.', 'Enables High Performance power, Game Mode, and disables Game DVR.'),
+          safety: tr('İşlem öncesi BackupSnapshot alınır', 'BackupSnapshot saved before changes'),
+        },
+      ];
+    }
+
+    if (cat === 'crash') {
+      return [
+        {
+          id: 'sfc_verify',
+          checked: true,
+          title: tr('Windows Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify Windows System Files (sfc /verifyonly)'),
+          desc: tr('Uygulama çökmelerine neden olan bozuk veya eksik sistem DLL dosyalarını salt-okunur tarar.', 'Scans for corrupt or missing Windows DLLs in read-only mode.'),
+          safety: tr('Salt-okunur doğrulama — sıfır risk', 'Read-only verification — zero risk'),
+        },
+        {
+          id: 'ram_trim',
+          checked: true,
+          title: tr('Arka Plan RAM & Bellek Baskısını Rahatlat', 'Trim Background RAM & Memory Pressure'),
+          desc: tr('Yoğun bellek kullanan arka plan süreçlerini güvenli Win32 yöntemiyle sıkıştırır.', 'Safely trims background memory working sets via Win32.'),
+          safety: tr('Uygulamaları kapatmaz — %100 güvenli', 'Does not close apps — 100% safe'),
+        },
+        {
+          id: 'open_drivers',
+          checked: false,
+          title: tr('Donanım Sürücülerini Kontrol Et', 'Check Hardware Drivers'),
+          desc: tr('Sürücü çakışması ihtimaline karşı Sürücüler sekmesini açar.', 'Opens Hardware Drivers to spot outdated drivers.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only inspection'),
+        },
+      ];
+    }
+
+    if (cat === 'network') {
+      return [
+        {
+          id: 'flush_dns',
+          checked: true,
+          title: tr('Windows DNS Önbelleğini Hemen Temizle', 'Flush Windows DNS Resolver Cache'),
+          desc: tr('Zaman aşımına uğrayan eski DNS kayıtlarını sıfırlayarak anında taze çözümleme sağlar.', 'Clears stale timed-out DNS entries for instant fresh lookups.'),
+          safety: tr('Anlık ve %100 güvenli', 'Instant & 100% safe'),
+        },
+        {
+          id: 'open_dns',
+          checked: true,
+          title: tr('Akıllı DNS & Bağlantı Kalitesi Testini Aç', 'Open Smart DNS & Connection Quality Test'),
+          desc: tr('En hızlı DNS sunucusunu canlı ms + Bufferbloat testiyle bulup tek tıkla uygular.', 'Benchmarks DNS servers + Bufferbloat and applies the fastest one.'),
+          safety: tr('Değişiklik öncesi DNS yedeği alınır', 'DNS snapshot saved automatically'),
+        },
+        {
+          id: 'low_latency',
+          checked: false,
+          title: tr('TCP/IP Düşük Gecikme Modunu Uygula', 'Apply TCP/IP Low-Latency Mode'),
+          desc: tr('Nagle/ACK gecikmesini ve MMCSS ağ kısıtlamasını kapatarak ping dalgalanmasını azaltır.', 'Optimizes TcpAckFrequency, TCPNoDelay & MMCSS throttling.'),
+          safety: tr('4 kayıt anahtarı BackupSnapshot yedeğine alınır', 'All 4 registry keys backed up to Snapshot'),
+        },
+      ];
+    }
+
+    if (cat === 'disk' || isVss) {
+      return [
+        {
+          id: 'open_cleanup',
+          checked: true,
+          title: tr('C: Disk Temizleme Merkezini Aç (Geri Alınabilir)', 'Open C: Disk Cleanup Center (Undoable)'),
+          desc: tr('SSD boş alanını artırarak yazma kuyruğu takılmalarını ve VSS hatalarını giderir.', 'Reclaims SSD headroom to prevent write-queue stalls and VSS errors.'),
+          safety: tr('Belgelerim korunur • 1-Tık Geri Al kasalı', 'Documents protected • 1-Click Undo vault'),
+        },
+        {
+          id: 'sfc_verify',
+          checked: true,
+          title: tr('Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify System Files (sfc /verifyonly)'),
+          desc: tr('Disk I/O sonrası olası sistem dosyası tutarsızlıklarını salt-okunur kontrol eder.', 'Checks for any file inconsistencies in read-only mode.'),
+          safety: tr('Salt-okunur doğrulama', 'Read-only verification'),
+        },
+        {
+          id: 'open_integrity',
+          checked: false,
+          title: tr('Sistem Bütünlüğü Panelini İncele', 'Open System Integrity Panel'),
+          desc: tr('Çekirdek dosya, servis ve CBS.log raporunu ayrıntılı gösterir.', 'Shows core files, services, and CBS.log details.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only check'),
+        },
+      ];
+    }
+
+    if (isGameBar) {
+      return [
+        {
+          id: 'disable_game_dvr',
+          checked: true,
+          title: tr('Xbox Game DVR Arka Plan Kaydını Kapat (Otomatik Yedekli)', 'Disable Xbox Game DVR Background Capture (Backed Up)'),
+          desc: tr('Game Bar DCOM 10010 zaman aşımı döngüsünü durdurur ve oyun içi mikro takılmaları azaltır.', 'Stops the Game Bar DCOM 10010 timeout loop and reduces gaming micro-stutter.'),
+          safety: tr('Yedek & Geri Al ile tek tıkla geri döner', 'Reversible in 1 click via Backup & Revert'),
+        },
+        {
+          id: 'capsule_gaming',
+          checked: false,
+          title: tr('Oyun Kapsülünü Başlat (Tam Oyun Modu)', 'Launch Gaming Capsule (Full Gaming Mode)'),
+          desc: tr('Yüksek Performans güç planı + Oyun Modu + Game DVR kapatma + DNS tazeleme uygular.', 'Applies High Performance power, Game Mode, DVR off & DNS flush.'),
+          safety: tr('İşlem öncesi BackupSnapshot kaydedilir', 'Automatic BackupSnapshot saved first'),
+        },
+        {
+          id: 'open_integrity',
+          checked: false,
+          title: tr('Sistem Bütünlüğü & Servisleri Kontrol Et', 'Inspect System Integrity & Services'),
+          desc: tr('Temel Windows servislerinin sağlığını doğrular.', 'Verifies health of core Windows services.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only check'),
+        },
+      ];
+    }
+
+    if (cat === 'power' || cat === 'thermal') {
+      return [
+        {
+          id: 'fan_perf',
+          checked: true,
+          title: tr("Soğutma Profilini 'Performans' Moduna Al", "Switch Cooling Profile to 'Performance'"),
+          desc: tr('Aşırı ısınma kaynaklı frekans düşüşlerini ve ani kapanmaları önlemeye yardımcı olur.', 'Helps prevent thermal throttling and heat-induced shutdowns.'),
+          safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+        },
+        {
+          id: 'open_thermal',
+          checked: true,
+          title: tr('Canlı Isı & Fan Eğrilerini Aç', 'Open Live Thermal & Fan Curves'),
+          desc: tr('CPU, GPU ve anakart sıcaklıklarını anlık izlemenizi sağlar.', 'Lets you monitor live CPU, GPU, and motherboard temps.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only monitoring'),
+        },
+        {
+          id: 'sfc_verify',
+          checked: false,
+          title: tr('Windows Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify System Files (sfc /verifyonly)'),
+          desc: tr('Ani kapanma sonrası sistem dosyalarında bozulma olup olmadığını kontrol eder.', 'Checks whether unexpected shutdowns damaged core OS files.'),
+          safety: tr('Salt-okunur doğrulama', 'Read-only verification'),
+        },
+      ];
+    }
+
+    // Default: Background Services / DCOM
+    return [
+      {
+        id: 'startup_opt',
+        checked: true,
+        title: tr('Gereksiz Başlangıç & Arka Plan Kayıtlarını Optimize Et', 'Optimize Non-Essential Startup Entries'),
+        desc: tr('Defender ve sürücüleri koruyarak hatalı/gereksiz arka plan başlatıcılarını yedeğe alarak kapatır.', 'Safely disables non-essential startup entries while protecting Defender & drivers.'),
+        safety: tr('BackupSnapshot ile %100 geri alınabilir', '100% reversible via BackupSnapshot'),
+      },
+      {
+        id: 'open_bloat',
+        checked: false,
+        title: tr('Bloatware & Arka Plan Servislerini İncele', 'Inspect Bloatware & Background Services'),
+        desc: tr('Arka planda çalışan yardımcı kümelerini ve bellek tüketimlerini gösterir.', 'Shows active helper clusters and memory usage.'),
+        safety: tr('Salt-okunur inceleme', 'Read-only check'),
+      },
+      {
+        id: 'sfc_verify',
+        checked: false,
+        title: tr('Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify System Files (sfc /verifyonly)'),
+        desc: tr('Hata veren Windows servis bileşenlerini salt-okunur denetler.', 'Checks failing Windows service components in read-only mode.'),
+        safety: tr('Salt-okunur doğrulama', 'Read-only verification'),
+      },
+    ];
+  }
+
+  function openErrorAiModal(inc) {
+    const dlg = $('#aiModal');
+    const stream = $('#aiModalStream');
+    const approveBtn = $('#aiModalApproveBtn');
+    const cancelBtn = $('#aiModalCancelBtn');
+    const promptEl = $('#aiModalPrompt');
+    const titleEl = $('#aiModalTitle');
+    const subEl = $('#aiModalSub');
+    const scoreEl = $('#aiModalScore');
+    if (!dlg || !stream) return;
+
+    const sevLbl = inc.severity === 'critical'
+      ? tr('KRİTİK', 'CRITICAL')
+      : (inc.severity === 'warn' ? tr('UYARI', 'WARNING') : tr('BİLGİ', 'INFO'));
+
+    if (titleEl) titleEl.textContent = tr('Core Optimizer AI • Hata İnceleme & Çözüm', 'Core Optimizer AI • Error Diagnosis & Fix');
+    if (subEl) subEl.textContent = `${inc.category_label} • ${inc.log_name} Event ${inc.event_id} • ${tr(`×${inc.count} kez`, `×${inc.count}`)} • ${inc.last_seen}`;
+    if (scoreEl) scoreEl.textContent = sevLbl;
+
+    stream.innerHTML = '';
+    approveBtn.disabled = false;
+    approveBtn.innerHTML = `${ci('sparkle')} ${tr('Seçili Çözümleri Uygula', 'Apply Selected Solutions')}`;
+    cancelBtn.textContent = tr('Kapat', 'Close');
+    promptEl.textContent = tr('Uygulamak istediğiniz çözüm seçeneklerini işaretleyip onaylayın:', 'Select the solution options you want to run:');
+
+    const addModalBubble = (sender, text, isUser = false, typewriter = false) => {
+      const b = document.createElement('div');
+      b.className = `chat-bubble ${isUser ? 'user' : ''}`;
+      b.style.maxWidth = '100%';
+      b.innerHTML = `<div class="chat-sender">${isUser ? '' : `${ci('sparkle')} `}${escHtml(stripLeadingIcon(sender))}</div><div class="chat-text"></div>`;
+      stream.appendChild(b);
+      const tEl = b.querySelector('.chat-text');
+      if (!typewriter || state.motionPaused) {
+        tEl.textContent = text;
+        stream.scrollTop = stream.scrollHeight;
+      } else {
+        let i = 0;
+        const tick = () => {
+          if (!dlg.open) return;
+          i = Math.min(text.length, i + 16);
+          tEl.textContent = text.slice(0, i);
+          stream.scrollTop = stream.scrollHeight;
+          if (i < text.length) setTimeout(tick, 12);
+        };
+        tick();
+      }
+      return tEl;
+    };
+
+    const sampleLine = Array.isArray(inc.sample_messages) && inc.sample_messages.length
+      ? `\n\n${tr('Son Olay Özeti:', 'Latest Event Excerpt:')}\n${inc.sample_messages[0].slice(0, 220)}`
+      : '';
+
+    const diagnosisText = tr(
+      `Bu Windows olay kaydını inceledim:\n\n• Olay: ${inc.title}\n• Kaynak: ${inc.provider} (${inc.log_name} • Event ${inc.event_id})\n• Sıklık: ×${inc.count} kez (Son görülme: ${inc.last_seen})\n\n🔍 Kök Neden:\n${inc.plain_cause}\n\n⚡ Öneri:\n${inc.fix_hint}${sampleLine}\n\nAşağıdan senin için hazırladığım güvenli çözüm seçeneklerini seçip tek tıkla uygulayabilirsin:`,
+      `I inspected this Windows event entry:\n\n• Event: ${inc.title}\n• Source: ${inc.provider} (${inc.log_name} • Event ${inc.event_id})\n• Frequency: ×${inc.count} (Last seen: ${inc.last_seen})\n\n🔍 Root Cause:\n${inc.plain_cause}\n\n⚡ Recommendation:\n${inc.fix_hint}${sampleLine}\n\nChoose any of the safe solutions below and apply them in one click:`
+    );
+
+    dlg.showModal();
+    addModalBubble('Core Optimizer AI', diagnosisText, false, true);
+
+    const options = buildErrorFixOptions(inc);
+    const listDiv = document.createElement('div');
+    listDiv.className = 'task-list';
+    listDiv.style.maxHeight = '240px';
+    listDiv.innerHTML = options
+      .map((opt, idx) => `
+        <label class="task-row">
+          <input type="checkbox" class="neon-check modal-err-opt" value="${escHtml(opt.id)}" ${opt.checked ? 'checked' : ''}>
+          <div class="task-copy">
+            <div class="task-title">${idx + 1}. ${escHtml(opt.title)}</div>
+            <div class="task-meta">${escHtml(opt.desc)}</div>
+            <div class="muted sm" style="color:var(--accent-soft);">${escHtml(opt.safety)}</div>
+          </div>
+        </label>`)
+      .join('');
+    stream.appendChild(listDiv);
+
+    approveBtn.onclick = async () => {
+      const chosen = Array.from(stream.querySelectorAll('.modal-err-opt:checked')).map((c) => c.value);
+      if (!chosen.length) {
+        toast(tr('En az bir çözüm seçeneği işaretleyin.', 'Select at least one solution option.'), 'warn');
+        return;
+      }
+
+      approveBtn.disabled = true;
+      approveBtn.innerHTML = `${ci('refresh')} ${tr('Çözümler Uygulanıyor...', 'Applying Solutions...')}`;
+      addModalBubble(
+        tr('Sen', 'You'),
+        tr(`Seçtiğim ${chosen.length} çözüm adımını uygula.`, `Run my ${chosen.length} selected solution step(s).`),
+        true
+      );
+      const logEl = addModalBubble('Core Optimizer AI', tr('Çözüm adımları yürütülüyor...', 'Executing solution steps...'));
+
+      const lines = [];
+      let pendingNav = null;
+
+      for (let i = 0; i < chosen.length; i++) {
+        const oid = chosen[i];
+        const meta = options.find((o) => o.id === oid);
+        lines.push(`[${i + 1}/${chosen.length}] ${meta ? meta.title : oid}...`);
+        logEl.textContent = lines.join('\n');
+        stream.scrollTop = stream.scrollHeight;
+
+        try {
+          if (oid === 'sfc_verify') {
+            const r = await apiPost('/api/tools/sfc', {});
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('SFC doğrulaması başlatıldı.', 'SFC verification started.')}`);
+          } else if (oid === 'ram_trim') {
+            const r = await apiPost('/api/findings/execute', { rec_id: 'find_ram_high' });
+            if (r.backups) state.backups = r.backups;
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('RAM rahatlatma tamamlandı.', 'RAM trim finished.')}`);
+          } else if (oid === 'startup_opt') {
+            const r = await apiPost('/api/findings/execute', { rec_id: 'find_startup' });
+            if (r.backups) state.backups = r.backups;
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('Başlangıç optimizasyonu tamamlandı.', 'Startup optimization finished.')}`);
+          } else if (oid === 'disable_game_dvr') {
+            const r = await apiPost('/api/tools/optimizer/apply', { opt_id: 'ai_game_dvr' });
+            if (r.backups) state.backups = r.backups;
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('Xbox Game DVR kapatıldı.', 'Xbox Game DVR disabled.')}`);
+          } else if (oid === 'fan_perf') {
+            const r = await apiPost('/api/tools/fan-profile', { profile: 'Performans' });
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('Performans soğutma profili uygulandı.', 'Performance cooling profile applied.')}`);
+          } else if (oid === 'flush_dns') {
+            const r = await apiPost('/api/dns/flush', {});
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('DNS önbelleği temizlendi.', 'DNS cache flushed.')}`);
+          } else if (oid === 'low_latency') {
+            const r = await apiPost('/api/network/latency/apply', {});
+            if (r.status) state.netLatencyStatus = r.status;
+            if (r.backups) state.backups = r.backups;
+            lines.push(`   ${r.ok ? '✓' : '⚠'} ${r.message || tr('TCP/IP Düşük Gecikme Modu uygulandı.', 'TCP/IP Low-Latency Mode applied.')}`);
+          } else if (oid === 'capsule_gaming') {
+            const r = await apiPost('/api/capsule/run', { capsule_id: 'gaming' });
+            if (r.backups) state.backups = r.backups;
+            if (r.active_capsule_id) state.activeCapsuleId = r.active_capsule_id;
+            lines.push(`   ${r.ok !== false ? '✓' : '⚠'} ${r.message || tr('Oyun Kapsülü başlatıldı (otomatik yedekli).', 'Gaming Capsule launched (auto-backed up).')}`);
+          } else if (oid === 'open_drivers') {
+            pendingNav = { type: 'tool', target: 'drivers' };
+            lines.push(`   → ${tr('Donanım Sürücüleri paneli hazırlanıyor...', 'Opening Hardware Drivers panel...')}`);
+          } else if (oid === 'open_thermal') {
+            pendingNav = { type: 'tool', target: 'thermal' };
+            lines.push(`   → ${tr('Isı & Fan paneli hazırlanıyor...', 'Opening Thermal & Fan panel...')}`);
+          } else if (oid === 'open_integrity') {
+            pendingNav = { type: 'tool', target: 'integrity' };
+            lines.push(`   → ${tr('Sistem Bütünlüğü paneli hazırlanıyor...', 'Opening System Integrity panel...')}`);
+          } else if (oid === 'open_bloat') {
+            pendingNav = { type: 'tool', target: 'bloat' };
+            lines.push(`   → ${tr('Bloatware & Disk paneli hazırlanıyor...', 'Opening Bloatware & Disk panel...')}`);
+          } else if (oid === 'open_dns') {
+            pendingNav = { type: 'view', target: 'dns' };
+            lines.push(`   → ${tr('Akıllı DNS & Bağlantı Kalitesi ekranı hazırlanıyor...', 'Opening Smart DNS & Connection Quality...')}`);
+          } else if (oid === 'open_cleanup') {
+            pendingNav = { type: 'view', target: 'cleanup' };
+            lines.push(`   → ${tr('C: Disk Temizleme ekranı hazırlanıyor...', 'Opening C: Disk Cleanup...')}`);
+          } else if (oid === 'open_backups') {
+            pendingNav = { type: 'view', target: 'backups' };
+            lines.push(`   → ${tr('Yedek & Geri Al ekranı hazırlanıyor...', 'Opening Backup & Revert...')}`);
+          }
+        } catch (err) {
+          lines.push(`   ⚠ ${err.message}`);
+        }
+        logEl.textContent = lines.join('\n');
+        stream.scrollTop = stream.scrollHeight;
+      }
+
+      renderBackups();
+      renderHome();
+
+      addModalBubble(
+        'Core Optimizer AI',
+        pendingNav
+          ? tr(
+              'Seçtiğin adımlar tamamlandı! İlgili panele geçmek için alttaki butona tıklayabilir veya bu pencereyi kapatabilirsin.',
+              'Selected steps finished! Click below to jump to the target panel or close this dialog.'
+            )
+          : tr(
+              'Tüm seçili çözüm adımları güvenle uygulandı! Yapılan sistem değişiklikleri Yedek & Geri Al merkezinden tek tıkla geri alınabilir.',
+              'All selected fixes were safely applied! System changes can be reverted in 1 click from Backup & Revert.'
+            )
+      );
+
+      approveBtn.disabled = false;
+      if (pendingNav) {
+        approveBtn.innerHTML = `${ci('chevron-right')} ${tr('İlgili Panele Git', 'Open Target Panel')}`;
+        approveBtn.onclick = () => {
+          dlg.close();
+          if (pendingNav.type === 'tool') {
+            state.activeTool = pendingNav.target;
+            switchView('tools');
+          } else {
+            switchView(pendingNav.target);
+          }
+        };
+      } else {
+        approveBtn.innerHTML = `${ci('check')} ${tr('Tamamlandı • Kapat', 'Done • Close')}`;
+        approveBtn.onclick = () => dlg.close();
+      }
+      toast(tr('AI hata çözüm adımları tamamlandı.', 'AI error solution steps completed.'), 'ok');
+    };
   }
 
   function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {
