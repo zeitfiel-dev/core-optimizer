@@ -681,6 +681,10 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // 6 Core Optimizer Channels × 8 Silky Layered Filaments = 48 Continuous Luminous Strands
+    const CHANNELS = 6;
+    const STRANDS_PER_CH = 8;
+
     let W = 540;
     let H = 290;
     let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -715,9 +719,6 @@
     }
     window.addEventListener('resize', resizeFlow);
 
-    // 6 Core Optimizer Channels × 8 Silky Layered Filaments = 48 Continuous Luminous Strands
-    const CHANNELS = 6;
-    const STRANDS_PER_CH = 8;
     const strands = [];
     for (let ch = 0; ch < CHANNELS; ch++) {
       const isTop = ch < 3;
@@ -4962,9 +4963,9 @@
     window.hydrateIcons?.();
     loadDailyCompletedGoals();
     installDialogGuards();
-    initCosmicCanvas();
-    initNeuralOrb();
-    initAiOrbThree();
+    try { initCosmicCanvas(); } catch (e) { console.error('initCosmicCanvas failed:', e); }
+    try { initNeuralOrb(); } catch (e) { console.error('initNeuralOrb failed:', e); }
+    try { initAiOrbThree(); } catch (e) { console.error('initAiOrbThree failed:', e); }
     bindEvents();
     applyI18n();
 
