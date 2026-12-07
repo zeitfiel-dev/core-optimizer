@@ -619,6 +619,7 @@
     if (state.themeMode === next && document.documentElement.dataset.theme === next) return;
     state.themeMode = next;
     document.documentElement.dataset.theme = next;
+    window.__redrawCosmicBg?.();
     const t = THEME_STOPS[next];
     const setStop = (id, col) => { const el = $(`#${id}`); if (el) el.setAttribute('stop-color', col); };
     setStop('wg1Stop0', t.wg0);
@@ -631,53 +632,43 @@
     setStop('baStop2', t.ba2);
   }
 
-  // ==================== 60FPS COSMIC STARFIELD & CONTINUOUS ENERGY FLOW ====================
+  // ==================== ULTRA-LOW-GPU COSMIC STARFIELD & ENERGY FLOW ====================
   let bgRaf = null;
   let orbRaf = null;
+  state.windowFocused = typeof document !== 'undefined' ? document.hasFocus() : true;
 
   function initCosmicCanvas() {
     const bg = $('#cosmicBg');
+    if (!bg) return;
     const ctx = bg.getContext('2d');
-    const stars = Array.from({ length: 95 }, () => ({
+    if (!ctx) return;
+    const stars = Array.from({ length: 85 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      r: Math.random() * 1.6 + 0.4,
-      a: Math.random() * Math.PI * 2,
-      sp: Math.random() * 0.014 + 0.004,
+      r: Math.random() * 1.5 + 0.45,
+      alpha: 0.25 + Math.random() * 0.55,
       alt: Math.random() > 0.5,
     }));
+
+    function drawStaticBg() {
+      ctx.clearRect(0, 0, bg.width, bg.height);
+      const pal = THEME_STOPS[state.themeMode || 'good'] || THEME_STOPS.good;
+      for (const s of stars) {
+        ctx.beginPath();
+        ctx.arc(s.x * bg.width, s.y * bg.height, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${s.alt ? pal.starA : pal.starB},${s.alpha.toFixed(2)})`;
+        ctx.fill();
+      }
+    }
 
     function resize() {
       bg.width = window.innerWidth;
       bg.height = window.innerHeight;
+      drawStaticBg();
     }
+    window.__redrawCosmicBg = drawStaticBg;
     resize();
     window.addEventListener('resize', resize);
-
-    let lastBgTs = 0;
-    let lastBgTheme = '';
-    function drawBg(now = 0) {
-      bgRaf = requestAnimationFrame(drawBg);
-      if (document.hidden) return;
-      const themeNow = state.themeMode || 'good';
-      // Redraw at ~10 FPS when animating, or once on theme change (avoids 60 FPS backdrop-filter GPU spikes)
-      if (state.motionPaused && themeNow === lastBgTheme && lastBgTs > 0) return;
-      if (lastBgTs > 0 && themeNow === lastBgTheme && now - lastBgTs < 100) return;
-      lastBgTs = now;
-      lastBgTheme = themeNow;
-
-      ctx.clearRect(0, 0, bg.width, bg.height);
-      const pal = THEME_STOPS[themeNow] || THEME_STOPS.good;
-      for (const s of stars) {
-        if (!state.motionPaused) s.a += s.sp * 4.5;
-        const alpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(s.a));
-        ctx.beginPath();
-        ctx.arc(s.x * bg.width, s.y * bg.height, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${s.alt ? pal.starA : pal.starB},${alpha.toFixed(2)})`;
-        ctx.fill();
-      }
-    }
-    drawBg(performance.now());
   }
 
   function initNeuralOrb() {
@@ -689,15 +680,39 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // 6 Core Optimizer Channels × 8 Silky Layered Filaments = 48 Continuous Luminous Strands
+    // 6 Core Optimizer Channels × 4 Silky Layered Filaments = 24 Low-GPU Luminous Strands
     const CHANNELS = 6;
-    const STRANDS_PER_CH = 8;
+    const STRANDS_PER_CH = 4;
 
     let W = 540;
     let H = 290;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = 1;
     let cachedRowYs = null;
     let cachedColW = 150;
+    let cachedSpriteMode = '';
+    let cachedGradKey = '';
+    let cachedStrandGrad = null;
+    let cachedFeederGrad = null;
+    let cachedPinchGlow = null;
+    let cachedRingHalo = null;
+
+    // Pre-baked 24x24 glowing photon sprite (eliminates 108 createRadialGradient GPU uploads/frame!)
+    const photonSprite = document.createElement('canvas');
+    photonSprite.width = 24;
+    photonSprite.height = 24;
+    const pCtx = photonSprite.getContext('2d');
+
+    function rebuildSprite(cr, cg, cb, br, bg, bb, wr, wg, wb) {
+      if (!pCtx) return;
+      pCtx.clearRect(0, 0, 24, 24);
+      const g = pCtx.createRadialGradient(12, 12, 0, 12, 12, 12);
+      g.addColorStop(0, 'rgba(255,255,255,0.98)');
+      g.addColorStop(0.32, `rgba(${wr},${wg},${wb},0.78)`);
+      g.addColorStop(0.68, `rgba(${br},${bg},${bb},0.32)`);
+      g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      pCtx.fillStyle = g;
+      pCtx.fillRect(0, 0, 24, 24);
+    }
 
     function measureChannels() {
       if (metricsCol) {
@@ -716,9 +731,9 @@
       const rect = stage.getBoundingClientRect();
       W = Math.max(360, Math.round(rect.width || 540));
       H = Math.max(260, Math.round(rect.height || 290));
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
+      canvas.width = W;
+      canvas.height = H;
+      cachedGradKey = '';
       measureChannels();
     }
     resizeFlow();
@@ -730,33 +745,32 @@
     const strands = [];
     for (let ch = 0; ch < CHANNELS; ch++) {
       const isTop = ch < 3;
-      const rank = isTop ? (2 - ch) : (ch - 3); // 0 inner .. 2 outer
+      const rank = isTop ? (2 - ch) : (ch - 3);
       for (let s = 0; s < STRANDS_PER_CH; s++) {
-        const frac = (s / (STRANDS_PER_CH - 1)) - 0.5; // -0.5 .. +0.5
+        const frac = (s / (STRANDS_PER_CH - 1)) - 0.5;
         strands.push({
           ch,
           isTop,
           rank,
           frac,
-          phase: ch * 1.15 + s * 0.72 + Math.random() * 1.4,
-          speed: 0.9 + Math.random() * 0.65,
-          amp: 6 + rank * 4 + Math.random() * 6,
-          width: s % 3 === 0 ? 1.35 : 0.78,
-          alpha: s % 3 === 0 ? 0.44 : 0.22,
-          pinchOffset: frac * 18 + (isTop ? -3 : 3) * (rank * 0.45),
+          phase: ch * 1.15 + s * 0.82 + Math.random() * 1.2,
+          speed: 0.85 + Math.random() * 0.55,
+          amp: 6 + rank * 4 + Math.random() * 5,
+          width: s % 2 === 0 ? 1.3 : 0.85,
+          pinchOffset: frac * 16 + (isTop ? -3 : 3) * (rank * 0.45),
         });
       }
     }
 
-    // 108 Continuous Autonomous Travelling Energy Photons with Silky Comet Tails
-    const PHOTON_COUNT = 108;
+    // 32 Crisp Travelling Energy Photons stamped via pre-baked sprite (0 per-frame GPU allocations!)
+    const PHOTON_COUNT = 32;
     const photons = Array.from({ length: PHOTON_COUNT }, (_, idx) => {
       const st = strands[idx % strands.length];
       return {
         strand: st,
         u: (idx / PHOTON_COUNT + Math.random() * 0.08) % 1,
-        speed: 0.22 + Math.random() * 0.16,
-        size: 1.25 + Math.random() * 1.15,
+        speed: 0.22 + Math.random() * 0.14,
+        size: 1.5 + Math.random() * 1.0,
       };
     });
 
@@ -847,7 +861,7 @@
     let simT = 0;
     let lastTs = performance.now();
     let lastPaintTs = 0;
-    let pausedPainted = false;
+    let paintedOnce = false;
 
     function getChannelYs() {
       if (cachedRowYs && cachedRowYs.length === CHANNELS) {
@@ -861,32 +875,31 @@
     function drawFrame(now) {
       orbRaf = requestAnimationFrame(drawFrame);
       if (document.hidden || state.activeView !== 'home') return;
-      if (state.motionPaused && pausedPainted) return;
-      // Smooth 30 FPS cap for low GPU/CPU footprint
-      if (now - lastPaintTs < 32) return;
+      // Pause canvas completely when window is unfocused or motion paused (0% GPU in background!)
+      const idlePaused = !state.windowFocused || state.motionPaused;
+      if (idlePaused && paintedOnce && lastMode === (state.themeMode || 'good')) return;
+      // Smooth 20 FPS cap (50ms) for ultra-low GPU footprint
+      if (paintedOnce && now - lastPaintTs < 50) return;
       lastPaintTs = now;
 
-      const dt = Math.min(0.06, (now - lastTs) / 1000);
+      const dt = Math.min(0.08, (now - lastTs) / 1000);
       lastTs = now;
 
       const sys = evalSystemState();
       const target = PALETTES[sys.mode] || PALETTES.good;
 
-      // Smooth continuous RGB color transitions (Green <-> Orange <-> Red)
-      const kLerp = Math.min(1, dt * 3.0);
+      const kLerp = Math.min(1, dt * 4.0);
       for (const key of Object.keys(cur)) {
         cur[key] += (target[key] - cur[key]) * kLerp;
       }
 
-      if (!state.motionPaused) {
+      if (!idlePaused) {
         simT += dt * sys.speedMult;
-        pausedPainted = false;
-      } else {
-        pausedPainted = true;
       }
+      paintedOnce = true;
 
       lastDomSync += dt;
-      if (lastDomSync > 0.5 || sys.mode !== lastMode) {
+      if (lastDomSync > 0.6 || sys.mode !== lastMode) {
         lastDomSync = 0;
         syncHudOverlay(sys);
       }
@@ -908,61 +921,78 @@
       const pinchX = xLeaderEnd + (ringCx - ringR - xLeaderEnd) * 0.68;
       const pinchY = ringCy;
 
-      // Subtle ambient radial glow behind focal pinch & right core ring
-      const pinchGlow = ctx.createRadialGradient(pinchX, pinchY, 2, pinchX, pinchY, ringR * 0.9);
-      pinchGlow.addColorStop(0, `rgba(${wr},${wg},${wb},0.22)`);
-      pinchGlow.addColorStop(0.35, `rgba(${cr},${cg},${cb},0.14)`);
-      pinchGlow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-      ctx.fillStyle = pinchGlow;
+      // Rebuild cached gradients & photon sprite ONLY when theme or canvas dimensions change
+      const gradKey = `${sys.mode}_${W}_${H}_${Math.round(x0)}`;
+      if (cachedSpriteMode !== sys.mode) {
+        cachedSpriteMode = sys.mode;
+        rebuildSprite(target.r, target.g, target.b, target.br, target.bg, target.bb, target.cr, target.cg, target.cb);
+      }
+      if (cachedGradKey !== gradKey) {
+        cachedGradKey = gradKey;
+        cachedPinchGlow = ctx.createRadialGradient(pinchX, pinchY, 2, pinchX, pinchY, ringR * 0.9);
+        cachedPinchGlow.addColorStop(0, `rgba(${target.cr},${target.cg},${target.cb},0.20)`);
+        cachedPinchGlow.addColorStop(0.35, `rgba(${target.r},${target.g},${target.b},0.13)`);
+        cachedPinchGlow.addColorStop(1, `rgba(${target.r},${target.g},${target.b},0)`);
+
+        cachedRingHalo = ctx.createRadialGradient(ringCx, ringCy, ringR * 0.55, ringCx, ringCy, ringR * 1.45);
+        cachedRingHalo.addColorStop(0, `rgba(${target.r},${target.g},${target.b},0)`);
+        cachedRingHalo.addColorStop(0.68, `rgba(${target.r},${target.g},${target.b},0.12)`);
+        cachedRingHalo.addColorStop(1, `rgba(${target.r},${target.g},${target.b},0)`);
+
+        cachedFeederGrad = ctx.createLinearGradient(x0, 0, xLeaderEnd + 16, 0);
+        cachedFeederGrad.addColorStop(0, `rgba(${target.r},${target.g},${target.b},0.12)`);
+        cachedFeederGrad.addColorStop(0.75, `rgba(${target.br},${target.bg},${target.bb},0.48)`);
+        cachedFeederGrad.addColorStop(1, `rgba(${target.r},${target.g},${target.b},0.15)`);
+
+        cachedStrandGrad = ctx.createLinearGradient(xLeaderEnd, 0, ringCx, 0);
+        cachedStrandGrad.addColorStop(0, `rgba(${target.r},${target.g},${target.b},0.16)`);
+        cachedStrandGrad.addColorStop(0.35, `rgba(${target.br},${target.bg},${target.bb},0.36)`);
+        cachedStrandGrad.addColorStop(0.68, `rgba(${target.cr},${target.cg},${target.cb},0.52)`);
+        cachedStrandGrad.addColorStop(1, `rgba(${target.br},${target.bg},${target.bb},0.34)`);
+      }
+
+      // Ambient radial glows (pre-baked, 0 allocations/frame)
+      ctx.fillStyle = cachedPinchGlow;
       ctx.beginPath();
       ctx.arc(pinchX, pinchY, ringR * 0.9, 0, Math.PI * 2);
       ctx.fill();
 
-      const ringHalo = ctx.createRadialGradient(ringCx, ringCy, ringR * 0.55, ringCx, ringCy, ringR * 1.45);
-      ringHalo.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
-      ringHalo.addColorStop(0.68, `rgba(${cr},${cg},${cb},0.13)`);
-      ringHalo.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-      ctx.fillStyle = ringHalo;
+      ctx.fillStyle = cachedRingHalo;
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR * 1.45, 0, Math.PI * 2);
       ctx.fill();
 
-      // Switch to additive light blending for silky glowing filaments
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-
-      // Horizontal feeder lines from the 6 left metric rows
+      // Horizontal feeder lines (single shared gradient, 1 batched stroke!)
+      ctx.strokeStyle = cachedFeederGrad;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
       for (let ch = 0; ch < CHANNELS; ch++) {
         const y = rowYs[ch];
-        const lg = ctx.createLinearGradient(x0, y, xLeaderEnd + 16, y);
-        lg.addColorStop(0, `rgba(${cr},${cg},${cb},0.12)`);
-        lg.addColorStop(0.75, `rgba(${br},${bg},${bb},0.48)`);
-        lg.addColorStop(1, `rgba(${cr},${cg},${cb},0.15)`);
-        ctx.strokeStyle = lg;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
         ctx.moveTo(x0, y);
         ctx.lineTo(xLeaderEnd + 12, y);
-        ctx.stroke();
+      }
+      ctx.stroke();
 
-        // Small luminous junction dot at end of feeder
-        // Rhythmic pulsing emitter node at end of feeder
-        const pulseR = 1.6 + 0.9 * (0.5 + 0.5 * Math.sin(simT * 3.2 + ch * 1.1));
-        ctx.fillStyle = `rgba(${wr},${wg},${wb},0.72)`;
+      ctx.fillStyle = `rgba(${wr},${wg},${wb},0.72)`;
+      for (let ch = 0; ch < CHANNELS; ch++) {
+        const y = rowYs[ch];
+        const pulseR = 1.6 + 0.8 * (0.5 + 0.5 * Math.sin(simT * 3.0 + ch * 1.1));
         ctx.beginPath();
         ctx.arc(xLeaderEnd, y, pulseR, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Compute & draw 48 silky continuous organic Bézier strands + flowing energy streaks
+      // Compute & draw 24 silky continuous Bézier strands using 1 shared gradient
       const curveCache = new Array(strands.length);
+      ctx.strokeStyle = cachedStrandGrad;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
       for (let i = 0; i < strands.length; i++) {
         const st = strands[i];
         const yStart = rowYs[st.ch];
         const sway1 = Math.sin(simT * st.speed + st.phase) * st.amp;
         const sway2 = Math.cos(simT * (st.speed * 0.78) + st.phase * 1.3) * (st.amp * 0.65);
 
-        // Segment 1: Horizontal feeder -> Arch crest/trough -> Glowing Pinch Nexus
         const crestDir = st.isTop ? -1 : 1;
         const crestMag = H * (0.31 + st.rank * 0.085) + st.frac * 22 + sway1;
         const cp1x = xLeaderEnd + (pinchX - xLeaderEnd) * 0.42;
@@ -972,7 +1002,6 @@
         const px = pinchX + st.frac * 8;
         const py = pinchY + st.pinchOffset + sway2 * 0.35;
 
-        // Segment 2: Glowing Pinch Nexus -> Sweeping into Top/Bottom Tangent of Right Core Ring
         const ringDir = st.isTop ? -1 : 1;
         const targetAngle = ringDir < 0 ? (-Math.PI * 0.5) : (Math.PI * 0.5);
         const endX = ringCx + Math.cos(targetAngle) * ringR;
@@ -983,32 +1012,11 @@
         const rcp2y = endY - ringDir * (st.frac * 10);
 
         curveCache[i] = { x0, xLeaderEnd, yStart, cp1x, cp1y, cp2x, cp2y, px, py, rcp1x, rcp1y, rcp2x, rcp2y, endX, endY, ringDir };
-
-        const gradS = ctx.createLinearGradient(xLeaderEnd, yStart, endX, endY);
-        gradS.addColorStop(0, `rgba(${cr},${cg},${cb},${(st.alpha * 0.38).toFixed(2)})`);
-        gradS.addColorStop(0.32, `rgba(${br},${bg},${bb},${(st.alpha * 0.95).toFixed(2)})`);
-        gradS.addColorStop(0.66, `rgba(${wr},${wg},${wb},${Math.min(0.82, st.alpha * 1.45).toFixed(2)})`);
-        gradS.addColorStop(1, `rgba(${br},${bg},${bb},${(st.alpha * 0.9).toFixed(2)})`);
-
-        ctx.strokeStyle = gradS;
-        ctx.lineWidth = st.width;
-        ctx.beginPath();
         ctx.moveTo(xLeaderEnd, yStart);
         ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, px, py);
         ctx.bezierCurveTo(rcp1x, rcp1y, rcp2x, rcp2y, endX, endY);
-        ctx.stroke();
-
-        // Flowing fiber-optic light pulse dash gliding smoothly along primary strands
-        if (i % 4 === 0) {
-          ctx.save();
-          ctx.setLineDash([28, 120]);
-          ctx.lineDashOffset = -(simT * 115 + i * 23);
-          ctx.strokeStyle = `rgba(${wr},${wg},${wb},0.55)`;
-          ctx.lineWidth = 1.45;
-          ctx.stroke();
-          ctx.restore();
-        }
       }
+      ctx.stroke();
 
       function sampleFlowPoint(u, c) {
         if (u < 0.14) {
@@ -1031,112 +1039,71 @@
         return [ringCx + Math.cos(ang) * ringR, ringCy + Math.sin(ang) * ringR, 1 - t * 0.88];
       }
 
-      // Continuous Autonomous Travelling Photons with Directional Comet Tails
+      // Batched photon tails + pre-baked sprite heads (ZERO gradient allocations!)
+      ctx.strokeStyle = `rgba(${br},${bg},${bb},0.38)`;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const heads = [];
       for (let pIdx = 0; pIdx < PHOTON_COUNT; pIdx++) {
         const ph = photons[pIdx];
-        if (!state.motionPaused) {
+        if (!idlePaused) {
           ph.u = (ph.u + dt * ph.speed * sys.speedMult) % 1;
         }
-        const stIdx = pIdx % strands.length;
-        const c = curveCache[stIdx];
+        const c = curveCache[pIdx % strands.length];
         const [x, y, alpha] = sampleFlowPoint(ph.u, c);
-
-        // Directional luminous comet tail trailing smoothly behind each moving dot
         if (ph.u > 0.03) {
-          const tailStep = 0.011;
-          ctx.beginPath();
-          let started = false;
-          for (let seg = 4; seg >= 0; seg--) {
-            const tu = ph.u - seg * tailStep;
-            if (tu < 0) continue;
-            const [tx, ty] = sampleFlowPoint(tu, c);
-            if (!started) { ctx.moveTo(tx, ty); started = true; }
-            else ctx.lineTo(tx, ty);
-          }
-          if (started) {
-            const [tailX, tailY] = sampleFlowPoint(Math.max(0, ph.u - 4 * tailStep), c);
-            const tg = ctx.createLinearGradient(tailX, tailY, x, y);
-            tg.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
-            tg.addColorStop(0.65, `rgba(${br},${bg},${bb},${(0.45 * alpha).toFixed(2)})`);
-            tg.addColorStop(1, `rgba(${wr},${wg},${wb},${(0.9 * alpha).toFixed(2)})`);
-            ctx.strokeStyle = tg;
-            ctx.lineWidth = ph.size * 1.35;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-          }
+          const [tx, ty] = sampleFlowPoint(Math.max(0, ph.u - 0.028), c);
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
         }
-
-        // Crisp luminous moving photon head
-        const rad = ph.size * 2.4;
-        const pg = ctx.createRadialGradient(x, y, 0, x, y, rad);
-        pg.addColorStop(0, `rgba(255,255,255,${(0.98 * alpha).toFixed(2)})`);
-        pg.addColorStop(0.32, `rgba(${wr},${wg},${wb},${(0.75 * alpha).toFixed(2)})`);
-        pg.addColorStop(0.68, `rgba(${br},${bg},${bb},${(0.32 * alpha).toFixed(2)})`);
-        pg.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = pg;
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fill();
+        heads.push([x, y, ph.size * 2.8, alpha]);
       }
+      ctx.stroke();
 
-      // Right Double Concentric Core Health Ring + Continuous Rotating Luminous Arcs
-      // Outer delicate frame ring
+      for (const [x, y, rad, alpha] of heads) {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(photonSprite, x - rad, y - rad, rad * 2, rad * 2);
+      }
+      ctx.globalAlpha = 1;
+
+      // Concentric Core Health Rings
       ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.22)`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR + 14, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Main ring track
-      ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.35)`;
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.38)`;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Inner delicate ring
       ctx.strokeStyle = `rgba(${br},${bg},${bb},0.28)`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(ringCx, ringCy, ringR - 9, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 2 Continuously Orbiting Bright Plasma Arcs on the Main Ring
+      // 2 Orbiting Plasma Arcs + pre-baked glowing tip sprites
+      ctx.strokeStyle = `rgba(${wr},${wg},${wb},0.78)`;
+      ctx.lineWidth = 2.4;
       for (let aIdx = 0; aIdx < 2; aIdx++) {
         const startA = simT * 0.95 + aIdx * Math.PI;
         const span = 1.35;
-        ctx.strokeStyle = `rgba(${wr},${wg},${wb},0.78)`;
-        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(ringCx, ringCy, ringR, startA, startA + span);
         ctx.stroke();
-
-        // Glowing leading tip bead
         const tipX = ringCx + Math.cos(startA + span) * ringR;
         const tipY = ringCy + Math.sin(startA + span) * ringR;
-        const tg = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 10);
-        tg.addColorStop(0, `rgba(${wr},${wg},${wb},1)`);
-        tg.addColorStop(0.45, `rgba(${br},${bg},${bb},0.6)`);
-        tg.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = tg;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 10, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(photonSprite, tipX - 9, tipY - 9, 18, 18);
       }
 
-      // 12 o'clock & 6 o'clock Anchor Starbursts (signature detail from reference!)
+      // 12 o'clock & 6 o'clock Anchor Starbursts
       for (const anchorY of [ringCy - ringR, ringCy + ringR]) {
-        const ag = ctx.createRadialGradient(ringCx, anchorY, 0, ringCx, anchorY, 9);
-        ag.addColorStop(0, `rgba(${wr},${wg},${wb},0.98)`);
-        ag.addColorStop(0.4, `rgba(${br},${bg},${bb},0.5)`);
-        ag.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = ag;
-        ctx.beginPath();
-        ctx.arc(ringCx, anchorY, 9, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(photonSprite, ringCx - 8, anchorY - 8, 16, 16);
       }
-
-      ctx.restore();
     }
 
     orbRaf = requestAnimationFrame(drawFrame);
@@ -1161,7 +1128,7 @@
     }
 
     const size = 112;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = 1;
     renderer.setPixelRatio(dpr);
     renderer.setSize(size, size, false);
     renderer.setClearColor(0x000000, 0);
@@ -1170,8 +1137,8 @@
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
     camera.position.set(0, 0, 3.65);
 
-    // Structured spherical dot-matrix geometry (exact liquid dotted-cloth aesthetic)
-    const geo = new THREE.SphereGeometry(1.0, 92, 64);
+    // Lightweight spherical dot-matrix geometry (~704 vertices instead of 5,888)
+    const geo = new THREE.SphereGeometry(1.0, 32, 22);
 
     const AI_ORB_THEMES = {
       good: {
@@ -1267,7 +1234,7 @@
     const aiOrbPoints = new THREE.Points(geo, mat);
     scene.add(aiOrbPoints);
 
-    let orbVisible = true;
+    let orbVisible = false;
     if (typeof IntersectionObserver !== 'undefined') {
       const io = new IntersectionObserver((entries) => {
         orbVisible = entries.some((e) => e.isIntersecting);
@@ -1280,10 +1247,10 @@
     let renderedPaused = false;
     function renderAiOrb(now) {
       requestAnimationFrame(renderAiOrb);
-      // Arka planda, farklı sekmede veya ekran dışındayken GPU tüketimini sıfırla
-      if (document.hidden || state.activeView !== 'home' || !orbVisible) return;
+      // Arka planda, odaksız pencerede, farklı sekmede veya ekran dışındayken %0 GPU
+      if (document.hidden || !state.windowFocused || state.activeView !== 'home' || !orbVisible) return;
       if (state.motionPaused && renderedPaused) return;
-      if (now - lastRenderTs < 33) return;
+      if (now - lastRenderTs < 50) return;
       lastRenderTs = now;
 
       const dt = Math.min(0.06, (now - lastTs) / 1000);
@@ -4479,7 +4446,23 @@
       })
     );
 
-    // Motion pause/play control (WCAG 2.2.2)
+    // Motion pause/play control (WCAG 2.2.2) & automatic zero-GPU background sleep
+    window.addEventListener('blur', () => {
+      state.windowFocused = false;
+      document.body.classList.add('win-inactive');
+    });
+    window.addEventListener('focus', () => {
+      state.windowFocused = true;
+      document.body.classList.remove('win-inactive');
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        document.body.classList.add('win-inactive');
+      } else if (state.windowFocused) {
+        document.body.classList.remove('win-inactive');
+      }
+    });
+
     $('#motionToggleBtn').addEventListener('click', () => {
       state.motionPaused = !state.motionPaused;
       $('#motionToggleIcon').innerHTML = ci(state.motionPaused ? 'play' : 'pause');
