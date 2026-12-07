@@ -2,7 +2,8 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Local, NaiveDate};
 use regex::Regex;
@@ -373,25 +374,69 @@ pub fn get_top_ram_processes(limit: usize) -> Vec<(String, f64)> {
     pairs
 }
 
-pub fn get_live_system_metrics(non_blocking: bool) -> Vec<SystemMetricData> {
-    let mut sys = System::new();
-    sys.refresh_memory();
-    sys.refresh_cpu_usage();
-    if !non_blocking {
-        std::thread::sleep(Duration::from_millis(150));
-        sys.refresh_cpu_usage();
-    }
-    let cpu_pct = sys.global_cpu_usage() as f64;
-    let cores_phys = sys.physical_core_count().unwrap_or(0);
-    let cores_log = sys.cpus().len().max(1);
+struct LiveSysSampler {
+    sys: System,
+    last_cpu_pct: f64,
+    last_cpu_at: Instant,
+}
 
-    let ram_total_gb = sys.total_memory() as f64 / (1024.0 * 1024.0 * 1024.0);
-    let ram_used_gb = sys.used_memory() as f64 / (1024.0 * 1024.0 * 1024.0);
-    let ram_pct = if ram_total_gb > 0.0 {
-        (ram_used_gb / ram_total_gb) * 100.0
+static LIVE_SYS_SAMPLER: OnceLock<Mutex<LiveSysSampler>> = OnceLock::new();
+
+/// Samples live CPU% and RAM usage using a persistent `sysinfo::System` baseline.
+/// Returns `(cpu_pct, cores_phys, cores_log, ram_used_gb, ram_total_gb, ram_pct)`.
+pub fn read_live_cpu_ram() -> (f64, usize, usize, f64, f64, f64) {
+    let lock = LIVE_SYS_SAMPLER.get_or_init(|| {
+        let mut sys = System::new();
+        sys.refresh_memory();
+        sys.refresh_cpu_usage();
+        std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL);
+        sys.refresh_cpu_usage();
+        let cpu = (sys.global_cpu_usage() as f64).clamp(0.0, 100.0);
+        Mutex::new(LiveSysSampler {
+            sys,
+            last_cpu_pct: cpu,
+            last_cpu_at: Instant::now(),
+        })
+    });
+
+    let mut sampler = lock.lock().unwrap_or_else(|e| e.into_inner());
+    sampler.sys.refresh_memory();
+    if sampler.last_cpu_at.elapsed() >= Duration::from_millis(350) {
+        sampler.sys.refresh_cpu_usage();
+        let raw = sampler.sys.global_cpu_usage() as f64;
+        if raw.is_finite() {
+            sampler.last_cpu_pct = raw.clamp(0.0, 100.0);
+        }
+        sampler.last_cpu_at = Instant::now();
+    }
+
+    let cpu_pct = sampler.last_cpu_pct;
+    let cores_phys = sampler.sys.physical_core_count().unwrap_or(0);
+    let cores_log = sampler.sys.cpus().len().max(1);
+    let total_bytes = sampler.sys.total_memory() as f64;
+    let used_bytes = sampler.sys.used_memory() as f64;
+    let ram_total_gb = total_bytes / (1024.0 * 1024.0 * 1024.0);
+    let ram_used_gb = used_bytes / (1024.0 * 1024.0 * 1024.0);
+    let ram_pct = if total_bytes > 0.0 {
+        ((used_bytes / total_bytes) * 100.0).clamp(0.0, 100.0)
     } else {
         0.0
     };
+    (
+        cpu_pct,
+        cores_phys,
+        cores_log,
+        ram_used_gb,
+        ram_total_gb,
+        ram_pct,
+    )
+}
+
+pub fn get_live_system_metrics(non_blocking: bool) -> Vec<SystemMetricData> {
+    if !non_blocking {
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let (cpu_pct, cores_phys, cores_log, ram_used_gb, ram_total_gb, ram_pct) = read_live_cpu_ram();
 
     let drv = system_drive();
     let drives = get_available_drives();

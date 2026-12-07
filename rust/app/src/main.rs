@@ -5,6 +5,7 @@ mod backup_manager;
 mod capsules;
 mod desktop;
 mod i18n;
+mod network_quality;
 mod routes;
 mod scanner;
 mod sensors;

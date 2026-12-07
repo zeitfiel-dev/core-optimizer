@@ -962,6 +962,10 @@ pub fn get_smart_dns_status() -> Value {
     if let Some(m) = obj.as_object_mut() {
         m.insert("active_snapshot".into(), active_snap.unwrap_or(Value::Null));
         m.insert("providers".into(), Value::Array(providers));
+        m.insert(
+            "network_latency".into(),
+            crate::network_quality::get_network_latency_status(),
+        );
     }
     obj
 }

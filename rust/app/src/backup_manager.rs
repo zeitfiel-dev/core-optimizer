@@ -440,6 +440,25 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
         }
     }
 
+    if let Some(Value::Object(nl_b)) = state.get("network_latency_backup") {
+        let (ok_nl, err_nl) = crate::network_quality::restore_network_latency_backup_object(nl_b);
+        if ok_nl {
+            let ad = nl_b
+                .get("adapter_name")
+                .and_then(Value::as_str)
+                .unwrap_or("TCP/IP");
+            restored_parts.push(tr_en_string(
+                format!("TCP/IP Düşük Gecikme ({ad})"),
+                format!("TCP/IP Low-Latency ({ad})"),
+            ));
+        } else {
+            errors.push(err_nl.clone());
+            if restored_parts.is_empty() {
+                return (false, err_nl);
+            }
+        }
+    }
+
     drop(_guard);
 
     if let Some(batch_id) = state.get("cleanup_batch_id").and_then(Value::as_str)
@@ -508,6 +527,20 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
             format!("Reverted successfully ({summary}) — {label}{warn_suffix}"),
         ),
     )
+}
+
+pub fn mark_snapshot_reverted(snapshot_id: &str) {
+    let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load_raw_store_unlocked();
+    if let Some(Value::Array(arr)) = store.get_mut("snapshots") {
+        for r in arr.iter_mut() {
+            if r.get("snapshot_id").and_then(Value::as_str) == Some(snapshot_id) {
+                r["reverted"] = json!(true);
+                break;
+            }
+        }
+    }
+    let _ = save_raw_store_unlocked(&mut store);
 }
 
 pub fn delete_backup_snapshot(snapshot_id: &str) {

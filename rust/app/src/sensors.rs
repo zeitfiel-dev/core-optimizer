@@ -2,9 +2,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sysinfo::System;
 
 use crate::i18n::{tr_en, tr_en_string};
+use crate::scanner::read_live_cpu_ram;
 use crate::win_helpers::run_hidden_output;
 
 static LHM_CHECKED_ONCE: AtomicBool = AtomicBool::new(false);
@@ -159,9 +159,7 @@ pub fn read_thermal_snapshot(check_wmi: bool) -> ThermalSnapshot {
         LHM_AVAILABLE.store(!lhm_src.is_empty(), Ordering::Relaxed);
     }
 
-    let mut sys = System::new();
-    sys.refresh_cpu_usage();
-    let cpu_pct = sys.global_cpu_usage() as f64;
+    let (cpu_pct, _, _, _, _, _) = read_live_cpu_ram();
 
     let (cpu_final, cpu_live, cpu_source) = if let Some(t) = cpu_t {
         (

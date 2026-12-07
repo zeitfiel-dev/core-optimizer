@@ -314,6 +314,9 @@ pub mod win_desktop {
                     }
                     UserEvent::ConfirmExit => {
                         quitting.store(true, Ordering::SeqCst);
+                        if let Ok(mut g) = state_ev.inner.lock() {
+                            g.shutdown_requested = true;
+                        }
                         *control_flow = ControlFlow::Exit;
                     }
                 },
@@ -326,9 +329,11 @@ pub mod win_desktop {
                     if is_shutting_down {
                         *control_flow = ControlFlow::Exit;
                     } else {
-                        let _ = webview.evaluate_script(
-                            "window.__openExitConfirm ? window.__openExitConfirm() : fetch('/api/window/confirm-exit',{method:'POST'});",
+                        let tok = state_ev.session_token.as_str();
+                        let script = format!(
+                            "window.__openExitConfirm ? window.__openExitConfirm() : fetch('/api/window/confirm-exit?token={tok}',{{method:'POST'}});"
                         );
+                        let _ = webview.evaluate_script(&script);
                     }
                 }
                 _ => {}

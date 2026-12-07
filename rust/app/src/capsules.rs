@@ -2753,4 +2753,50 @@ impl AutoCapsuleWatcher {
         }
         (ok, msg)
     }
+
+    pub fn cooldown_ready(&self) -> bool {
+        let st = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        st.last_trigger_mono
+            .map(|t| t.elapsed().as_secs() >= st.cooldown_sec.max(15) as u64)
+            .unwrap_or(true)
+    }
+
+    pub fn record_auto_trigger(&self, snapshot_id: &str, trigger_app: &str, capsule_id: &str) {
+        let mut st = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        st.active_snapshot_id = snapshot_id.to_string();
+        st.trigger_app = trigger_app.to_string();
+        st.triggered_capsule_id = capsule_id.to_string();
+        st.missing_since_mono = None;
+        st.last_trigger_mono = Some(Instant::now());
+        st.last_event = Some(json!({
+            "kind": "applied",
+            "app": trigger_app,
+            "capsule_id": capsule_id,
+            "snapshot_id": snapshot_id,
+        }));
+        Self::persist(&st);
+    }
+
+    pub fn mark_trigger_running(&self) {
+        let mut st = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        st.missing_since_mono = None;
+    }
+
+    pub fn check_revert_delay_elapsed(&self) -> Option<(String, String, String)> {
+        let mut st = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if st.active_snapshot_id.is_empty() || !st.revert_enabled {
+            return None;
+        }
+        let now = Instant::now();
+        let since = *st.missing_since_mono.get_or_insert(now);
+        if now.duration_since(since).as_secs() >= st.revert_delay_sec.max(5) as u64 {
+            Some((
+                st.active_snapshot_id.clone(),
+                st.trigger_app.clone(),
+                st.triggered_capsule_id.clone(),
+            ))
+        } else {
+            None
+        }
+    }
 }

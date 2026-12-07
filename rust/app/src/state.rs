@@ -273,10 +273,21 @@ impl AppState {
     pub fn start_background_monitors(&self) {
         let state_wd = self.clone();
         std::thread::spawn(move || {
-            let mut sys = sysinfo::System::new();
+            let mut proc_sys = sysinfo::System::new();
             let mut high_cpu_streak = 0u32;
-            let mut prev_cpu = 0.0f64;
-            let mut prev_ram = 0.0f64;
+
+            // Warm up CPU/RAM baseline and initial GPU thermal reading immediately
+            let (init_cpu, _, _, _, _, init_ram) = crate::scanner::read_live_cpu_ram();
+            let mut prev_cpu = init_cpu;
+            let mut prev_ram = init_ram;
+            {
+                let th0 = read_thermal_snapshot(false);
+                if let Ok(mut g) = state_wd.inner.lock() {
+                    g.prev_gpu_temp = th0.gpu_temp_c;
+                    g.prev_gpu_power = th0.gpu_power_w;
+                }
+            }
+
             let mut tick = 0u64;
             let mut last_alert: HashMap<&'static str, Instant> = HashMap::new();
 
@@ -291,15 +302,7 @@ impl AppState {
                     break;
                 }
                 tick += 1;
-                sys.refresh_cpu_usage();
-                sys.refresh_memory();
-                let cpu = sys.global_cpu_usage() as f64;
-                let total_mem = sys.total_memory() as f64;
-                let ram = if total_mem > 0.0 {
-                    (sys.used_memory() as f64 / total_mem) * 100.0
-                } else {
-                    0.0
-                };
+                let (cpu, _, _, _, _, ram) = crate::scanner::read_live_cpu_ram();
 
                 if tick % 2 == 1 {
                     let th = read_thermal_snapshot(false);
@@ -314,7 +317,7 @@ impl AppState {
                     .lock()
                     .map(|g| g.guard_enabled)
                     .unwrap_or(false);
-                if tick > 1 && guard_on {
+                if guard_on {
                     let now = Instant::now();
                     let cooled = |k: &'static str, map: &HashMap<&'static str, Instant>| {
                         map.get(k)
@@ -369,45 +372,120 @@ impl AppState {
                     }
                 }
 
-                if tick.is_multiple_of(24) {
-                    // Auto-capsule process detection heartbeat
+                if tick.is_multiple_of(2) {
+                    // Auto-capsule process detection & auto-revert heartbeat (every 5s)
                     let custom_apps = state_wd
                         .inner
                         .lock()
                         .map(|g| g.custom_apps.clone())
                         .unwrap_or_default();
                     let status = state_wd.auto_capsule.get_status();
-                    if status.enabled && !status.manual_override {
-                        sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
-                        for p in sys.processes().values() {
+
+                    if !status.active_snapshot_id.is_empty() && !status.trigger_app.is_empty() {
+                        proc_sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+                        let target_low = status.trigger_app.to_ascii_lowercase();
+                        let still_running = proc_sys
+                            .processes()
+                            .values()
+                            .any(|p| p.name().to_string_lossy().to_ascii_lowercase() == target_low);
+                        if still_running {
+                            state_wd.auto_capsule.mark_trigger_running();
+                        } else if let Some((_, app_name, cap_id)) =
+                            state_wd.auto_capsule.check_revert_delay_elapsed()
+                        {
+                            let (ok, _msg) = state_wd.auto_capsule.revert_active_now();
+                            if ok {
+                                if let Ok(mut g) = state_wd.inner.lock()
+                                    && g.active_capsule_id == cap_id
+                                {
+                                    g.active_capsule_id.clear();
+                                }
+                                state_wd.persist_fixes_state();
+                                state_wd.push_anomaly(
+                                    "auto_capsule_reverted",
+                                    "info",
+                                    &tr_en_string(
+                                        format!("{app_name} kapandı — Önceki Ayarlara Dönüldü"),
+                                        format!("{app_name} closed — Previous Settings Restored"),
+                                    ),
+                                    tr_en(
+                                        "Otomatik kapsül yedeği güvenle geri yüklendi.",
+                                        "Auto-capsule snapshot was safely restored.",
+                                    ),
+                                    &app_name,
+                                    "nav:backups",
+                                );
+                            }
+                        }
+                    } else if status.enabled
+                        && !status.manual_override
+                        && state_wd.auto_capsule.cooldown_ready()
+                    {
+                        proc_sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+                        for p in proc_sys.processes().values() {
                             let pname = p.name().to_string_lossy().to_string();
                             if let Some(cid) =
                                 crate::capsules::match_process_to_capsule(&pname, &custom_apps)
                             {
-                                let now = Instant::now();
-                                let cooled = last_alert
-                                    .get("auto_cap")
-                                    .map(|t| {
-                                        now.duration_since(*t).as_secs()
-                                            >= status.cooldown_sec.max(180) as u64
-                                    })
-                                    .unwrap_or(true);
-                                if cooled {
-                                    last_alert.insert("auto_cap", now);
-                                    state_wd.push_anomaly(
-                                        "auto_capsule_suggest",
-                                        "warn",
-                                        &tr_en_string(
-                                            format!("{pname} algılandı — Kapsül Önerisi"),
-                                            format!("Detected {pname} — Capsule Suggestion"),
-                                        ),
-                                        &tr_en_string(
-                                            format!("{pname} çalışıyor. '{cid}' kapsülünü tek tıkla başlatabilirsin."),
-                                            format!("{pname} is running. Start the '{cid}' capsule in one click."),
-                                        ),
+                                if status.mode == "auto" {
+                                    let res = crate::capsules::run_capsule(
+                                        cid,
+                                        None,
+                                        Some(&custom_apps),
                                         &pname,
-                                        &format!("run_capsule:{cid}"),
+                                        true,
                                     );
+                                    if !res.snapshot.snapshot_id.is_empty() {
+                                        state_wd.auto_capsule.record_auto_trigger(
+                                            &res.snapshot.snapshot_id,
+                                            &pname,
+                                            cid,
+                                        );
+                                        if let Ok(mut g) = state_wd.inner.lock() {
+                                            g.active_capsule_id = cid.to_string();
+                                        }
+                                        state_wd.persist_fixes_state();
+                                        state_wd.push_anomaly(
+                                            "auto_capsule_applied",
+                                            "info",
+                                            &tr_en_string(
+                                                format!("{pname} algılandı — Otomatik Kapsül Aktif"),
+                                                format!("Detected {pname} — Auto Capsule Active"),
+                                            ),
+                                            &tr_en_string(
+                                                format!("'{cid}' kapsülü otomatik başlatıldı (uygulama kapanınca geri alınır)."),
+                                                format!("'{cid}' capsule launched automatically (reverts when app exits)."),
+                                            ),
+                                            &pname,
+                                            "nav:backups",
+                                        );
+                                    }
+                                } else {
+                                    let now = Instant::now();
+                                    let cooled = last_alert
+                                        .get("auto_cap")
+                                        .map(|t| {
+                                            now.duration_since(*t).as_secs()
+                                                >= status.cooldown_sec.max(180) as u64
+                                        })
+                                        .unwrap_or(true);
+                                    if cooled {
+                                        last_alert.insert("auto_cap", now);
+                                        state_wd.push_anomaly(
+                                            "auto_capsule_suggest",
+                                            "warn",
+                                            &tr_en_string(
+                                                format!("{pname} algılandı — Kapsül Önerisi"),
+                                                format!("Detected {pname} — Capsule Suggestion"),
+                                            ),
+                                            &tr_en_string(
+                                                format!("{pname} çalışıyor. '{cid}' kapsülünü tek tıkla başlatabilirsin."),
+                                                format!("{pname} is running. Start the '{cid}' capsule in one click."),
+                                            ),
+                                            &pname,
+                                            &format!("run_capsule:{cid}"),
+                                        );
+                                    }
                                 }
                                 break;
                             }
@@ -1017,12 +1095,143 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // Default live status report
+    // 3) Startup Apps Analysis
+    if low.starts_with("/baslangic")
+        || low.starts_with("/startup")
+        || [
+            "başlangıç",
+            "baslangic",
+            "açılış",
+            "acilis",
+            "startup",
+            "boot",
+        ]
+        .iter()
+        .any(|k| low.contains(k))
+    {
+        let st_items: Vec<String> = state
+            .inner
+            .lock()
+            .ok()
+            .and_then(|g| g.scan_result.as_ref().map(|s| s.startup_items.clone()))
+            .unwrap_or_default();
+        let st_cnt = st_items.len();
+        let st_preview = if st_items.is_empty() {
+            tr_en("Tarama verisi bekleniyor", "Waiting for scan").to_string()
+        } else {
+            let head = st_items
+                .iter()
+                .take(6)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ");
+            if st_cnt > 6 {
+                format!("{head} (+{})", st_cnt - 6)
+            } else {
+                head
+            }
+        };
+        let advice = if st_cnt >= 7 {
+            tr_en_string(
+                format!(
+                    "Windows açılışında {st_cnt} uygulama otomatik başlıyor — ideal sayı 6 ve altıdır. Defender, ses ve ekran kartı sürücülerini koruyarak gereksiz başlangıç kayıtlarını otomatik kapatıp snapshot yedeğine alabilirim."
+                ),
+                format!(
+                    "{st_cnt} apps launch automatically at Windows boot — ideally keep this at 6 or fewer. I can safely disable non-essential startup entries while protecting Defender & drivers, backed up to a 1-click snapshot."
+                ),
+            )
+        } else {
+            tr_en_string(
+                format!("Başlangıç listen gayet sade ({st_cnt} öğe). Açılış süren iyi durumda."),
+                format!(
+                    "Your startup list is already tidy ({st_cnt} items). Boot performance looks good."
+                ),
+            )
+        };
+        return json!({
+            "reply": tr_en_string(
+                format!("🚀 Başlangıç Uygulamaları Analizi ({st_cnt} Öğe):\n• Tespit edilenler: {st_preview}\n\n{advice}"),
+                format!("🚀 Startup Apps Analysis ({st_cnt} Items):\n• Detected: {st_preview}\n\n{advice}"),
+            ),
+            "actions": [
+                {
+                    "label": tr_en("🚀 Başlangıç Uygulamalarını Otomatik Optimize Et", "🚀 Auto-Optimize Startup Apps"),
+                    "action": "apply_finding",
+                    "payload": "find_startup"
+                }
+            ]
+        });
+    }
+
+    // 9) Hardware Specs Profile
+    if low.starts_with("/donanim")
+        || low.starts_with("/specs")
+        || [
+            "donanım", "donanim", "cpu", "specs", "hardware", "özellik", "ozellik",
+        ]
+        .iter()
+        .any(|k| low.contains(k))
+    {
+        let specs = state.inner.lock().ok().and_then(|g| g.system_specs.clone());
+        let hw = if let Some(s) = specs {
+            format!(
+                "• CPU: {}\n• GPU: {}\n• RAM: {}\n• Anakart: {}\n• BIOS: {}\n• OS: {}",
+                s.cpu_name, s.gpu_name, s.ram_total, s.motherboard, s.bios_version, s.os_version
+            )
+        } else {
+            tr_en("Donanım profili okunuyor...", "Reading hardware specs...").to_string()
+        };
+        return json!({
+            "reply": tr_en_string(
+                format!("◈ Canlı Donanım Profilin:\n{hw}\n\nAnlık Yük: CPU {cpu_val} • RAM {ram_val} • C: Boş {c_free_str}"),
+                format!("◈ Live Hardware Profile:\n{hw}\n\nLive Load: CPU {cpu_val} • RAM {ram_val} • C: Free {c_free_str}"),
+            ),
+            "actions": [
+                {
+                    "label": tr_en("◈ Donanım Sekmesini Aç", "◈ Open Hardware Specs"),
+                    "action": "open_tool",
+                    "payload": "specs"
+                }
+            ]
+        });
+    }
+
+    // Default live status report (with actionable scan findings if available)
     let th = read_thermal_snapshot(false);
     let gpu_t_str = th
         .gpu_temp_c
         .map(|t| format!("{t:.0} °C"))
         .unwrap_or_else(|| "—".into());
+    let (scan_score, actionable_lines) = {
+        let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(ref scan) = g.scan_result {
+            let lines: Vec<String> = scan
+                .findings
+                .iter()
+                .filter(|f| f.action_type != "none" && !g.applied_finding_ids.contains(&f.rec_id))
+                .take(4)
+                .enumerate()
+                .map(|(i, f)| format!("  {}. [{}] {}", i + 1, f.impact, f.title))
+                .collect();
+            (Some(scan.health_score), lines)
+        } else {
+            (None, Vec::new())
+        }
+    };
+    if !actionable_lines.is_empty() {
+        let issues_txt = actionable_lines.join("\n");
+        let sc = scan_score.unwrap_or(85);
+        return json!({
+            "reply": tr_en_string(
+                format!("✦ Kişisel Sistem Teşhis Raporu (Sağlık Skoru: {sc}/100):\n• CPU {cpu_val} ({:.0} °C) • GPU {gpu_t_str} • RAM {ram_val} • C: Boş {c_free_str}\n\nÖncelikli İyileştirme Önerileri:\n{issues_txt}", th.cpu_temp_c),
+                format!("✦ Personalized System Diagnosis (Health Score: {sc}/100):\n• CPU {cpu_val} ({:.0} °C) • GPU {gpu_t_str} • RAM {ram_val} • C: Free {c_free_str}\n\nTop Actionable Improvements:\n{issues_txt}", th.cpu_temp_c),
+            ),
+            "actions": [
+                { "label": tr_en("✦ AI Sağlık Çözüm Planı", "✦ AI Health Fix Plan"), "action": "open_health_modal", "payload": "" },
+                { "label": tr_en("🎮 Gaming Kapsülü", "🎮 Gaming Capsule"), "action": "run_capsule", "payload": CAPSULE_GAMING }
+            ]
+        });
+    }
     json!({
         "reply": tr_en_string(
             format!("✦ Canlı Sistem Raporu:\n• CPU {cpu_val} ({:.0} °C) • GPU {gpu_t_str} • Anakart {:.0} °C\n• RAM {ram_val} • C: Boş {c_free_str}\n\nOyun/kurgu öncesi kapsül başlatabilir veya taze sistem taraması çalıştırabilirsin.", th.cpu_temp_c, th.mobo_temp_c),

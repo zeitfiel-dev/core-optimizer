@@ -174,6 +174,15 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/dns/apply", post(api_dns_apply))
         .route("/api/dns/revert", post(api_dns_revert))
         .route("/api/dns/flush", post(api_dns_flush))
+        .route("/api/network/quality/test", post(api_network_quality_test))
+        .route(
+            "/api/network/latency/apply",
+            post(api_network_latency_apply),
+        )
+        .route(
+            "/api/network/latency/revert",
+            post(api_network_latency_revert),
+        )
         .route("/api/backups/create", post(api_backups_create))
         .route("/api/backups/restore", post(api_backups_restore))
         .route("/api/backups/delete", post(api_backups_delete))
@@ -1508,6 +1517,93 @@ async fn api_dns_flush(
         .await
         .expect("dns flush");
     json_response(StatusCode::OK, json!({ "ok": ok, "message": msg }))
+}
+
+async fn api_network_quality_test(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let scan_all = body
+        .get("scan_all")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let run_bufferbloat = body
+        .get("run_bufferbloat")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let diag = tokio::task::spawn_blocking(move || {
+        crate::network_quality::run_connection_quality_test(scan_all, run_bufferbloat)
+    })
+    .await
+    .expect("network quality test");
+    json_response(StatusCode::OK, diag)
+}
+
+async fn api_network_latency_apply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let (ok, msg, status) =
+        tokio::task::spawn_blocking(crate::network_quality::apply_network_latency_mode)
+            .await
+            .expect("network latency apply");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": ok,
+            "message": msg,
+            "status": status,
+            "backups": state.serialize_backups(),
+        }),
+    )
+}
+
+async fn api_network_latency_revert(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let sid = body
+        .get("snapshot_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let to_defaults = body
+        .get("to_defaults")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let (ok, msg, status) = tokio::task::spawn_blocking(move || {
+        crate::network_quality::revert_network_latency_mode(&sid, to_defaults)
+    })
+    .await
+    .expect("network latency revert");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": ok,
+            "message": msg,
+            "status": status,
+            "backups": state.serialize_backups(),
+        }),
+    )
 }
 
 async fn api_backups_create(
