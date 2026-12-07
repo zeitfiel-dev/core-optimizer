@@ -1,0 +1,25 @@
+{"name": "static_index", "method": "GET", "path": "/"}
+{"name": "static_icons", "method": "GET", "path": "/icons.js"}
+{"name": "static_not_found", "method": "GET", "path": "/does-not-exist.txt"}
+{"name": "static_traversal_forbidden", "method": "GET", "path": "/..%2Fweb_app.py"}
+{"name": "auth_get_missing_token", "method": "GET", "path": "/api/bootstrap"}
+{"name": "auth_post_missing_token", "method": "POST", "path": "/api/language", "headers": {"Content-Type": "application/json"}, "body": "{\"lang\":\"en\"}"}
+{"name": "auth_query_token_backups", "method": "GET", "path": "/api/backups?token=record-test-token"}
+{"name": "api_scan_result_initial", "method": "GET", "path": "/api/scan/result", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_backups_initial", "method": "GET", "path": "/api/backups", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_language_en", "method": "POST", "path": "/api/language", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"lang\":\"en\"}"}
+{"name": "api_language_tr", "method": "POST", "path": "/api/language", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"lang\":\"tr\"}"}
+{"name": "api_apps_custom_set", "method": "POST", "path": "/api/apps/custom", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"apps\":[\"code.exe\",\"chrome.exe\"]}"}
+{"name": "api_auto_capsule_config", "method": "POST", "path": "/api/auto-capsule/config", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"enabled\":false,\"mode\":\"suggest\",\"revert_enabled\":true,\"cooldown_sec\":90,\"revert_delay_sec\":15}"}
+{"name": "api_findings_plan_empty", "method": "POST", "path": "/api/findings/plan", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
+{"name": "api_capsule_preview_gaming", "method": "POST", "path": "/api/capsule/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"capsule_id\":\"gaming\"}"}
+{"name": "api_capsule_preview_balanced", "method": "POST", "path": "/api/capsule/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"capsule_id\":\"balanced\"}"}
+{"name": "api_optimizer_preview_gaming", "method": "POST", "path": "/api/tools/optimizer/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"profile\":\"gaming\"}"}
+{"name": "api_anomalies_toggle_off", "method": "POST", "path": "/api/anomalies/toggle", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"enabled\":false}"}
+{"name": "api_anomalies_toggle_on", "method": "POST", "path": "/api/anomalies/toggle", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"enabled\":true}"}
+{"name": "api_anomalies_dismiss_all", "method": "POST", "path": "/api/anomalies/dismiss", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"alert_id\":\"\"}"}
+{"name": "api_ai_chat_backup", "method": "POST", "path": "/api/ai/chat", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"message\":\"/yedek\"}"}
+{"name": "api_not_found_get", "method": "GET", "path": "/api/does-not-exist", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_not_found_post", "method": "POST", "path": "/api/does-not-exist", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
+{"name": "api_window_minimize_headless", "method": "POST", "path": "/api/window/minimize", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
+{"name": "api_shutdown", "method": "POST", "path": "/api/shutdown", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}

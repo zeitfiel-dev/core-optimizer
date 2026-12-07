@@ -1,0 +1,16 @@
+[request]
+method = "POST"
+path = "/api/anomalies/dismiss"
+body = '{"alert_id":""}'
+
+[request.headers]
+Content-Type = "application/json"
+X-CoreOptimizer-Token = "record-test-token"
+
+[response]
+status = 200
+optional_headers = []
+
+[response.headers]
+cache-control = "no-store"
+content-type = "application/json; charset=utf-8"

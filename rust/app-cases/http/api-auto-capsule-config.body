@@ -1,0 +1,1 @@
+{"ok": true, "auto_capsule": {"enabled": false, "mode": "suggest", "revert_enabled": true, "cooldown_sec": 90, "revert_delay_sec": 15, "active_snapshot_id": "", "trigger_app": "", "triggered_capsule_id": "", "manual_override": false, "last_event": null}}

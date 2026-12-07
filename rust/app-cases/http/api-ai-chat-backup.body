@@ -1,0 +1,1 @@
+{"reply": "↺ Yedek & Geri Al Durumun:\n• 0 sistem ayarı snapshot'ı\n• 0 geri alınabilir C: temizlik yedeği\n\nİstediğin herhangi bir değişikliği tek tıkla orijinal haline döndürebilirsin.", "actions": [{"label": "↺ Yedek & Geri Al Merkezini Aç", "action": "nav", "payload": "backups"}]}

@@ -1,0 +1,16 @@
+[request]
+method = "POST"
+path = "/api/auto-capsule/config"
+body = '{"enabled":false,"mode":"suggest","revert_enabled":true,"cooldown_sec":90,"revert_delay_sec":15}'
+
+[request.headers]
+Content-Type = "application/json"
+X-CoreOptimizer-Token = "record-test-token"
+
+[response]
+status = 200
+optional_headers = []
+
+[response.headers]
+cache-control = "no-store"
+content-type = "application/json; charset=utf-8"

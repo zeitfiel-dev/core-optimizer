@@ -1,0 +1,14 @@
+[request]
+method = "GET"
+path = "/api/does-not-exist"
+
+[request.headers]
+X-CoreOptimizer-Token = "record-test-token"
+
+[response]
+status = 404
+optional_headers = []
+
+[response.headers]
+cache-control = "no-store"
+content-type = "application/json; charset=utf-8"

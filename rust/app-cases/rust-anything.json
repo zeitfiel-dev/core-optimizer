@@ -1,0 +1,39 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "record_server",
+  "run": [
+    "python",
+    "rust/record_server.py"
+  ],
+  "timeout_secs": 30,
+  "http": {
+    "ready_request": "GET /"
+  },
+  "recorded": [
+    "api-ai-chat-backup",
+    "api-anomalies-dismiss-all",
+    "api-anomalies-toggle-off",
+    "api-anomalies-toggle-on",
+    "api-apps-custom-set",
+    "api-auto-capsule-config",
+    "api-backups-initial",
+    "api-capsule-preview-balanced",
+    "api-capsule-preview-gaming",
+    "api-findings-plan-empty",
+    "api-language-en",
+    "api-language-tr",
+    "api-not-found-get",
+    "api-not-found-post",
+    "api-optimizer-preview-gaming",
+    "api-scan-result-initial",
+    "api-shutdown",
+    "api-window-minimize-headless",
+    "auth-get-missing-token",
+    "auth-post-missing-token",
+    "auth-query-token-backups",
+    "static-icons",
+    "static-index",
+    "static-not-found",
+    "static-traversal-forbidden"
+  ]
+}
