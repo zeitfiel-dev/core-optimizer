@@ -101,7 +101,7 @@
       btn_send: 'Gönder',
       cmd_catalog_title: 'Komut Kataloğu',
       tool_specs: 'Donanım & İzleme',
-      tool_stutter: 'Neden Kastı?',
+      tool_stutter: 'Windows Hata Merkezi',
       tool_findings: 'Bulgular',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Tekil İnce Ayarlar',
@@ -110,8 +110,11 @@
       tool_drv: 'Sürücüler',
       nav_home: 'Kapsül',
       nav_dns: 'Akıllı DNS',
+      nav_errors: 'Hata Merkezi',
       home_dns_title: 'Akıllı DNS & Ağ',
       home_dns_desc: 'Konumuna göre en hızlı DNS sunucusunu (Cloudflare, Google, Quad9, AdGuard, OpenDNS) canlı ms testiyle bul ve tek tıkla uygula.',
+      home_err_title: 'Windows Hata Merkezi',
+      home_err_desc: 'Windows olay günlüğündeki çökme, GPU sürücü sıfırlaması, SSD takılması ve servis hatalarını tek tıkla oku ve çöz.',
       dns_title: 'Akıllı DNS • Hız Testi & Ağ Optimizasyonu',
       dns_sub: 'Konumuna göre en hızlı DNS sunucusunu canlı ms testiyle bul, tek tıkla uygula — değişiklik öncesi otomatik Snapshot yedeği alınır.',
       btn_dns_flush: 'DNS Önbellek Temizle',
@@ -228,7 +231,7 @@
       btn_send: 'Send',
       cmd_catalog_title: 'Command Catalog',
       tool_specs: 'Hardware',
-      tool_stutter: 'Why Did It Lag?',
+      tool_stutter: 'Windows Error Center',
       tool_findings: 'Findings',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Single Tweaks',
@@ -237,8 +240,11 @@
       tool_drv: 'Drivers',
       nav_home: 'Capsules',
       nav_dns: 'Smart DNS',
+      nav_errors: 'Error Center',
       home_dns_title: 'Smart DNS & Network',
       home_dns_desc: 'Benchmark Cloudflare, Google, Quad9, AdGuard & OpenDNS live (ms) for your ISP & location and apply in 1 click.',
+      home_err_title: 'Windows Error Center',
+      home_err_desc: 'Inspect Windows Event Log crashes, GPU driver resets, SSD stalls & service errors in plain language with 1-click fixes.',
       dns_title: 'Smart DNS • Speed Benchmark & Network',
       dns_sub: 'Measure live DNS resolution latency (ms) for your location & ISP, apply in 1 click with an automatic BackupSnapshot.',
       btn_dns_flush: 'Flush DNS Cache',
@@ -1851,7 +1857,7 @@
   function renderAiCommands() {
     const cmds = [
       [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel AI Teşhis Raporu', 'Personalized AI Report'), tr('Canlı CPU/GPU/RAM/Disk verinle özel plan', 'Tailored plan from live telemetry')],
-      [tr('Neden kastı? Olay günlüğünü analiz et', 'Why did it lag? Analyze event log'), tr('Neden Kastı? (Event Log Dedektifi)', 'Why Did It Lag? (Event Log)'), tr('GPU TDR, SSD takılması, çökme & DCOM suçluları', 'GPU TDR, SSD stalls, crashes & DCOM culprits')],
+      [tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'), tr('Windows Hata Merkezi (Olay Okuyucu)', 'Windows Error Center (Event Log)'), tr('GPU TDR, SSD takılması, çökme & servis hataları', 'GPU TDR, SSD stalls, crashes & service errors')],
       [tr('Bilgisayarım neden yavaş?', 'Why is my PC slow?'), tr('Yavaşlık Kök Neden Analizi', 'Slowness Root-Cause Check'), tr('RAM, başlangıç & arka plan darboğazları', 'RAM, startup & background bottlenecks')],
       [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & 1-click trim')],
       [tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'), tr('CPU / GPU / Anakart Isı Analizi', 'CPU / GPU / Mobo Thermal Check'), tr('Canlı °C, Watt, RPM & profil önerisi', 'Live °C, Watts, RPM & fan advice')],
@@ -1865,7 +1871,7 @@
       .join('');
 
     const chips = [
-      tr('Neden kastı? Olay günlüğünü analiz et', 'Why did it lag? Analyze event log'),
+      tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'),
       tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'),
       tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'),
       tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'),
@@ -1940,6 +1946,10 @@
     const stage = $('#toolStageContent');
     const t = state.activeTool;
     $$('#toolsSubTabs .pill-tab').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+    if (state.activeView === 'tools') {
+      const dockKey = t === 'stutter' ? 'errors' : 'tools';
+      $$('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === dockKey));
+    }
 
     if (t === 'specs') {
       const s = state.specs;
@@ -2310,7 +2320,7 @@
 
     stage.innerHTML = `
       <div class="card-head">
-        <h3 class="title-with-ico">${ci('radar')} <span>${tr('Neden Kastı? — Windows Olay Günlüğü & Stutter Dedektörü', 'Why Did It Lag? — Windows Event Log & Stutter Detective')}</span></h3>
+        <h3 class="title-with-ico">${ci('radar')} <span>${tr('Windows Hata & Olay Görüntüleme Merkezi', 'Windows Error & Event Log Center')}</span></h3>
         <div class="hero-btn-group">
           ${[
             [24, tr('24 Saat', '24h')],
@@ -3642,9 +3652,18 @@
   }
 
   function switchView(viewName) {
+    if (viewName === 'errors') {
+      state.activeTool = 'stutter';
+      state.activeView = 'tools';
+      $$('.page-view').forEach((v) => v.classList.toggle('active', v.dataset.view === 'tools'));
+      $$('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === 'errors'));
+      loadActiveTool();
+      return;
+    }
     state.activeView = viewName;
     $$('.page-view').forEach((v) => v.classList.toggle('active', v.dataset.view === viewName));
-    $$('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === viewName));
+    const dockKey = (viewName === 'tools' && state.activeTool === 'stutter') ? 'errors' : viewName;
+    $$('.dock-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === dockKey));
     if (viewName === 'dns') loadSmartDnsStatus();
     else if (viewName === 'cleanup') renderCleanup();
     else if (viewName === 'backups') renderBackups();
@@ -3855,6 +3874,13 @@
     $('#kpiHealthCard').addEventListener('click', () => openAiSolutionModal(null));
     $('#todayInsightCard').addEventListener('click', () => openAiSolutionModal(null));
     $('#homeSmartDnsCard')?.addEventListener('click', () => switchView('dns'));
+    $('#homeErrorCenterCard')?.addEventListener('click', () => switchView('errors'));
+    $('#homeErrorCenterCard')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        switchView('errors');
+      }
+    });
     $('#dnsRefreshBtn')?.addEventListener('click', () => loadSmartDnsStatus());
     $('#dnsBenchBtn')?.addEventListener('click', () => runSmartDnsBenchmarkUI());
     $('#dnsRevertSnapBtn')?.addEventListener('click', () => revertSmartDnsUI(false));

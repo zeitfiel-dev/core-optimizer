@@ -826,13 +826,19 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 1b) Why Did It Lag / Event Log Stutter Detective
+    // 1b) Windows Error Center / Event Log Stutter Detective
     if low.starts_with("/kasma")
+        || low.starts_with("/hata")
         || low.starts_with("/stutter")
         || low.starts_with("/olay")
         || low.starts_with("/eventlog")
         || [
             "neden kast",
+            "hata günlüğü",
+            "hata gunlugu",
+            "hata merkezi",
+            "error log",
+            "error center",
             "kasma",
             "kasıyor",
             "kasiyor",
@@ -894,17 +900,17 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         return json!({
             "reply": tr_en_string(
                 format!(
-                    "🔍 Neden Kastı? — Son 72 Saat Windows Olay Günlüğü Analizi (Stabilite: {}/100):\n{}\n{top_lines}{noise_note}",
+                    "🔍 Windows Hata Merkezi — Son 72 Saat Olay Günlüğü Analizi (Stabilite: {}/100):\n{}\n{top_lines}{noise_note}",
                     rep.stability_score, rep.verdict_title
                 ),
                 format!(
-                    "🔍 Why Did It Lag? — Last 72h Windows Event Log Analysis (Stability: {}/100):\n{}\n{top_lines}{noise_note}",
+                    "🔍 Windows Error Center — Last 72h Event Log Analysis (Stability: {}/100):\n{}\n{top_lines}{noise_note}",
                     rep.stability_score, rep.verdict_title
                 ),
             ),
             "actions": [
                 {
-                    "label": tr_en("🔍 Neden Kastı? Detaylı Raporunu Aç", "🔍 Open Why Did It Lag Report"),
+                    "label": tr_en("🔍 Windows Hata Merkezini Aç", "🔍 Open Windows Error Center"),
                     "action": "open_tool",
                     "payload": "stutter"
                 },
