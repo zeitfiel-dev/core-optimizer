@@ -1,0 +1,11 @@
+[request]
+method = "GET"
+path = "/app.js"
+
+[response]
+status = 200
+optional_headers = []
+
+[response.headers]
+cache-control = "no-store"
+content-type = "text/javascript; charset=utf-8"

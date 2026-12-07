@@ -1,0 +1,29 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "record_server",
+  "commands": [],
+  "units": [],
+  "kind": "http",
+  "routes": [
+    "POST /api/ai/chat",
+    "POST /api/anomalies/dismiss",
+    "POST /api/anomalies/toggle",
+    "POST /api/apps/custom",
+    "POST /api/auto-capsule/config",
+    "GET /api/backups",
+    "POST /api/capsule/preview",
+    "POST /api/findings/plan",
+    "POST /api/language",
+    "GET /api/does-not-exist",
+    "POST /api/does-not-exist",
+    "POST /api/tools/optimizer/preview",
+    "GET /api/scan/result",
+    "POST /api/shutdown",
+    "POST /api/window/minimize",
+    "GET /api/bootstrap",
+    "GET /icons.js",
+    "GET /",
+    "GET /does-not-exist.txt",
+    "GET /..%2Fweb_app.py"
+  ]
+}

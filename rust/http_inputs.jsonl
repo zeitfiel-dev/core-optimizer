@@ -23,3 +23,14 @@
 {"name": "api_not_found_post", "method": "POST", "path": "/api/does-not-exist", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
 {"name": "api_window_minimize_headless", "method": "POST", "path": "/api/window/minimize", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
 {"name": "api_shutdown", "method": "POST", "path": "/api/shutdown", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{}"}
+{"name": "static_styles", "method": "GET", "path": "/styles.css"}
+{"name": "static_app_js", "method": "GET", "path": "/app.js"}
+{"name": "api_capsule_preview_editing", "method": "POST", "path": "/api/capsule/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"capsule_id\":\"editing\"}"}
+{"name": "api_capsule_preview_workstation", "method": "POST", "path": "/api/capsule/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"capsule_id\":\"workstation\"}"}
+{"name": "api_capsule_preview_custom_empty", "method": "POST", "path": "/api/capsule/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"capsule_id\":\"custom\",\"custom_apps\":[]}"}
+{"name": "api_optimizer_get_gaming", "method": "GET", "path": "/api/tools/optimizer?profile=gaming", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_optimizer_get_balanced", "method": "GET", "path": "/api/tools/optimizer?profile=balanced", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_optimizer_get_quiet", "method": "GET", "path": "/api/tools/optimizer?profile=quiet", "headers": {"X-CoreOptimizer-Token": "record-test-token"}}
+{"name": "api_optimizer_preview_balanced", "method": "POST", "path": "/api/tools/optimizer/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"profile\":\"balanced\"}"}
+{"name": "api_optimizer_preview_quiet", "method": "POST", "path": "/api/tools/optimizer/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"profile\":\"quiet\"}"}
+{"name": "api_optimizer_preview_single", "method": "POST", "path": "/api/tools/optimizer/preview", "headers": {"X-CoreOptimizer-Token": "record-test-token", "Content-Type": "application/json"}, "body": "{\"opt_id\":\"ai_game_dvr\",\"profile\":\"gaming\"}"}

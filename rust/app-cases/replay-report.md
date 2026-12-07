@@ -1,9 +1,9 @@
 # App replay
 
-Build: `python rust/record_server.py`
+Build: `CoreOptimizer.exe`
 
-Passed: 25/25
+Passed: 36/36
 
-Fallback rate: not reported by this build
+Fallback rate: 0.0% (0/36 cases answered by the original)
 
 Every case matches.

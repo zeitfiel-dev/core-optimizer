@@ -19,10 +19,15 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-# Isolate APPDATA before importing Core Optimizer modules so settings/backups stay sandboxed.
+# Isolate APPDATA/TEMP before importing Core Optimizer modules so settings/backups/temp stay sandboxed.
 _TEMP_APPDATA = tempfile.mkdtemp(prefix="coreopt_record_appdata_")
+_TEMP_DIR = os.path.join(_TEMP_APPDATA, "tmp")
+os.makedirs(_TEMP_DIR, exist_ok=True)
 os.environ["APPDATA"] = _TEMP_APPDATA
 os.environ["LOCALAPPDATA"] = _TEMP_APPDATA
+os.environ["TEMP"] = _TEMP_DIR
+os.environ["TMP"] = _TEMP_DIR
+tempfile.tempdir = _TEMP_DIR
 
 
 def _cleanup() -> None:

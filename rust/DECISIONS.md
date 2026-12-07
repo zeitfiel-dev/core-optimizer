@@ -35,3 +35,9 @@ Status: accepted (2026-12-07)
 Context: Core Optimizer is a Windows desktop utility (`win32`/Win64).
 Decision: Target `x86_64-pc-windows-msvc` with Rust stable (1.100+) and Visual Studio 2022 C++ Build Tools. Final release binary embeds `web/` and `CoreOptimizer.ico` into a single `CoreOptimizer.exe`.
 Consequences: Requires MSVC linker (`link.exe`) for building and running `rust-anything` build/diff/gate/front-door steps.
+
+## ADR-005: Dual-Mode Standalone Binary (Desktop WebView2 + Headless HTTP Replay)
+Status: accepted (2026-12-07)
+Context: Core Optimizer needs to launch cleanly as a native Windows GUI app with zero console window (`windows_subsystem = "windows"`), while `rust-anything app replay` verifies HTTP API parity by launching the binary with `PORT` and `RUST_ANYTHING_FALLBACK_LOG`.
+Decision: Ship a single `CoreOptimizer.exe` binary that runs in headless HTTP server mode whenever `PORT`, `RUST_ANYTHING_FALLBACK_LOG`, or `--headless` is provided (isolating `APPDATA`/`TEMP` during replay), and launches the native `wry`/`tao` WebView2 window + `tray-icon` + background watchdog + single-instance mutex otherwise.
+Consequences: The exact release `CoreOptimizer.exe` shipped to the user is directly verified by `rust-anything app replay` with 0.0% fallback.
