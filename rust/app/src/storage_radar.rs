@@ -104,9 +104,9 @@ pub struct StorageRadarReport {
 #[derive(Debug, Deserialize)]
 struct PsDiskRow {
     name: Option<String>,
-    media_type: Option<i64>,
-    bus_type: Option<i64>,
-    health_status: Option<i64>,
+    media_type: Option<String>,
+    bus_type: Option<String>,
+    health_status: Option<String>,
     size: Option<u64>,
     temp: Option<i64>,
     wear: Option<i64>,
@@ -115,24 +115,39 @@ struct PsDiskRow {
     write_err: Option<u64>,
 }
 
-fn decode_media_type(code: i64) -> &'static str {
-    match code {
-        3 => "HDD",
-        4 => "SSD",
-        5 => "SCM",
+fn decode_media_type(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "3" | "hdd" => "HDD",
+        "4" | "ssd" => "SSD",
+        "5" | "scm" => "SCM",
         _ => "Disk",
     }
 }
 
-fn decode_bus_type(code: i64) -> &'static str {
-    match code {
-        17 => "NVMe",
-        11 => "SATA",
-        7 => "USB",
-        8 => "RAID",
-        3 => "ATA",
-        10 => "SAS",
+fn decode_bus_type(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "17" | "nvme" => "NVMe",
+        "11" | "sata" => "SATA",
+        "7" | "usb" => "USB",
+        "8" | "raid" => "RAID",
+        "3" | "ata" => "ATA",
+        "10" | "sas" => "SAS",
         _ => "Storage",
+    }
+}
+
+fn decode_health_status(raw: &str) -> (String, String) {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "0" | "healthy" => (tr_en("Sağlıklı", "Healthy").to_string(), "ok".to_string()),
+        "1" | "warning" => (tr_en("Uyarı", "Warning").to_string(), "warn".to_string()),
+        "2" | "unhealthy" => (
+            tr_en("Kritik", "Unhealthy").to_string(),
+            "critical".to_string(),
+        ),
+        _ => (
+            tr_en("Bilinmiyor", "Unknown").to_string(),
+            "warn".to_string(),
+        ),
     }
 }
 
@@ -143,20 +158,20 @@ fn read_physical_disks_health(admin: bool) -> Vec<PhysicalDiskHealth> {
     let ps = r#"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
 $OutputEncoding=[System.Text.Encoding]::UTF8
 $ErrorActionPreference='SilentlyContinue'
-$disks = Get-CimInstance -Namespace root\Microsoft\Windows\Storage -ClassName MSFT_PhysicalDisk
+$disks = Get-CimInstance -Namespace root\Microsoft\Windows\Storage -ClassName MSFT_PhysicalDisk -ErrorAction SilentlyContinue
 $out = [System.Collections.Generic.List[object]]::new()
 foreach ($d in $disks) {
   $rc = $null
-  try {
+  if ($d.UniqueId) {
     $pd = Get-PhysicalDisk -UniqueId $d.UniqueId -ErrorAction SilentlyContinue
     if ($pd) { $rc = $pd | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue }
-  } catch {}
+  }
   $wearVal = if ($rc -and $null -ne $rc.Wear) { [int]$rc.Wear } elseif ($null -ne $d.Wear) { [int]$d.Wear } else { $null }
   $out.Add([pscustomobject]@{
     name = [string]$d.FriendlyName
-    media_type = [int]$d.MediaType
-    bus_type = [int]$d.BusType
-    health_status = [int]$d.HealthStatus
+    media_type = [string]$d.MediaType
+    bus_type = [string]$d.BusType
+    health_status = [string]$d.HealthStatus
     size = [uint64]$d.Size
     temp = if ($rc -and $null -ne $rc.Temperature) { [int]$rc.Temperature } else { $null }
     wear = $wearVal
@@ -165,7 +180,7 @@ foreach ($d in $disks) {
     write_err = if ($rc -and $null -ne $rc.WriteErrorsTotal) { [uint64]$rc.WriteErrorsTotal } else { $null }
   })
 }
-if ($out.Count -eq 0) { '[]' } else { $out | ConvertTo-Json -Compress -Depth 3 }"#;
+if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($out) -Compress -Depth 3 }"#;
 
     let (ok, stdout, _) = run_hidden_output(
         &[
@@ -192,13 +207,8 @@ if ($out.Count -eq 0) { '[]' } else { $out | ConvertTo-Json -Compress -Depth 3 }
     rows.into_iter()
         .filter_map(|v| serde_json::from_value::<PsDiskRow>(v).ok())
         .map(|r| {
-            let hcode = r.health_status.unwrap_or(0);
-            let (health_status, mut severity) = match hcode {
-                0 => (tr_en("Sağlıklı", "Healthy").to_string(), "ok".to_string()),
-                1 => (tr_en("Uyarı", "Warning").to_string(), "warn".to_string()),
-                2 => (tr_en("Kritik", "Unhealthy").to_string(), "critical".to_string()),
-                _ => (tr_en("Bilinmiyor", "Unknown").to_string(), "warn".to_string()),
-            };
+            let (health_status, mut severity) =
+                decode_health_status(r.health_status.as_deref().unwrap_or("0"));
             let wear = r.wear.filter(|w| (0..=100).contains(w));
             let rem = wear.map(|w| (100 - w).clamp(0, 100));
             if wear.is_some_and(|w| w >= 85) {
@@ -237,8 +247,8 @@ if ($out.Count -eq 0) { '[]' } else { $out | ConvertTo-Json -Compress -Depth 3 }
                     .name
                     .filter(|s| !s.trim().is_empty())
                     .unwrap_or_else(|| "Physical Disk".into()),
-                media_type: decode_media_type(r.media_type.unwrap_or(0)).into(),
-                bus_type: decode_bus_type(r.bus_type.unwrap_or(0)).into(),
+                media_type: decode_media_type(r.media_type.as_deref().unwrap_or("")).into(),
+                bus_type: decode_bus_type(r.bus_type.as_deref().unwrap_or("")).into(),
                 health_status,
                 severity,
                 size_bytes: sz,
@@ -802,10 +812,12 @@ mod tests {
 
     #[test]
     fn decodes_storage_bus_and_media_types() {
-        assert_eq!(decode_media_type(4), "SSD");
-        assert_eq!(decode_media_type(3), "HDD");
-        assert_eq!(decode_bus_type(17), "NVMe");
-        assert_eq!(decode_bus_type(11), "SATA");
+        assert_eq!(decode_media_type("4"), "SSD");
+        assert_eq!(decode_media_type("SSD"), "SSD");
+        assert_eq!(decode_media_type("3"), "HDD");
+        assert_eq!(decode_bus_type("17"), "NVMe");
+        assert_eq!(decode_bus_type("NVMe"), "NVMe");
+        assert_eq!(decode_bus_type("11"), "SATA");
     }
 
     #[test]
