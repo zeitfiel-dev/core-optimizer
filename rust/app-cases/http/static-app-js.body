@@ -1754,6 +1754,7 @@
       const k = String(cid || '').toLowerCase();
       if (k === 'smart_dns') return tr('Akıllı DNS', 'Smart DNS');
       if (k === 'network_latency') return tr('TCP/IP Ağ', 'TCP/IP Network');
+      if (k === 'storage_hibernate') return tr('SSD / Hazırda Beklet', 'SSD / Hibernate');
       if (k === 'manual') return tr('Manuel Yedek', 'Manual');
       if (k.startsWith('ai_') || k === 'optimizer') return tr('İnce Ayar', 'Single Tweak');
       if (k === 'quick_health') return tr('Kısa Sağlık', 'Quick Health');
@@ -3213,7 +3214,14 @@
       : `<div class="muted sm">${tr('Bu klasörde büyük alt öğe bulunamadı.', 'No large items found in this folder.')}</div>`;
 
     const heavyHtml = heavy.length
-      ? heavy.map((it) => `
+      ? heavy.map((it) => {
+          const hasAction = Boolean(it.action_kind && it.action_label);
+          const isUndoBtn = it.action_kind === 'enable_hibernate';
+          const btnCls = isUndoBtn
+            ? 'btn-glass-pill violet sm-pill'
+            : (it.reclaimable ? 'btn-neon-primary sm-pill' : 'btn-glass-pill sm-pill');
+          const btnIco = isUndoBtn ? ci('history') : ci('bolt');
+          return `
           <div class="task-row">
             <div class="task-copy">
               <div class="task-title">
@@ -3222,9 +3230,14 @@
                 <span class="badge-pill cyan">${escHtml(it.status_badge)}</span>
               </div>
               <div class="task-meta">${escHtml(it.path)} — ${escHtml(it.hint)}</div>
+              ${it.undo_note ? `<div class="drv-official-hint">${ci('history')} ${escHtml(it.undo_note)}</div>` : ''}
             </div>
-            <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(it.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>
-          </div>`).join('')
+            <div class="capsule-row-actions">
+              ${hasAction ? `<button type="button" class="${btnCls}" data-storage-action="${escHtml(it.item_id)}">${btnIco} ${escHtml(it.action_label)}</button>` : ''}
+              <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(it.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>
+            </div>
+          </div>`;
+        }).join('')
       : `<div class="muted sm">${tr('Büyük ölü alan veya eski sürücü kalıntısı tespit edilmedi.', 'No large leftover bloat or superseded GPU drivers detected.')}</div>`;
 
     const maxWrite = Math.max(1, ...writers.map((w) => w.written_bytes || 0));
@@ -3274,7 +3287,10 @@
       <section class="storage-block">
         <div class="card-head" style="margin-bottom:8px;">
           <h3 class="sub-h3" style="margin:0;">${ci('bolt')} ${tr('Çok-GB Ölü Alan & Eski Sürücü Kalıntı Avcısı', 'Multi-GB Bloat & Superseded Driver Hunter')}</h3>
-          <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+          <div class="hero-btn-group">
+            <button type="button" class="btn-glass-pill sm-pill" id="storageOpenRecycleBtn">${ci('history')} ${tr('Geri Dönüşüm / Yedekler', 'Recycle Bin / Undo')}</button>
+            <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+          </div>
         </div>
         <div class="cleanup-list">${heavyHtml}</div>
       </section>
@@ -3317,6 +3333,122 @@
         }
       });
     });
+    $('#storageOpenRecycleBtn')?.addEventListener('click', () => switchView('backups'));
+    stage.querySelectorAll('[data-storage-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.storageAction;
+        const item = heavy.find((x) => x.item_id === itemId);
+        if (item) openStorageActionModal(item, stage);
+      });
+    });
+  }
+
+  function openStorageActionModal(item, stage) {
+    const dlg = $('#aiModal');
+    const stream = $('#aiModalStream');
+    const approveBtn = $('#aiModalApproveBtn');
+    const cancelBtn = $('#aiModalCancelBtn');
+    const promptEl = $('#aiModalPrompt');
+    const titleEl = $('#aiModalTitle');
+    const subEl = $('#aiModalSub');
+    const scoreEl = $('#aiModalScore');
+    if (!dlg || !stream) return;
+
+    const isRestore = item.action_kind === 'enable_hibernate';
+    if (titleEl) {
+      titleEl.textContent = isRestore
+        ? tr('Core Optimizer • Güvenli Geri Alma', 'Core Optimizer • Safe Restore')
+        : tr('Core Optimizer • Güvenli Çok-GB Temizleme', 'Core Optimizer • Safe Multi-GB Cleanup');
+    }
+    if (subEl) subEl.textContent = `${item.category} • ${item.path} • %100 Geri Alınabilir`;
+    if (scoreEl) scoreEl.textContent = item.size_human || 'SSD';
+
+    stream.innerHTML = '';
+    approveBtn.disabled = false;
+    approveBtn.innerHTML = `${isRestore ? ci('history') : ci('bolt')} ${escHtml(item.action_label)}`;
+    cancelBtn.textContent = tr('İptal', 'Cancel');
+    promptEl.textContent = isRestore
+      ? tr('Bu ayarı eski hâline döndürmeyi onaylıyor musunuz?', 'Do you approve restoring this setting?')
+      : tr('Kalıcı silme yapılmaz — geri alınabilir biçimde uygulamayı onaylıyor musunuz?', 'No permanent deletion — approve reversible execution?');
+
+    const addBubble = (sender, text, isUser = false) => {
+      const b = document.createElement('div');
+      b.className = `chat-bubble ${isUser ? 'user' : ''}`;
+      b.style.maxWidth = '100%';
+      b.innerHTML = `<div class="chat-sender">${isUser ? '' : `${ci('sparkle')} `}${escHtml(sender)}</div><div class="chat-text"></div>`;
+      stream.appendChild(b);
+      const tEl = b.querySelector('.chat-text');
+      tEl.textContent = text;
+      stream.scrollTop = stream.scrollHeight;
+      return tEl;
+    };
+
+    const summaryTxt = tr(
+      `Seçilen Öğe: ${item.name}\nTahmini Alan: ${item.size_human}\nKonum: ${item.path}\n\nℹ Açıklama:\n${item.hint}\n\n↺ Geri Alma Garantisi:\n${item.undo_note}`,
+      `Selected Item: ${item.name}\nEstimated Space: ${item.size_human}\nPath: ${item.path}\n\nℹ Details:\n${item.hint}\n\n↺ Undo Guarantee:\n${item.undo_note}`
+    );
+    dlg.showModal();
+    addBubble('Core Optimizer AI', summaryTxt, false);
+
+    approveBtn.onclick = async () => {
+      approveBtn.disabled = true;
+      approveBtn.innerHTML = `${ci('refresh')} ${tr('İşleniyor...', 'Running...')}`;
+      addBubble(tr('Sen', 'You'), `${item.action_label} (${item.name})`, true);
+      const logEl = addBubble('Core Optimizer AI', tr('Güvenli işlem başlatıldı...', 'Running safe operation...'), false);
+
+      try {
+        const r = await apiPost('/api/tools/storage-action', { item_id: item.item_id });
+        if (r.backups) {
+          state.backups = r.backups;
+          renderBackups();
+        }
+        logEl.textContent = `${r.ok ? '✓' : '⚠'} ${r.message || ''}`;
+        toast(r.message || (r.ok ? tr('Tamamlandı.', 'Completed.') : tr('Başarısız.', 'Failed.')), r.ok ? 'ok' : 'warn');
+
+        if (r.ok) {
+          // Silently refresh Storage Radar data in background without full 3s animation
+          try {
+            const refreshed = await apiGet(`/api/tools/storage-radar?path=${encodeURIComponent(state.treemapPath || 'C:\\')}`);
+            state.storageRadar = refreshed;
+            renderStorageRadarStage(stage, refreshed);
+          } catch (_) {}
+        }
+
+        approveBtn.disabled = false;
+        if (r.ok && r.undo_kind === 'enable_hibernate') {
+          approveBtn.innerHTML = `${ci('history')} ${tr('Hemen Geri Aç (Undo)', 'Undo (Re-Enable)')}`;
+          approveBtn.onclick = async () => {
+            approveBtn.disabled = true;
+            const u = await apiPost('/api/tools/storage-action', { item_id: 'heavy_hiberfil_off' });
+            if (u.backups) { state.backups = u.backups; renderBackups(); }
+            addBubble('Core Optimizer AI', `${u.ok ? '✓' : '⚠'} ${u.message}`, false);
+            toast(u.message, u.ok ? 'ok' : 'warn');
+            try {
+              const refreshed = await apiGet(`/api/tools/storage-radar?path=${encodeURIComponent(state.treemapPath || 'C:\\')}`);
+              state.storageRadar = refreshed;
+              renderStorageRadarStage(stage, refreshed);
+            } catch (_) {}
+            approveBtn.disabled = false;
+            approveBtn.innerHTML = `${ci('check')} ${tr('Kapat', 'Close')}`;
+            approveBtn.onclick = () => dlg.close();
+          };
+        } else if (r.ok && r.undo_kind === 'open_recycle') {
+          approveBtn.innerHTML = `${ci('history')} ${tr('Geri Dönüşüm Kutusunu Aç', 'Open Recycle Bin')}`;
+          approveBtn.onclick = () => {
+            apiPost('/api/backups/open-recycle', {}).catch(() => {});
+            dlg.close();
+          };
+        } else {
+          approveBtn.innerHTML = `${ci('check')} ${tr('Kapat', 'Close')}`;
+          approveBtn.onclick = () => dlg.close();
+        }
+      } catch (err) {
+        logEl.textContent = `⚠ ${err.message}`;
+        approveBtn.disabled = false;
+        approveBtn.innerHTML = `${ci('check')} ${tr('Kapat', 'Close')}`;
+        approveBtn.onclick = () => dlg.close();
+      }
+    };
   }
 
   function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {

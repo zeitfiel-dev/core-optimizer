@@ -155,6 +155,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/storage-radar", get(api_tools_storage_radar))
         .route("/api/tools/treemap", get(api_tools_treemap))
         .route("/api/tools/open-path", post(api_tools_open_path))
+        .route("/api/tools/storage-action", post(api_tools_storage_action))
         .route("/api/ecoqos/status", get(api_ecoqos_status))
         .route("/api/ecoqos/config", post(api_ecoqos_config))
         .route("/api/ecoqos/apply", post(api_ecoqos_apply))
@@ -801,6 +802,35 @@ async fn api_tools_open_path(
             }
         }),
     )
+}
+
+async fn api_tools_storage_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let item_id = body
+        .get("item_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let res = tokio::task::spawn_blocking(move || {
+        crate::storage_radar::execute_storage_heavy_action(&item_id)
+    })
+    .await
+    .expect("storage action");
+    let mut payload = serde_json::to_value(res).unwrap_or_else(|_| json!({}));
+    if let Some(m) = payload.as_object_mut() {
+        m.insert("backups".into(), state.serialize_backups());
+    }
+    json_response(StatusCode::OK, payload)
 }
 
 async fn api_ecoqos_status(

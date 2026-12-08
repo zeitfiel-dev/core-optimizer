@@ -10,9 +10,14 @@ use serde_json::Value;
 use sysinfo::{ProcessesToUpdate, System};
 use walkdir::WalkDir;
 
+use crate::backup_manager::{
+    create_backup_snapshot, list_backup_snapshots, log_recycled_files, mark_snapshot_reverted,
+};
 use crate::i18n::{tr_en, tr_en_string};
-use crate::scanner::{DriveInfo, format_bytes, get_available_drives};
-use crate::win_helpers::{is_windows_admin, run_hidden_output};
+use crate::scanner::{DriveInfo, format_bytes, get_available_drives, send_to_recycle_bin};
+use crate::win_helpers::{
+    is_windows_admin, run_hidden_command, run_hidden_output, shell_execute_elevated,
+};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PhysicalDiskHealth {
@@ -51,6 +56,9 @@ pub struct HeavySpaceItem {
     pub size_bytes: u64,
     pub size_human: String,
     pub reclaimable: bool,
+    pub action_kind: String,
+    pub action_label: String,
+    pub undo_note: String,
     pub severity: String, // "warn" | "info" | "ok"
     pub status_badge: String,
     pub hint: String,
@@ -377,6 +385,9 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
                 size_bytes: old_total,
                 size_human: format_bytes(old_total),
                 reclaimable: true,
+                action_kind: String::new(),
+                action_label: String::new(),
+                undo_note: String::new(),
                 severity: "warn".into(),
                 status_badge: tr_en("Geri Kazanılabilir", "Reclaimable").into(),
                 hint: tr_en(
@@ -398,6 +409,9 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
                 size_bytes: *sz,
                 size_human: format_bytes(*sz),
                 reclaimable: false,
+                action_kind: String::new(),
+                action_label: String::new(),
+                undo_note: String::new(),
                 severity: "ok".into(),
                 status_badge: tr_en("Aktif • Eski Kalıntı Yok", "Active • Clean").into(),
                 hint: tr_en_string(
@@ -412,52 +426,101 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
         }
     }
 
-    // 2) C:\NVIDIA and C:\AMD extracted installer directories
-    for (id, label_tr, label_en, raw_path) in [
+    // 2) Safe leftover installer / upgrade / root temp folders
+    for (id, label_tr, label_en, raw_path, action_kind, hint_tr, hint_en) in [
+        (
+            "heavy_c_esd",
+            "Windows Kurulum Kalıntısı (C:\\ESD)",
+            "Windows Setup Leftover (C:\\ESD)",
+            r"C:\ESD",
+            "recycle_folder",
+            "Windows kurulum / MediaCreationTool aracından kalan ölü kurulum dosyaları; Geri Dönüşüm Kutusu'na güvenle taşınabilir.",
+            "Leftover Windows installer / MediaCreationTool files; safely movable to Recycle Bin.",
+        ),
+        (
+            "heavy_c_win_ws",
+            "Windows Yükseltme Geçici Klasörü (C:\\$Windows.~WS)",
+            "Windows Upgrade Temp Folder (C:\\$Windows.~WS)",
+            r"C:\$Windows.~WS",
+            "recycle_folder",
+            "Tamamlanmış Windows kurulum/yükseltme artığı; Geri Dönüşüm Kutusu'na güvenle taşınabilir.",
+            "Leftover Windows setup temp folder; safely movable to Recycle Bin.",
+        ),
+        (
+            "heavy_c_temp",
+            "Kök Geçici Klasör (C:\\TEMP)",
+            "Root Temp Folder (C:\\TEMP)",
+            r"C:\TEMP",
+            "recycle_contents",
+            "Standart %TEMP% dışında kök dizinde biriken geçici dosyalar; içeriği Geri Dönüşüm Kutusu'na güvenle taşınır.",
+            "Temporary files accumulated outside %TEMP%; contents safely moved to Recycle Bin.",
+        ),
         (
             "heavy_c_nvidia",
             "NVIDIA Eski Kurulum Klasörü (C:\\NVIDIA)",
             "NVIDIA Old Installer Folder (C:\\NVIDIA)",
             r"C:\NVIDIA",
+            "recycle_folder",
+            "Sürücü kurulumu tamamlandıktan sonra gerekmez; Geri Dönüşüm Kutusu'na güvenle taşınabilir.",
+            "No longer needed after driver install finishes; safely movable to Recycle Bin.",
         ),
         (
             "heavy_c_amd",
             "AMD Eski Kurulum Klasörü (C:\\AMD)",
             "AMD Old Installer Folder (C:\\AMD)",
             r"C:\AMD",
+            "recycle_folder",
+            "Sürücü kurulumu tamamlandıktan sonra gerekmez; Geri Dönüşüm Kutusu'na güvenle taşınabilir.",
+            "No longer needed after driver install finishes; safely movable to Recycle Bin.",
         ),
         (
             "heavy_windows_old",
             "Eski Windows Yükseltme Klasörü (Windows.old)",
             "Old Windows Upgrade Folder (Windows.old)",
             r"C:\Windows.old",
+            "",
+            "Eski Windows sürüm yedeği — Windows Disk Temizleme (cleanmgr) ile güvenle silinebilir.",
+            "Previous Windows installation backup — safely removable via Windows Disk Cleanup.",
         ),
     ] {
         let p = Path::new(raw_path);
         if p.is_dir() {
-            let (sz, _) = dir_size_bounded(p, 25_000, Duration::from_millis(700));
+            let (sz, _) = dir_size_bounded(p, 40_000, Duration::from_millis(800));
             if sz >= 20 * 1024 * 1024 {
+                let act_lbl = if action_kind.is_empty() {
+                    String::new()
+                } else {
+                    tr_en("Güvenle Temizle", "Clean Safely").into()
+                };
+                let undo_txt = if action_kind.is_empty() {
+                    String::new()
+                } else {
+                    tr_en(
+                        "Kalıcı silinmez — Windows Geri Dönüşüm Kutusu'na taşınır ve Yedek & Geri Al geçmişine kaydedilir.",
+                        "Not permanently deleted — moved to Windows Recycle Bin and logged in Backup & Revert.",
+                    )
+                    .into()
+                };
                 items.push(HeavySpaceItem {
                     item_id: id.into(),
                     name: tr_en(label_tr, label_en).into(),
-                    category: tr_en("Kurulum Kalıntısı", "Installer Leftover").into(),
+                    category: tr_en("Kurulum / Geçici Artık", "Installer / Temp Leftover").into(),
                     path: raw_path.into(),
                     size_bytes: sz,
                     size_human: format_bytes(sz),
                     reclaimable: true,
+                    action_kind: action_kind.into(),
+                    action_label: act_lbl,
+                    undo_note: undo_txt,
                     severity: "warn".into(),
                     status_badge: tr_en("Geri Kazanılabilir", "Reclaimable").into(),
-                    hint: tr_en(
-                        "Kurulum tamamlandıktan sonra gerekmez; klasörü açıp güvenle temizleyebilirsiniz.",
-                        "No longer needed after installation finishes; safe to open and remove.",
-                    )
-                    .into(),
+                    hint: tr_en(hint_tr, hint_en).into(),
                 });
             }
         }
     }
 
-    // 3) C:\hiberfil.sys (Hibernation file)
+    // 3) C:\hiberfil.sys (Hibernation file — 1-click reversible disable / re-enable!)
     let hiber = Path::new(r"C:\hiberfil.sys");
     if let Ok(meta) = fs::metadata(hiber)
         && meta.len() >= 100 * 1024 * 1024
@@ -474,11 +537,46 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
             size_bytes: meta.len(),
             size_human: format_bytes(meta.len()),
             reclaimable: true,
+            action_kind: "disable_hibernate".into(),
+            action_label: tr_en("Hazırda Beklet'i Kapat", "Disable Hibernate").into(),
+            undo_note: tr_en(
+                "İşlem öncesi BackupSnapshot alınır — tek tıkla (Yedek & Geri Al veya buradan) yeniden açabilirsiniz (powercfg /h on).",
+                "BackupSnapshot saved first — re-enable in 1 click anytime (powercfg /h on).",
+            )
+            .into(),
             severity: "warn".into(),
-            status_badge: tr_en("İsteğe Bağlı Kazanç", "Optional Savings").into(),
+            status_badge: tr_en("Tek Tıkla Kazanılabilir", "1-Click Savings").into(),
             hint: tr_en(
-                "Masaüstü PC'de Hazırda Beklet kullanmıyorsanız yönetici CMD'de 'powercfg /h off' ile anında kazanılır.",
-                "If you don't use Hibernate on a desktop PC, 'powercfg /h off' in elevated CMD frees this space immediately.",
+                "Masaüstü PC'de Hazırda Beklet kullanmıyorsanız tek tıkla kapatarak bu alanı anında geri kazanabilirsiniz.",
+                "If you don't use Hibernate on a desktop PC, disable it in 1 click to reclaim this space immediately.",
+            )
+            .into(),
+        });
+    } else if has_active_hibernate_snapshot() {
+        items.push(HeavySpaceItem {
+            item_id: "heavy_hiberfil_off".into(),
+            name: tr_en(
+                "Windows Hazırda Bekletme (Şu An Kapalı)",
+                "Windows Hibernation (Currently Disabled)",
+            )
+            .into(),
+            category: tr_en("Sistem Dosyası", "System File").into(),
+            path: r"C:\".into(),
+            size_bytes: 0,
+            size_human: tr_en("Alan Kazanıldı", "Space Freed").into(),
+            reclaimable: false,
+            action_kind: "enable_hibernate".into(),
+            action_label: tr_en("Hazırda Beklet'i Geri Aç", "Re-Enable Hibernate").into(),
+            undo_note: tr_en(
+                "Tek tıkla Windows Hazırda Beklet özelliğini eski hâline döndürür (powercfg /h on).",
+                "Restores Windows Hibernation to its previous enabled state (powercfg /h on).",
+            )
+            .into(),
+            severity: "ok".into(),
+            status_badge: tr_en("Geri Alınabilir ✓", "Reversible ✓").into(),
+            hint: tr_en(
+                "Core Optimizer ile kapatıldı. İstediğiniz zaman tek tıkla geri açabilirsiniz.",
+                "Disabled via Core Optimizer. You can restore it anytime in 1 click.",
             )
             .into(),
         });
@@ -501,6 +599,9 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
                 size_bytes: sz,
                 size_human: format_bytes(sz),
                 reclaimable: true,
+                action_kind: String::new(),
+                action_label: String::new(),
+                undo_note: String::new(),
                 severity: "info".into(),
                 status_badge: tr_en("Geri Kazanılabilir", "Reclaimable").into(),
                 hint: tr_en(
@@ -536,10 +637,17 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
                 size_bytes: nv_bytes,
                 size_human: format_bytes(nv_bytes),
                 reclaimable: true,
+                action_kind: "recycle_nv_shaders".into(),
+                action_label: tr_en("Önbelleği Temizle", "Clean Shader Cache").into(),
+                undo_note: tr_en(
+                    "Dosyalar Geri Dönüşüm Kutusu'na taşınır; oyunlar da gerekirse otomatik taze shader oluşturur.",
+                    "Moved to Recycle Bin; games also regenerate fresh shaders automatically.",
+                )
+                .into(),
                 severity: "info".into(),
                 status_badge: tr_en("Yeniden Oluşur", "Rebuilds Auto").into(),
                 hint: tr_en(
-                    "Oyun gölgelendirici önbelleği; silinirse oyunlar ilk açılışta taze olarak yeniden derler.",
+                    "Oyun gölgelendirici önbelleği; temizlenirse oyunlar ilk açılışta taze olarak yeniden derler.",
                     "Compiled game shaders; safely regenerates on next game launch if cleared.",
                 )
                 .into(),
@@ -584,6 +692,13 @@ pub fn scan_heavy_bloat_targets() -> Vec<HeavySpaceItem> {
                         size_bytes: sz,
                         size_human: format_bytes(sz),
                         reclaimable: true,
+                        action_kind: "recycle_contents".into(),
+                        action_label: tr_en("Güvenle Temizle", "Clean Safely").into(),
+                        undo_note: tr_en(
+                            "İçerik Geri Dönüşüm Kutusu'na taşınır ve Yedek & Geri Al kaydına işlenir.",
+                            "Contents are moved to Recycle Bin and logged in Backup & Revert.",
+                        )
+                        .into(),
                         severity: "warn".into(),
                         status_badge: tr_en("Geri Kazanılabilir", "Reclaimable").into(),
                         hint: tr_en(
@@ -759,6 +874,353 @@ pub fn scan_treemap_path(raw_path: &str) -> TreemapReport {
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct StorageActionResult {
+    pub ok: bool,
+    pub item_id: String,
+    pub action_kind: String,
+    pub message: String,
+    pub freed_bytes: u64,
+    pub freed_human: String,
+    pub snapshot_id: String,
+    pub undo_kind: String,
+}
+
+fn has_active_hibernate_snapshot() -> bool {
+    list_backup_snapshots()
+        .into_iter()
+        .any(|s| s.capsule_id == "storage_hibernate" && !s.reverted)
+}
+
+pub fn set_windows_hibernate(enable: bool) -> (bool, String) {
+    if !cfg!(windows) {
+        return (
+            false,
+            tr_en("Yalnızca Windows desteklenir.", "Windows only.").into(),
+        );
+    }
+    let arg = if enable { "/h on" } else { "/h off" };
+    let hiber = Path::new(r"C:\hiberfil.sys");
+    let check_done = || {
+        if enable {
+            hiber.exists()
+        } else {
+            !hiber.exists()
+        }
+    };
+
+    if is_windows_admin() {
+        let (ok, _, err) =
+            run_hidden_command(&["powercfg", "/h", if enable { "on" } else { "off" }], 10.0);
+        if ok || check_done() {
+            return (true, String::new());
+        }
+        return (false, err);
+    }
+
+    if !shell_execute_elevated("powercfg.exe", arg, 0) {
+        return (
+            false,
+            tr_en(
+                "Hazırda Beklet ayarı için yönetici (UAC) onayı iptal edildi.",
+                "Administrator (UAC) approval was cancelled for Hibernate toggle.",
+            )
+            .into(),
+        );
+    }
+
+    for _ in 0..14 {
+        thread::sleep(Duration::from_millis(300));
+        if check_done() {
+            return (true, String::new());
+        }
+    }
+    (
+        false,
+        tr_en(
+            "Hazırda Beklet değişikliği doğrulanamadı — UAC onayı reddedilmiş olabilir.",
+            "Could not verify Hibernate toggle — UAC prompt may have been declined.",
+        )
+        .into(),
+    )
+}
+
+pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
+    let fail = |msg: String| StorageActionResult {
+        ok: false,
+        item_id: item_id.to_string(),
+        action_kind: String::new(),
+        message: msg,
+        freed_bytes: 0,
+        freed_human: "0 B".into(),
+        snapshot_id: String::new(),
+        undo_kind: String::new(),
+    };
+
+    if item_id == "heavy_hiberfil" {
+        let before_sz = fs::metadata(r"C:\hiberfil.sys")
+            .map(|m| m.len())
+            .unwrap_or(0);
+        let (ok, err) = set_windows_hibernate(false);
+        if !ok {
+            return fail(err);
+        }
+        let mut before_state = serde_json::Map::new();
+        before_state.insert(
+            "hibernate_backup".into(),
+            serde_json::json!({
+                "was_enabled": true,
+                "hiberfil_bytes": before_sz,
+            }),
+        );
+        let sz_h = format_bytes(before_sz);
+        let snap = create_backup_snapshot(
+            &tr_en_string(
+                format!("💾 Hazırda Beklet Kapatıldı (+{sz_h})"),
+                format!("💾 Hibernation Disabled (+{sz_h})"),
+            ),
+            "storage_hibernate",
+            Some(before_state),
+            vec![tr_en_string(
+                format!(
+                    "hiberfil.sys kapatıldı ({sz_h} kazanıldı) • powercfg /h on ile geri alınır"
+                ),
+                format!("hiberfil.sys disabled ({sz_h} reclaimed) • reversible via powercfg /h on"),
+            )],
+        );
+        return StorageActionResult {
+            ok: true,
+            item_id: item_id.to_string(),
+            action_kind: "disable_hibernate".into(),
+            message: tr_en_string(
+                format!(
+                    "Hazırda Beklet kapatıldı ve {sz_h} disk alanı anında kazanıldı! İstediğiniz zaman tek tıkla geri açabilirsiniz."
+                ),
+                format!(
+                    "Hibernation disabled and {sz_h} freed immediately! Re-enable anytime in 1 click."
+                ),
+            ),
+            freed_bytes: before_sz,
+            freed_human: sz_h,
+            snapshot_id: snap.snapshot_id,
+            undo_kind: "enable_hibernate".into(),
+        };
+    }
+
+    if item_id == "heavy_hiberfil_off" {
+        let (ok, err) = set_windows_hibernate(true);
+        if !ok {
+            return fail(err);
+        }
+        for s in list_backup_snapshots() {
+            if s.capsule_id == "storage_hibernate" && !s.reverted {
+                mark_snapshot_reverted(&s.snapshot_id);
+            }
+        }
+        return StorageActionResult {
+            ok: true,
+            item_id: item_id.to_string(),
+            action_kind: "enable_hibernate".into(),
+            message: tr_en(
+                "Windows Hazırda Bekletme (hiberfil.sys) eski hâline döndürüldü.",
+                "Windows Hibernation (hiberfil.sys) restored cleanly.",
+            )
+            .into(),
+            freed_bytes: 0,
+            freed_human: "0 B".into(),
+            snapshot_id: String::new(),
+            undo_kind: String::new(),
+        };
+    }
+
+    // Strict allowlist for safe Recycle Bin moves — never deletes arbitrary paths
+    let (label, target_paths): (String, Vec<String>) = match item_id {
+        "heavy_c_esd" => (
+            tr_en(
+                "Windows Kurulum Kalıntısı (C:\\ESD)",
+                "Windows Setup Leftover (C:\\ESD)",
+            )
+            .into(),
+            vec![r"C:\ESD".into()],
+        ),
+        "heavy_c_win_ws" => (
+            tr_en(
+                "Windows Yükseltme Klasörü (C:\\$Windows.~WS)",
+                "Windows Upgrade Temp (C:\\$Windows.~WS)",
+            )
+            .into(),
+            vec![r"C:\$Windows.~WS".into()],
+        ),
+        "heavy_c_amd" => (
+            tr_en(
+                "AMD Kurulum Klasörü (C:\\AMD)",
+                "AMD Installer Folder (C:\\AMD)",
+            )
+            .into(),
+            vec![r"C:\AMD".into()],
+        ),
+        "heavy_c_nvidia" => (
+            tr_en(
+                "NVIDIA Kurulum Klasörü (C:\\NVIDIA)",
+                "NVIDIA Installer Folder (C:\\NVIDIA)",
+            )
+            .into(),
+            vec![r"C:\NVIDIA".into()],
+        ),
+        "heavy_c_temp" => {
+            let children = collect_direct_children(Path::new(r"C:\TEMP"));
+            (
+                tr_en(
+                    "Kök Geçici Klasör (C:\\TEMP)",
+                    "Root Temp Folder (C:\\TEMP)",
+                )
+                .into(),
+                children,
+            )
+        }
+        "heavy_nv_shaders" => {
+            let mut paths = Vec::new();
+            if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+                for sub in ["DXCache", "GLCache"] {
+                    let p = PathBuf::from(&local_app).join("NVIDIA").join(sub);
+                    paths.extend(collect_direct_children(&p));
+                }
+            }
+            (
+                tr_en("NVIDIA Shader Önbelleği", "NVIDIA Shader Cache").into(),
+                paths,
+            )
+        }
+        other if other.starts_with("heavy_steam_") => {
+            let is_dl = other.contains("_downloading_");
+            let sub = if is_dl { "downloading" } else { "shadercache" };
+            let drive = if other.ends_with("_d") { "D" } else { "C" };
+            let candidates = if drive == "D" {
+                vec![
+                    format!(r"D:\SteamLibrary\steamapps\{sub}"),
+                    format!(r"D:\Steam\steamapps\{sub}"),
+                ]
+            } else {
+                vec![format!(r"C:\Program Files (x86)\Steam\steamapps\{sub}")]
+            };
+            let mut children = Vec::new();
+            for c in candidates {
+                let p = Path::new(&c);
+                if p.is_dir() {
+                    children.extend(collect_direct_children(p));
+                }
+            }
+            (format!("Steam {sub} ({drive}:)"), children)
+        }
+        _ => {
+            return fail(
+                tr_en(
+                    "Bu öğe için otomatik temizleme desteklenmiyor (güvenlik koruma listesi).",
+                    "Automated cleanup is not enabled for this item (safety allowlist).",
+                )
+                .into(),
+            );
+        }
+    };
+
+    let existing: Vec<String> = target_paths
+        .into_iter()
+        .filter(|p| Path::new(p).exists())
+        .collect();
+    if existing.is_empty() {
+        return fail(
+            tr_en(
+                "Temizlenecek dosya bulunamadı (zaten temizlenmiş olabilir).",
+                "No files found to clean (may already be cleaned).",
+            )
+            .into(),
+        );
+    }
+
+    let mut before_total = 0u64;
+    for p_str in &existing {
+        let p = Path::new(p_str);
+        if p.is_file() {
+            before_total =
+                before_total.saturating_add(fs::metadata(p).map(|m| m.len()).unwrap_or(0));
+        } else if p.is_dir() {
+            let (sz, _) = dir_size_bounded(p, 40_000, Duration::from_millis(800));
+            before_total = before_total.saturating_add(sz);
+        }
+    }
+
+    let (_moved_cnt, _file_freed, failed_paths) = send_to_recycle_bin(&existing);
+    let skipped = failed_paths.len();
+    let moved_paths: Vec<String> = existing
+        .iter()
+        .filter(|p_str| !Path::new(p_str.as_str()).exists())
+        .cloned()
+        .collect();
+
+    let mut after_total = 0u64;
+    for p_str in &existing {
+        let p = Path::new(p_str);
+        if p.is_file() {
+            after_total = after_total.saturating_add(fs::metadata(p).map(|m| m.len()).unwrap_or(0));
+        } else if p.is_dir() {
+            let (sz, _) = dir_size_bounded(p, 40_000, Duration::from_millis(600));
+            after_total = after_total.saturating_add(sz);
+        }
+    }
+
+    let freed = before_total.saturating_sub(after_total);
+    let freed_h = format_bytes(freed);
+
+    if moved_paths.is_empty() {
+        return fail(
+            tr_en(
+                "Dosyalar şu an kullanımda veya yönetici izni gerektirdiği için Geri Dönüşüm Kutusu'na taşınamadı.",
+                "Files are currently in use or require Administrator permission to move to Recycle Bin.",
+            )
+            .into(),
+        );
+    }
+
+    log_recycled_files(&moved_paths, freed, &format!("SSD Avcısı: {label}"));
+
+    let skip_note = if skipped > 0 {
+        tr_en_string(
+            format!(" ({skipped} aktif/kilitli öğe güvenle atlandı)"),
+            format!(" ({skipped} active/locked item(s) safely skipped)"),
+        )
+    } else {
+        String::new()
+    };
+
+    StorageActionResult {
+        ok: true,
+        item_id: item_id.to_string(),
+        action_kind: "recycle".into(),
+        message: tr_en_string(
+            format!(
+                "{label} → {freed_h} Geri Dönüşüm Kutusu'na taşındı{skip_note}. İstediğiniz zaman Geri Dönüşüm Kutusu'ndan tek tıkla geri yükleyebilirsiniz."
+            ),
+            format!(
+                "{label} → moved {freed_h} to Recycle Bin{skip_note}. Restore anytime from Recycle Bin."
+            ),
+        ),
+        freed_bytes: freed,
+        freed_human: freed_h,
+        snapshot_id: String::new(),
+        undo_kind: "open_recycle".into(),
+    }
+}
+
+fn collect_direct_children(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(rd) = fs::read_dir(dir) {
+        for ent in rd.flatten() {
+            out.push(ent.path().to_string_lossy().to_string());
+        }
+    }
+    out
+}
+
 pub fn run_storage_radar(treemap_path: &str) -> StorageRadarReport {
     let admin = is_windows_admin();
     let drives = get_available_drives();
@@ -826,5 +1288,14 @@ mod tests {
         assert!(crumbs.len() >= 4);
         assert_eq!(crumbs[0].label, "C:");
         assert_eq!(crumbs.last().unwrap().label, "Downloads");
+    }
+
+    #[test]
+    fn rejects_unknown_storage_action_ids() {
+        let res = execute_storage_heavy_action(r"C:\Windows\System32");
+        assert!(!res.ok);
+        assert_eq!(res.freed_bytes, 0);
+        let res2 = execute_storage_heavy_action("arbitrary_unknown_id");
+        assert!(!res2.ok);
     }
 }

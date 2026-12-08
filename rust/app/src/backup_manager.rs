@@ -469,6 +469,29 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
         }
     }
 
+    if let Some(Value::Object(hib_b)) = state.get("hibernate_backup")
+        && hib_b
+            .get("was_enabled")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        let (ok_h, err_h) = crate::storage_radar::set_windows_hibernate(true);
+        if ok_h {
+            restored_parts.push(
+                tr_en(
+                    "Hazırda Beklet (hiberfil.sys)",
+                    "Hibernation (hiberfil.sys)",
+                )
+                .to_string(),
+            );
+        } else {
+            errors.push(err_h.clone());
+            if restored_parts.is_empty() {
+                return (false, err_h);
+            }
+        }
+    }
+
     drop(_guard);
 
     if let Some(batch_id) = state.get("cleanup_batch_id").and_then(Value::as_str)
