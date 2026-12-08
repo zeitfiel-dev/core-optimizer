@@ -19,7 +19,6 @@ use crate::scanner::{
     DiagnosticFinding, DiskCleanupItem, DuplicateGroup, ScanResult, analyze_downloads_lifecycle,
     capture_system_snapshot, format_bytes, scan_c_drive_cleanup_items, send_to_recycle_bin,
 };
-use crate::sensors::apply_windows_cooling_policy;
 use crate::settings_store::{load_settings, save_setting, save_settings};
 use crate::win_helpers::{
     POWER_BALANCED, POWER_HIGH, hidden_command, read_hkcu_dword, run_hidden_command,
@@ -198,8 +197,8 @@ pub fn get_capsule_specs(custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
             accent_color: "#818CF8".into(),
             highlights: vec![
                 tr_en(
-                    "• Yüksek Performans güç planı & Aktif Soğutma",
-                    "• High Performance power plan & Active Cooling",
+                    "• Yüksek Performans güç planı & EcoQoS arka plan kısıtlaması",
+                    "• High Performance power plan & EcoQoS background throttling",
                 )
                 .into(),
                 tr_en(
@@ -227,8 +226,8 @@ pub fn get_capsule_specs(custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
             accent_color: "#4ADE80".into(),
             highlights: vec![
                 tr_en(
-                    "• Dengeli güç planı & sessiz/serin fan politikası",
-                    "• Balanced power plan & whisper-quiet cooling policy",
+                    "• Dengeli güç planı (fan hızı otomatikte korunur)",
+                    "• Balanced power plan (fan profile stays untouched)",
                 )
                 .into(),
                 tr_en(
@@ -266,8 +265,8 @@ pub fn get_capsule_specs(custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
                 )
                 .into(),
                 tr_en(
-                    "• Görsel netlik korunur + Aktif termal soğutma",
-                    "• Clean UI preserved + Active thermal cooling",
+                    "• Görsel netlik korunur + EcoQoS render önceliklendirmesi",
+                    "• Clean UI preserved + EcoQoS render prioritization",
                 )
                 .into(),
             ],
@@ -749,46 +748,7 @@ pub fn preview_capsule_changes(
         });
     }
 
-    // 5) cooling_policy (gaming, editing, custom, balanced)
-    if matches!(
-        capsule_id,
-        CAPSULE_GAMING | CAPSULE_EDITING | CAPSULE_CUSTOM | CAPSULE_BALANCED
-    ) {
-        let want_active = capsule_id != CAPSULE_BALANCED;
-        let cur_fan_prof = saved
-            .get("fan_profile")
-            .and_then(Value::as_str)
-            .unwrap_or("Otomatik");
-        let cool_opt =
-            (want_active && cur_fan_prof != "Sessiz") || (!want_active && cur_fan_prof == "Sessiz");
-        items.push(DryRunSettingChange {
-            key: "cooling_policy".into(),
-            category: tr_en("Soğutma Politikası", "Cooling Policy").into(),
-            name: tr_en(
-                "Sistem Termal / Fan Politikası",
-                "System Thermal / Cooling Policy",
-            )
-            .into(),
-            current_value: if cur_fan_prof == "Sessiz" {
-                tr_en("Sessiz / Pasif", "Quiet / Passive")
-            } else {
-                tr_en("Aktif Soğutma", "Active Cooling")
-            }
-            .into(),
-            target_value: if want_active {
-                tr_en("Aktif Soğutma", "Active Cooling")
-            } else {
-                tr_en("Sessiz / Pasif Soğutma", "Quiet / Passive Cooling")
-            }
-            .into(),
-            already_optimal: cool_opt,
-            status_label: status_lbl(cool_opt),
-            reversible: true,
-            detail: "powercfg /SETACVALUEINDEX SUB_PROCESSOR SYSCOOLPOL".into(),
-        });
-    }
-
-    // 6) custom_apps_priority (ONLY custom)
+    // 5) custom_apps_priority (ONLY custom) — cooling/fan stays untouched by capsules (manual Fan menu only)
     if capsule_id == CAPSULE_CUSTOM {
         let (mr, ah) = count_matching_custom_processes(&apps);
         matching_running = mr;
@@ -1084,16 +1044,6 @@ pub fn run_capsule(
                     .into(),
                 );
             }
-            let (ok_c, _) = apply_windows_cooling_policy(true);
-            if ok_c {
-                changes.push(
-                    tr_en(
-                        "Soğutma Politikası → Aktif Soğutma",
-                        "Cooling Policy → Active Cooling",
-                    )
-                    .into(),
-                );
-            }
             flush_dns(&mut changes, &mut warnings);
             if crate::ecoqos::is_ecoqos_enabled() {
                 let (recs, summary) =
@@ -1135,16 +1085,6 @@ pub fn run_capsule(
                     tr_en(
                         "Görsel Efektler → Standart Akıcı",
                         "Visual Effects → Standard Smooth",
-                    )
-                    .into(),
-                );
-            }
-            let (ok_c, _) = apply_windows_cooling_policy(false);
-            if ok_c {
-                changes.push(
-                    tr_en(
-                        "Soğutma Politikası → Sessiz / Pasif",
-                        "Cooling Policy → Quiet / Passive",
                     )
                     .into(),
                 );
@@ -1198,16 +1138,6 @@ pub fn run_capsule(
                     tr_en(
                         "Görsel Efektler → Standart Netlik",
                         "Visual Effects → Crisp Standard",
-                    )
-                    .into(),
-                );
-            }
-            let (ok_c, _) = apply_windows_cooling_policy(true);
-            if ok_c {
-                changes.push(
-                    tr_en(
-                        "Soğutma Politikası → Aktif Soğutma",
-                        "Cooling Policy → Active Cooling",
                     )
                     .into(),
                 );
@@ -1275,16 +1205,6 @@ pub fn run_capsule(
             );
             if ok1 && ok2 {
                 changes.push("Xbox Game DVR → KAPALI".into());
-            }
-            let (ok_c, _) = apply_windows_cooling_policy(true);
-            if ok_c {
-                changes.push(
-                    tr_en(
-                        "Soğutma Politikası → Aktif Soğutma",
-                        "Cooling Policy → Active Cooling",
-                    )
-                    .into(),
-                );
             }
             let apps = custom_apps.unwrap_or(&[]);
             let boosted = boost_selected_processes(apps);
@@ -2828,6 +2748,28 @@ impl AutoCapsuleWatcher {
             ))
         } else {
             None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capsules_never_modify_cooling_or_fan_policy() {
+        for cid in [
+            CAPSULE_GAMING,
+            CAPSULE_BALANCED,
+            CAPSULE_EDITING,
+            CAPSULE_WORKSTATION,
+            CAPSULE_CUSTOM,
+        ] {
+            let preview = preview_capsule_changes(cid, None, None);
+            assert!(
+                !preview.items.iter().any(|c| c.key == "cooling_policy"),
+                "capsule '{cid}' must not touch cooling_policy"
+            );
         }
     }
 }

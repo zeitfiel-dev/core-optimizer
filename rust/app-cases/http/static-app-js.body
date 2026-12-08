@@ -2450,6 +2450,7 @@
               ].map(([key, lbl]) => `<button type="button" class="${key === data.profile ? 'btn-neon-primary' : 'btn-glass-pill'}" data-fan-prof="${key}">${lbl}</button>`).join('')}
             </div>
           </div>
+          <div class="muted sm" style="margin:-4px 0 12px">${tr('Kapsül geçişleri fan hızını değiştirmez (otomatikte kalır) — yalnızca buradan seçtiğinizde güncellenir.', 'Capsule switches leave fan speed on Auto — profiles only change when selected here.')}</div>
           <div class="thermal-grid-3">
             <article class="thermal-card cpu">
               <div class="thermal-card-head">
