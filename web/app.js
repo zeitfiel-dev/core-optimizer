@@ -2058,6 +2058,152 @@
       ],
     };
 
+    const tipPool = [
+      {
+        ico: 'disk',
+        tag: tr('SSD Performansı', 'SSD Performance'),
+        text: tr(
+          'C: SSD diskinde en az %15–20 boş alan bırakmak SLC önbelleğini korur ve yazma takılmalarını önler.',
+          'Keeping at least 15–20% free space on your C: SSD preserves SLC cache and prevents write stutters.'
+        ),
+      },
+      {
+        ico: 'cpu',
+        tag: tr('EcoQoS Freni', 'EcoQoS Throttling'),
+        text: tr(
+          'Oyun ve Kurgu kapsülleri arka plan yardımcılarını Verimlilik Moduna alarak %1 Low FPS akıcılığını artırır.',
+          'Gaming & Editing capsules put background helpers into Efficiency Mode to boost 1% low FPS smoothness.'
+        ),
+      },
+      {
+        ico: 'globe',
+        tag: tr('Düşük Ping & Jitter', 'Low Ping & Jitter'),
+        text: tr(
+          'Akıllı DNS ve TCP/IP Düşük Gecikme Modu (Nagle/ACK) rekabetçi oyunlarda paket gecikmesi dalgalanmasını düşürür.',
+          'Smart DNS and TCP/IP Low-Latency Mode (Nagle/ACK) reduce packet jitter spikes in online games.'
+        ),
+      },
+      {
+        ico: 'radar',
+        tag: tr('Olay Günlüğü', 'Event Log Insight'),
+        text: tr(
+          'DistributedCOM 10016 gibi kayıtlar zararsız Windows gürültüsüdür; Core Optimizer bunları otomatik ayıklar.',
+          'Entries like DistributedCOM 10016 are benign Windows noise; Core Optimizer filters them automatically.'
+        ),
+      },
+      {
+        ico: 'gamepad',
+        tag: tr('Xbox Game DVR', 'Xbox Game DVR'),
+        text: tr(
+          'Arka plan ekran kaydını (Game DVR) kapatmak hem GPU kodlayıcı yükünü hem de mikro takılmaları azaltır.',
+          'Disabling background Game DVR capture cuts GPU encoder overhead and reduces micro-stuttering.'
+        ),
+      },
+      {
+        ico: 'thermometer',
+        tag: tr('Termal Darboğaz', 'Thermal Throttling'),
+        text: tr(
+          'GPU veya CPU 80 °C üzerine çıktığında saat hızı düşer; ağır yük öncesi Performans soğutma profiline geçin.',
+          'Clocks throttle once GPU or CPU passes 80 °C; switch to Performance cooling before heavy sessions.'
+        ),
+      },
+      {
+        ico: 'history',
+        tag: tr('%100 Geri Alınabilir', '100% Reversible'),
+        text: tr(
+          'Her kapsül, DNS ve ince ayar öncesi otomatik BackupSnapshot alınır; tek tıkla eski Windows ayarlarına dönersiniz.',
+          'Every capsule, DNS change, and tweak saves a BackupSnapshot first so you can revert in 1 click.'
+        ),
+      },
+      {
+        ico: 'bolt',
+        tag: tr('Başlangıç Hızı', 'Faster Boot'),
+        text: tr(
+          'Windows açılışındaki gereksiz uygulamaları 6 ve altında tutmak hem açılışı hızlandırır hem boşta RAM kazandırır.',
+          'Keeping startup apps at 6 or fewer speeds up Windows boot and frees idle background RAM.'
+        ),
+      },
+      {
+        ico: 'driver',
+        tag: tr('GPU Sürücüsü (TDR)', 'GPU Drivers (TDR)'),
+        text: tr(
+          'Ekran kartı sürücü sıfırlamaları (Event 4101) çoğu zaman eski sürücü veya yüksek sıcaklıktan kaynaklanır.',
+          'GPU driver resets (Event 4101) are most often caused by outdated drivers or excessive heat.'
+        ),
+      },
+      {
+        ico: 'shield-check',
+        tag: tr('Belgelerim Koruması', 'Documents Safety'),
+        text: tr(
+          'Disk Temizleme yalnızca geçici önbellekleri hedef alır; Belgelerim ve proje klasörlerinize asla dokunulmaz.',
+          'Disk Cleanup only targets temporary caches; your Documents and project folders are strictly protected.'
+        ),
+      },
+      {
+        ico: 'sliders',
+        tag: tr('RAM & XMP / D.O.C.P', 'RAM XMP / D.O.C.P'),
+        text: tr(
+          'BIOS üzerinden XMP / D.O.C.P profilini açmak bellek bant genişliğini artırarak CPU darboğazlı oyunlarda +%8–15 FPS sağlar.',
+          'Enabling XMP / D.O.C.P in BIOS boosts memory bandwidth and can add 8–15% FPS in CPU-bound games.'
+        ),
+      },
+      {
+        ico: 'sparkle',
+        tag: tr('Bufferbloat Notu', 'Bufferbloat Grade'),
+        text: tr(
+          'Oyun sırasında arka plan indirmelerini duraklatmak modem kuyruk şişmesini (Bufferbloat) önleyip pingi sabit tutar.',
+          'Pausing background downloads while gaming prevents router Bufferbloat and keeps ping steady.'
+        ),
+      },
+      {
+        ico: 'bot',
+        tag: tr('Otomatik Kapsül', 'Auto-Capsule'),
+        text: tr(
+          'Otomatik Kapsül modunda oyun açıldığında ayarlar uygulanır, oyun kapandığında sisteminiz kendiliğinden eski hâline döner.',
+          'In Auto-Capsule mode, tweaks apply when your game launches and revert automatically on exit.'
+        ),
+      },
+      {
+        ico: 'cpu',
+        tag: tr('Anti-Cheat Güvenliği', 'Anti-Cheat Safe'),
+        text: tr(
+          'EcoQoS yalnızca arka plan yardımcılarına dokunur; Vanguard, EAC, BattlEye ve Discord/OBS her zaman korunur.',
+          'EcoQoS only throttles background helpers; Vanguard, EAC, BattlEye, and Discord/OBS stay protected.'
+        ),
+      },
+      {
+        ico: 'refresh',
+        tag: tr('DNS Önbelleği', 'DNS Cache Flush'),
+        text: tr(
+          'Sayfa açılış gecikmesi veya Event 1014 zaman aşımı gördüğünüzde DNS önbelleğini temizlemek anında taze çözümleme sağlar.',
+          'Flushing DNS cache clears stale records immediately whenever you see slow lookups or Event 1014.'
+        ),
+      },
+    ];
+
+    const lastIdx = Array.isArray(state.lastScanTipIdx) ? state.lastScanTipIdx : [];
+    const indices = tipPool.map((_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    const fresh = indices.filter((i) => !lastIdx.includes(i));
+    const pickedIdx = (fresh.length >= 3 ? fresh : indices).slice(0, 3);
+    state.lastScanTipIdx = pickedIdx;
+    const tipsHtml = pickedIdx
+      .map((idx, pos) => {
+        const tip = tipPool[idx];
+        return `
+          <div class="tool-scan-tip-card" style="--tip-delay:${pos * 90}ms">
+            <div class="tool-scan-tip-head">
+              <span class="tool-scan-tip-ico" aria-hidden="true">${ci(tip.ico)}</span>
+              <span class="tool-scan-tip-tag">${escHtml(tip.tag)}</span>
+            </div>
+            <p class="tool-scan-tip-text">${escHtml(tip.text)}</p>
+          </div>`;
+      })
+      .join('');
+
     stage.innerHTML = `
       <div class="tool-scan-shell" role="status" aria-live="polite">
         <div class="tool-scan-orb" aria-hidden="true">
@@ -2074,11 +2220,7 @@
           </div>
           <progress class="cosmic-scan-progress" id="toolScanProgress" max="100" value="0" aria-labelledby="toolScanTitle"></progress>
         </div>
-        <div class="tool-scan-ghosts" aria-hidden="true">
-          <div class="tool-scan-ghost-card"></div>
-          <div class="tool-scan-ghost-card"></div>
-          <div class="tool-scan-ghost-card"></div>
-        </div>
+        <div class="tool-scan-tips-grid">${tipsHtml}</div>
       </div>`;
 
     const barEl = $('#toolScanProgress');
