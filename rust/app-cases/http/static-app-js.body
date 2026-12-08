@@ -106,6 +106,7 @@
       cmd_catalog_title: 'Komut Kataloğu',
       tool_specs: 'Donanım & İzleme',
       tool_stutter: 'Windows Hata Merkezi',
+      tool_storage: 'SSD & Disk Haritası',
       tool_findings: 'Bulgular',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Tekil İnce Ayarlar',
@@ -240,6 +241,7 @@
       cmd_catalog_title: 'Command Catalog',
       tool_specs: 'Hardware',
       tool_stutter: 'Windows Error Center',
+      tool_storage: 'SSD & Disk Map',
       tool_findings: 'Findings',
       tool_bloat: 'Bloatware & Disk',
       tool_opt: 'Single Tweaks',
@@ -2045,6 +2047,17 @@
           tr('4/4 • Donanım kartları hazırlanıyor...', '4/4 • Preparing hardware profile...'),
         ],
       },
+      storage: {
+        ico: 'disk',
+        title: tr('SSD Sağlığı & Disk Haritası Taranıyor...', 'Scanning SSD Health & Disk Treemap...'),
+        tag: 'NVME SMART • TREEMAP',
+        phases: [
+          tr('1/4 • Fiziksel SSD/NVMe sağlık ve S.M.A.R.T. verileri okunuyor...', '1/4 • Reading physical SSD/NVMe health & S.M.A.R.T. data...'),
+          tr('2/4 • DriverStore GPU kalıntıları, hiberfil ve önbellekler ölçülüyor...', '2/4 • Measuring DriverStore GPU leftovers, hiberfil & caches...'),
+          tr('3/4 • En çok SSD yazma yapan arka plan süreçleri sıralanıyor...', '3/4 • Ranking top SSD-writing background processes...'),
+          tr('4/4 • Paralel görsel disk haritası (Treemap) oluşturuluyor...', '4/4 • Building parallel visual disk treemap...'),
+        ],
+      },
     };
     const m = metaMap[toolKey] || {
       ico: 'sparkle',
@@ -2333,7 +2346,7 @@
       return;
     }
 
-    const scanDurationMs = t === 'stutter' ? 5000 : (t === 'drivers' || t === 'integrity' ? 2400 : 1200);
+    const scanDurationMs = t === 'stutter' ? 5000 : (t === 'storage' ? 3200 : (t === 'drivers' || t === 'integrity' ? 2400 : 1200));
     const scanCtrl = renderToolScanningState(stage, t, scanDurationMs);
     state.activeScanCtrl = scanCtrl;
     const isStale = () => state.toolLoadSeq !== seq;
@@ -2575,6 +2588,12 @@
         if (!(await scanCtrl.finish()) || isStale()) return;
         state.stutterReport = rep;
         renderStutterAuditStage(stage, rep);
+      } else if (t === 'storage') {
+        const startPath = state.treemapPath || 'C:\\';
+        const rep = await apiGet(`/api/tools/storage-radar?path=${encodeURIComponent(startPath)}`);
+        if (!(await scanCtrl.finish()) || isStale()) return;
+        state.storageRadar = rep;
+        renderStorageRadarStage(stage, rep);
       }
     } catch (err) {
       scanCtrl?.cancel();
@@ -3122,6 +3141,182 @@
       }
       toast(tr('AI hata çözüm adımları tamamlandı.', 'AI error solution steps completed.'), 'ok');
     };
+  }
+
+  function renderStorageRadarStage(stage, rep) {
+    if (!stage || !rep) return;
+    const disks = Array.isArray(rep.physical_disks) ? rep.physical_disks : [];
+    const drives = Array.isArray(rep.drives) ? rep.drives : [];
+    const writers = Array.isArray(rep.top_writers) ? rep.top_writers : [];
+    const heavy = Array.isArray(rep.heavy_items) ? rep.heavy_items : [];
+    const tree = rep.treemap || { nodes: [], breadcrumbs: [] };
+
+    const disksHtml = disks.length
+      ? disks.map((d) => {
+          const bCls = d.severity === 'critical' ? 'danger' : (d.severity === 'warn' ? 'warn' : 'ok');
+          const metrics = [];
+          if (d.remaining_life_pct != null) metrics.push(`${tr('Kalan Ömür', 'Life')}: %${d.remaining_life_pct}`);
+          if (d.temperature_c != null) metrics.push(`${d.temperature_c} °C`);
+          if (d.power_on_hours != null) metrics.push(`${d.power_on_hours} ${tr('saat', 'hrs')}`);
+          if (d.read_errors != null || d.write_errors != null) {
+            metrics.push(`${tr('Hata', 'Errors')}: ${(d.read_errors || 0) + (d.write_errors || 0)}`);
+          }
+          return `
+            <div class="spec-tile storage-disk-card">
+              <div class="spec-k">
+                <span>${escHtml(d.bus_type)} • ${escHtml(d.media_type)} • ${escHtml(d.size_human)}</span>
+                <span class="badge-pill ${bCls}">${escHtml(d.health_status)}</span>
+              </div>
+              <div class="spec-v">${escHtml(d.name)}</div>
+              ${metrics.length ? `<div class="storage-smart-chips">${metrics.map((m) => `<span class="badge-pill cyan">${escHtml(m)}</span>`).join('')}</div>` : ''}
+              <div class="task-meta">${escHtml(d.smart_note)}</div>
+            </div>`;
+        }).join('')
+      : `<div class="spec-tile"><div class="spec-k">S.M.A.R.T.</div><div class="task-meta">${tr('Fiziksel disk bilgisi okunamadı.', 'Could not read physical disk details.')}</div></div>`;
+
+    const drivesHtml = drives.map((drv) => {
+      const pct = Math.round(drv.used_pct || 0);
+      const sev = pct >= 88 ? 'warn' : 'ok';
+      return `
+        <div class="spec-tile storage-part-card">
+          <div class="spec-k">
+            <span>${escHtml(drv.letter)} ${drv.is_system ? `(${tr('Sistem', 'System')})` : ''}</span>
+            <span class="badge-pill ${sev}">%${pct} ${tr('dolu', 'used')}</span>
+          </div>
+          <div class="spec-v">${drv.free_gb.toFixed(1)} GB ${tr('boş', 'free')} <span class="muted sm">/ ${drv.total_gb.toFixed(0)} GB</span></div>
+          <div class="neon-bar-track"><div class="neon-bar-fill" style="width:${Math.min(100, pct)}%"></div></div>
+          <div class="stutter-tile-act">
+            <button type="button" class="btn-glass-pill sm-pill" data-treemap-go="${escHtml(drv.mountpoint)}">${ci('radar')} ${tr('Haritada Aç', 'Open Treemap')}</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const crumbsHtml = (tree.breadcrumbs || [])
+      .map((c, idx) => `${idx > 0 ? '<span class="treemap-sep">›</span>' : ''}<button type="button" class="treemap-crumb" data-treemap-go="${escHtml(c.path)}">${escHtml(c.label)}</button>`)
+      .join('');
+
+    const nodes = Array.isArray(tree.nodes) ? tree.nodes : [];
+    const treemapHtml = nodes.length
+      ? nodes.map((n, idx) => {
+          const weight = Math.max(10, Math.min(100, Math.round(n.pct * 2.2)));
+          const tier = idx === 0 ? 'tier-1' : (idx <= 2 ? 'tier-2' : (idx <= 6 ? 'tier-3' : 'tier-4'));
+          const clickAttr = n.is_dir ? `data-treemap-go="${escHtml(n.path)}"` : `data-open-explorer="${escHtml(tree.root_path)}"`;
+          return `
+            <button type="button" class="treemap-tile ${tier}" style="flex-grow:${weight};" ${clickAttr}>
+              <div class="treemap-tile-top">
+                <span class="treemap-tile-name">${n.is_dir ? '📁' : '📄'} ${escHtml(n.name)}</span>
+                <span class="treemap-tile-pct">%${Number(n.pct).toFixed(1)}</span>
+              </div>
+              <div class="treemap-tile-size">${escHtml(n.size_human)}${n.truncated ? '+' : ''}</div>
+            </button>`;
+        }).join('')
+      : `<div class="muted sm">${tr('Bu klasörde büyük alt öğe bulunamadı.', 'No large items found in this folder.')}</div>`;
+
+    const heavyHtml = heavy.length
+      ? heavy.map((it) => `
+          <div class="task-row">
+            <div class="task-copy">
+              <div class="task-title">
+                <span>${escHtml(it.name)}</span>
+                <span class="badge-pill ${it.reclaimable ? 'warn' : 'ok'}">${escHtml(it.size_human)}</span>
+                <span class="badge-pill cyan">${escHtml(it.status_badge)}</span>
+              </div>
+              <div class="task-meta">${escHtml(it.path)} — ${escHtml(it.hint)}</div>
+            </div>
+            <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(it.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>
+          </div>`).join('')
+      : `<div class="muted sm">${tr('Büyük ölü alan veya eski sürücü kalıntısı tespit edilmedi.', 'No large leftover bloat or superseded GPU drivers detected.')}</div>`;
+
+    const maxWrite = Math.max(1, ...writers.map((w) => w.written_bytes || 0));
+    const writersHtml = writers.length
+      ? writers.map((w) => {
+          const pct = Math.max(6, Math.round((w.written_bytes / maxWrite) * 100));
+          return `
+            <div class="storage-writer-row">
+              <div class="storage-writer-head">
+                <strong>${escHtml(w.name)}</strong>
+                <span class="muted sm">${tr('Yazılan', 'Written')}: <strong>${escHtml(w.written_human)}</strong> • ${tr('Okunan', 'Read')}: ${escHtml(w.read_human)} (${w.proc_count} ${tr('süreç', 'proc')})</span>
+              </div>
+              <div class="neon-bar-track"><div class="neon-bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        }).join('')
+      : `<div class="muted sm">${tr('Bu oturumda yoğun disk yazımı tespit edilmedi.', 'No heavy disk writers detected in this session.')}</div>`;
+
+    stage.innerHTML = `
+      <div class="card-head">
+        <h3 class="title-with-ico">${ci('disk')} <span>${tr('SSD S.M.A.R.T. Sağlık & Görsel Disk Haritası (Treemap)', 'SSD S.M.A.R.T. Health & Visual Disk Treemap')}</span></h3>
+        <div class="hero-btn-group">
+          <span class="badge-pill ${rep.reclaimable_bytes > 0 ? 'warn' : 'ok'}">${tr('Geri Kazanılabilir:', 'Reclaimable:')} ${escHtml(rep.reclaimable_human)}</span>
+          <button type="button" class="btn-glass-pill sm-pill" id="rescanStorageBtn">${ci('refresh')} ${tr('Yeniden Tara', 'Rescan')}</button>
+        </div>
+      </div>
+
+      <div class="specs-grid storage-top-grid">
+        ${disksHtml}
+        ${drivesHtml}
+      </div>
+
+      <section class="storage-block" aria-label="${escHtml(tr('Görsel Disk Haritası', 'Visual Disk Treemap'))}">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div class="treemap-crumbs">
+            ${tree.parent_path ? `<button type="button" class="btn-glass-pill sm-pill" data-treemap-go="${escHtml(tree.parent_path)}">↑ ${tr('Üst Klasör', 'Up')}</button>` : ''}
+            <div class="treemap-crumb-trail">${crumbsHtml}</div>
+          </div>
+          <div class="hero-btn-group">
+            <span class="muted sm">${escHtml(tree.total_scanned_human)} • ${tree.scanned_ms || 0} ms</span>
+            <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(tree.root_path)}">${ci('external')} ${tr("Explorer'da Aç", 'Open in Explorer')}</button>
+          </div>
+        </div>
+        <div class="treemap-grid" id="treemapGrid">${treemapHtml}</div>
+        <div class="muted sm" style="margin-top:6px;">${tr('İpucu: İçini görmek için herhangi bir klasör kutusuna tıklayın (sıfır arka plan CPU/GPU yükü — yalnızca tıkladığınızda tarar).', 'Tip: Click any folder tile to drill down (zero idle CPU/GPU — scans strictly on demand).')}</div>
+      </section>
+
+      <section class="storage-block">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h3 class="sub-h3" style="margin:0;">${ci('bolt')} ${tr('Çok-GB Ölü Alan & Eski Sürücü Kalıntı Avcısı', 'Multi-GB Bloat & Superseded Driver Hunter')}</h3>
+          <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+        </div>
+        <div class="cleanup-list">${heavyHtml}</div>
+      </section>
+
+      <section class="storage-block">
+        <h3 class="sub-h3" style="margin:0 0 8px;">${ci('cpu')} ${tr("SSD'ye En Çok Veri Yazan Süreçler (Bu Oturum)", 'Top SSD Disk-Writing Processes (This Session)')}</h3>
+        <div class="storage-writers-list">${writersHtml}</div>
+      </section>
+    `;
+
+    $('#rescanStorageBtn')?.addEventListener('click', () => loadActiveTool());
+    stage.querySelectorAll('[data-treemap-go]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextPath = btn.dataset.treemapGo;
+        if (!nextPath) return;
+        state.treemapPath = nextPath;
+        const gridEl = $('#treemapGrid');
+        if (gridEl) {
+          gridEl.innerHTML = `<div class="muted sm">${tr(`'${nextPath}' taranıyor...`, `Scanning '${nextPath}'...`)}</div>`;
+        }
+        try {
+          const nextTree = await apiGet(`/api/tools/treemap?path=${encodeURIComponent(nextPath)}`);
+          rep.treemap = nextTree;
+          renderStorageRadarStage(stage, rep);
+        } catch (err) {
+          toast(err.message, 'warn');
+        }
+      });
+    });
+    stage.querySelectorAll('[data-open-explorer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = btn.dataset.openExplorer;
+        if (!target) return;
+        try {
+          const r = await apiPost('/api/tools/open-path', { path: target });
+          if (r.ok) toast(tr(`Klasör açıldı: ${target}`, `Opened folder: ${target}`), 'ok');
+          else toast(r.message || tr('Klasör açılamadı.', 'Could not open folder.'), 'warn');
+        } catch (err) {
+          toast(err.message, 'warn');
+        }
+      });
+    });
   }
 
   function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {

@@ -152,6 +152,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/integrity", get(api_tools_integrity))
         .route("/api/tools/drivers", get(api_tools_drivers))
         .route("/api/tools/stutter", get(api_tools_stutter))
+        .route("/api/tools/storage-radar", get(api_tools_storage_radar))
+        .route("/api/tools/treemap", get(api_tools_treemap))
+        .route("/api/tools/open-path", post(api_tools_open_path))
         .route("/api/ecoqos/status", get(api_ecoqos_status))
         .route("/api/ecoqos/config", post(api_ecoqos_config))
         .route("/api/ecoqos/apply", post(api_ecoqos_apply))
@@ -703,6 +706,100 @@ async fn api_tools_stutter(
     json_response(
         StatusCode::OK,
         serde_json::to_value(rep).unwrap_or_else(|_| json!({})),
+    )
+}
+
+async fn api_tools_storage_radar(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let path = qs
+        .get("path")
+        .cloned()
+        .unwrap_or_else(|| r"C:\".to_string());
+    let rep = tokio::task::spawn_blocking(move || crate::storage_radar::run_storage_radar(&path))
+        .await
+        .expect("storage radar");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or_else(|_| json!({})),
+    )
+}
+
+async fn api_tools_treemap(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let path = qs
+        .get("path")
+        .cloned()
+        .unwrap_or_else(|| r"C:\".to_string());
+    let rep = tokio::task::spawn_blocking(move || crate::storage_radar::scan_treemap_path(&path))
+        .await
+        .expect("treemap scan");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or_else(|_| json!({})),
+    )
+}
+
+async fn api_tools_open_path(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let raw = body
+        .get("path")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let p = std::path::Path::new(&raw);
+    if raw.is_empty() || !p.exists() {
+        return json_response(
+            StatusCode::OK,
+            json!({
+                "ok": false,
+                "message": tr_en("Belirtilen klasör bulunamadı.", "Specified folder not found.")
+            }),
+        );
+    }
+    let target_dir = if p.is_file() {
+        p.parent().unwrap_or(p).to_string_lossy().to_string()
+    } else {
+        raw
+    };
+    let ok = std::process::Command::new("explorer.exe")
+        .arg(&target_dir)
+        .spawn()
+        .is_ok();
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": ok,
+            "path": target_dir,
+            "message": if ok {
+                tr_en("Klasör Windows Gezgini'nde açıldı.", "Folder opened in Windows Explorer.")
+            } else {
+                tr_en("Klasör açılamadı.", "Failed to open folder.")
+            }
+        }),
     )
 }
 

@@ -1685,6 +1685,144 @@ progress.cosmic-scan-progress::-moz-progress-bar {
   flex-wrap: wrap;
 }
 
+/* ==================== SSD HEALTH & ZERO-GPU CSS TREEMAP ==================== */
+.storage-top-grid {
+  margin-bottom: 14px;
+}
+.storage-smart-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0;
+}
+.storage-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border);
+}
+.treemap-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.treemap-crumb-trail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.treemap-crumb {
+  background: var(--surface-row);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.treemap-crumb:hover {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: var(--accent-bright);
+}
+.treemap-sep {
+  color: var(--text-sec);
+  font-size: 12px;
+}
+.treemap-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(2, 7, 10, 0.52);
+  border: 1px solid var(--glass-border);
+}
+.treemap-tile {
+  flex: 1 1 155px;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.16), rgba(6, 15, 11, 0.78));
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.treemap-tile:hover {
+  border-color: var(--accent-bright);
+  transform: translateY(-1px);
+}
+.treemap-tile.tier-1 {
+  min-width: 220px;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.28), rgba(8, 20, 14, 0.85));
+  border-color: rgba(var(--accent-rgb), 0.52);
+}
+.treemap-tile.tier-2 {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.18), rgba(6, 14, 22, 0.82));
+  border-color: rgba(56, 189, 248, 0.36);
+}
+.treemap-tile.tier-3 {
+  background: linear-gradient(145deg, rgba(168, 85, 247, 0.16), rgba(14, 10, 24, 0.82));
+  border-color: rgba(168, 85, 247, 0.32);
+}
+.treemap-tile.tier-4 {
+  background: linear-gradient(145deg, rgba(148, 163, 184, 0.12), rgba(8, 12, 18, 0.82));
+  border-color: var(--glass-border);
+}
+.treemap-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.treemap-tile-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treemap-tile-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-soft);
+  flex-shrink: 0;
+}
+.treemap-tile-size {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.storage-writers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.storage-writer-row {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--surface-row);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.storage-writer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
 /* ==================== SMART DNS STANDALONE SECTION ==================== */
 .dns-status-grid {
   display: grid;

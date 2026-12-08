@@ -12,6 +12,7 @@ mod scanner;
 mod sensors;
 mod settings_store;
 mod state;
+mod storage_radar;
 mod stutter_audit;
 mod win_helpers;
 
