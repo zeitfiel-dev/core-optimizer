@@ -900,27 +900,34 @@
   </dialog>
 
   <!-- Native Modal Dialog: Exit Confirmation when clicking Window X -->
-  <dialog id="exitConfirmModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="exitConfirmTitle">
-    <div class="dialog-inner">
-      <div class="dialog-header">
+  <dialog id="exitConfirmModal" class="cosmic-dialog sm exit-confirm-dialog" closedby="any" aria-labelledby="exitConfirmTitle" aria-describedby="exitConfirmDesc">
+    <div class="dialog-inner exit-dialog-inner">
+      <div class="exit-dialog-head">
         <div class="dialog-orb-badge exit-warn-orb" aria-hidden="true"><i data-ci="alert"></i></div>
-        <div class="dialog-head-copy">
-          <h1 id="exitConfirmTitle">Uygulamadan Çıkmak İstediğinize Emin misiniz?</h1>
-          <div class="dialog-sub" id="exitConfirmSub">Core Optimizer tamamen kapatılacak</div>
-        </div>
+        <h1 id="exitConfirmTitle">Uygulamadan Çıkmak İstiyor musunuz?</h1>
+        <div class="dialog-sub exit-dialog-sub" id="exitConfirmSub">Core Optimizer arka plan koruması durdurulacak</div>
       </div>
-      <div class="dialog-stream exit-dialog-body">
+      <div class="exit-dialog-body">
+        <div class="exit-impact-pills" id="exitImpactPills" aria-hidden="true">
+          <span class="exit-impact-chip"><i data-ci="shield"></i> Canlı Anomali Koruması</span>
+          <span class="exit-impact-chip"><i data-ci="bolt"></i> Otomatik Kapsül İzleyici</span>
+        </div>
         <p id="exitConfirmDesc">
-          Uygulamayı kapatırsanız arka plandaki <strong>Canlı Anomali Koruması</strong> ve
-          <strong>Otomatik Kapsül İzleyici</strong> durdurulur. Arka planda sessizce çalışmaya devam etmesi için
-          <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.
+          Uygulamayı tamamen kapatırsanız yukarıdaki arka plan korumaları durdurulur.
+          Sessizce çalışmaya devam etmesi için <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.
         </p>
       </div>
-      <div class="dialog-footer exit-dialog-footer">
+      <div class="exit-dialog-footer">
         <form method="dialog" class="exit-dialog-actions">
-          <button type="submit" value="cancel" class="btn-glass-pill" id="exitCancelBtn" autofocus>İptal</button>
-          <button type="submit" value="minimize" class="btn-glass-pill violet" id="exitTrayBtn"><i data-ci="chevron-down"></i> Simge Durumuna Küçült</button>
-          <button type="submit" value="exit" class="btn-danger-pill" id="exitConfirmBtn"><i data-ci="close"></i> Evet, Kapat</button>
+          <button type="submit" value="minimize" class="exit-btn-primary" id="exitTrayBtn">
+            <i data-ci="chevron-down"></i>
+            <span>Simge Durumuna Küçült</span>
+            <span class="exit-rec-tag">Önerilen</span>
+          </button>
+          <div class="exit-dialog-secondary-row">
+            <button type="submit" value="cancel" class="exit-btn-cancel" id="exitCancelBtn" autofocus>İptal</button>
+            <button type="submit" value="exit" class="exit-btn-danger" id="exitConfirmBtn"><i data-ci="close"></i> Evet, Kapat</button>
+          </div>
         </form>
       </div>
     </div>

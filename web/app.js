@@ -5452,30 +5452,39 @@
       window.__openExitConfirm = () => {
         const titleEl = $('#exitConfirmTitle');
         const subEl = $('#exitConfirmSub');
+        const pillsEl = $('#exitImpactPills');
         const descEl = $('#exitConfirmDesc');
         const cancelBtn = $('#exitCancelBtn');
         const trayBtn = $('#exitTrayBtn');
         const okBtn = $('#exitConfirmBtn');
         if (titleEl) {
           titleEl.textContent = tr(
-            'Uygulamadan Çıkmak İstediğinize Emin misiniz?',
+            'Uygulamadan Çıkmak İstiyor musunuz?',
             'Are you sure you want to exit?'
           );
         }
         if (subEl) {
           subEl.textContent = tr(
-            'Core Optimizer tamamen kapatılacak',
-            'Core Optimizer will be fully closed'
+            'Core Optimizer arka plan koruması durdurulacak',
+            'Core Optimizer background protection will pause'
           );
+        }
+        if (pillsEl) {
+          pillsEl.innerHTML = `
+            <span class="exit-impact-chip">${ci('shield')} ${tr('Canlı Anomali Koruması', 'Live Anomaly Guard')}</span>
+            <span class="exit-impact-chip">${ci('bolt')} ${tr('Otomatik Kapsül İzleyici', 'Auto-Capsule Watcher')}</span>
+          `;
         }
         if (descEl) {
           descEl.innerHTML = tr(
-            'Uygulamayı kapatırsanız arka plandaki <strong>Canlı Anomali Koruması</strong> ve <strong>Otomatik Kapsül İzleyici</strong> durdurulur. Arka planda sessizce çalışmaya devam etmesi için <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.',
-            'Closing the app will stop background <strong>Live Anomaly Guard</strong> and <strong>Auto-Capsule Monitoring</strong>. Choose <strong>Minimize</strong> to keep protection running silently.'
+            'Uygulamayı tamamen kapatırsanız yukarıdaki arka plan korumaları durdurulur. Sessizce çalışmaya devam etmesi için <strong>Simge Durumuna Küçült</strong> seçeneğini kullanabilirsiniz.',
+            'Fully closing the app stops the background monitors above. Choose <strong>Minimize</strong> to keep protection running silently.'
           );
         }
         if (cancelBtn) cancelBtn.textContent = tr('İptal', 'Cancel');
-        if (trayBtn) trayBtn.innerHTML = `${ci('chevron-down')} ${tr('Simge Durumuna Küçült', 'Minimize')}`;
+        if (trayBtn) {
+          trayBtn.innerHTML = `${ci('chevron-down')} <span>${tr('Simge Durumuna Küçült', 'Minimize to Tray')}</span> <span class="exit-rec-tag">${tr('Önerilen', 'Recommended')}</span>`;
+        }
         if (okBtn) okBtn.innerHTML = `${ci('close')} ${tr('Evet, Kapat', 'Yes, Exit')}`;
         if (!exitDlg.open) {
           exitDlg.showModal();

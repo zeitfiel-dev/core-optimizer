@@ -1025,25 +1025,196 @@ dialog::backdrop {
   padding: 13px 18px; border-top: 1px solid rgba(var(--accent-rgb), 0.25); flex-wrap: wrap;
 }
 .dialog-prompt { font-size: 13px; font-weight: 700; color: var(--accent-soft); }
+dialog.cosmic-dialog.exit-confirm-dialog {
+  width: min(444px, 92vw);
+  border-color: rgba(var(--accent-rgb), 0.42);
+}
+.exit-dialog-inner {
+  padding: 26px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+.exit-dialog-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.exit-dialog-head h1 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+.exit-dialog-sub {
+  font-size: 12.5px;
+  color: var(--text-sec);
+  margin: 0;
+}
 .exit-warn-orb {
-  background: linear-gradient(135deg, rgba(217, 119, 6, 0.92), rgba(239, 68, 68, 0.85)) !important;
-  box-shadow: 0 0 22px rgba(245, 158, 11, 0.45) !important;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(239, 68, 68, 0.88)) !important;
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.12), 0 8px 24px rgba(239, 68, 68, 0.34) !important;
+}
+.exit-warn-orb .ci {
+  width: 24px;
+  height: 24px;
+}
+.exit-dialog-body {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(var(--accent-rgb), 0.06);
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.exit-impact-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.exit-impact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.exit-impact-chip .ci {
+  width: 13px;
+  height: 13px;
+  color: var(--accent-bright);
+  margin-right: 0;
 }
 .exit-dialog-body p {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.55;
   color: var(--text-sec);
+  max-width: 38ch;
 }
 .exit-dialog-body strong { color: var(--text-main); }
-.exit-dialog-footer { justify-content: flex-end; }
+.exit-dialog-footer {
+  width: 100%;
+  padding: 2px 0 0;
+  border-top: 0;
+}
 .exit-dialog-actions {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
+}
+.exit-btn-primary {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.56);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-rgb), 0.12));
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+.exit-btn-primary:hover {
+  border-color: var(--accent-bright);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.36), rgba(var(--accent-rgb), 0.2));
+  transform: translateY(-1px);
+}
+.exit-btn-primary .ci {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-bright);
+  margin-right: 0;
+}
+.exit-rec-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--accent-rgb), 0.22);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  color: var(--accent-bright);
+}
+.exit-dialog-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.exit-btn-cancel,
+.exit-btn-danger {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+.exit-btn-cancel {
+  background: var(--surface-row);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+}
+.exit-btn-cancel:hover {
+  border-color: var(--accent-bright);
+  background: rgba(var(--accent-rgb), 0.16);
+  transform: translateY(-1px);
+}
+.exit-btn-danger {
+  background: rgba(225, 29, 72, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+.exit-btn-danger:hover {
+  background: linear-gradient(135deg, rgba(190, 18, 60, 0.88), rgba(244, 63, 94, 0.8));
+  border-color: rgba(251, 113, 133, 0.85);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.exit-btn-danger .ci {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+  margin-right: 0;
+}
+.exit-btn-primary:focus-visible,
+.exit-btn-cancel:focus-visible,
+.exit-btn-danger:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
 }
 
 /* ==================== DRY-RUN PREVIEW & POST-CAPSULE DELTA CARD ==================== */
