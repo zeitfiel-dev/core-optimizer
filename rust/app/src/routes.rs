@@ -158,6 +158,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/storage-action", post(api_tools_storage_action))
         .route("/api/tools/startup", get(api_tools_startup))
         .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
+        .route("/api/app/lifecycle", get(api_app_lifecycle))
+        .route("/api/app/autostart", post(api_app_autostart))
+        .route("/api/app/update-check", post(api_app_update_check))
+        .route("/api/app/open-release", post(api_app_open_release))
         .route("/api/ecoqos/status", get(api_ecoqos_status))
         .route("/api/ecoqos/config", post(api_ecoqos_config))
         .route("/api/ecoqos/apply", post(api_ecoqos_apply))
@@ -2461,4 +2465,97 @@ async fn api_tools_startup_toggle(
             "backups": backups,
         }),
     )
+}
+
+async fn api_app_lifecycle(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let st = tokio::task::spawn_blocking(crate::app_lifecycle::get_app_lifecycle_status)
+        .await
+        .expect("app lifecycle status");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(st).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_app_autostart(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let enable = body.get("enable").and_then(Value::as_bool).unwrap_or(false);
+    let (ok, message, autostart) =
+        tokio::task::spawn_blocking(move || crate::app_lifecycle::set_autostart(enable))
+            .await
+            .expect("set autostart");
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": ok,
+            "message": message,
+            "autostart": autostart,
+        }),
+    )
+}
+
+async fn api_app_update_check(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let override_repo = body
+        .get("repo")
+        .and_then(Value::as_str)
+        .map(ToString::to_string);
+    let res = tokio::task::spawn_blocking(move || {
+        crate::app_lifecycle::check_for_updates(override_repo.as_deref())
+    })
+    .await
+    .expect("update check");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(res).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_app_open_release(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let url = body
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let (ok, message) =
+        tokio::task::spawn_blocking(move || crate::app_lifecycle::open_github_release_url(&url))
+            .await
+            .expect("open release url");
+    json_response(StatusCode::OK, json!({ "ok": ok, "message": message }))
 }

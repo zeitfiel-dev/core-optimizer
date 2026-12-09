@@ -53,6 +53,10 @@
         <button type="button" id="motionToggleBtn" class="icon-pill-btn" title="Pause / Play Animations">
           <span id="motionToggleIcon"><i data-ci="pause"></i></span>
         </button>
+        <button type="button" id="appSettingsBtn" class="icon-pill-btn" title="Uygulama Ayarları & Güncelleme" aria-label="Uygulama Ayarları & Güncelleme">
+          <i data-ci="sliders"></i>
+          <span class="update-dot hidden" id="appUpdateDot" aria-hidden="true"></span>
+        </button>
         <button type="button" id="quickScanBtn" class="btn-neon-primary">
           <span class="btn-ico"><i data-ci="refresh"></i></span>
           <span data-i18n="btn_scan">Hızlı Bakım Tara</span>
@@ -919,6 +923,60 @@
           </form>
           <button type="button" class="btn-neon-primary" id="dryRunApplyBtn"><i data-ci="play"></i> Onayla ve Uygula</button>
         </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: App Lifecycle (Start with Windows + Update Checker) -->
+  <dialog id="appLifecycleModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="appLifecycleTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="sliders"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="appLifecycleTitle">Uygulama Ayarları & Güncelleme</h1>
+          <div class="dialog-sub" id="appLifecycleSub">Windows başlangıç tepsi modu ve sürüm denetleyicisi</div>
+        </div>
+        <span class="dialog-score-pill" id="appVersionBadge">v0.1.0</span>
+      </div>
+
+      <div class="dialog-stream">
+        <div class="lifecycle-card">
+          <div class="card-head" style="margin:0;">
+            <div>
+              <div class="task-title">
+                <i data-ci="play"></i>
+                <span id="autostartCardTitle">Windows ile Simge Durumunda Başlat</span>
+                <span class="badge-pill" id="autostartStateBadge">—</span>
+              </div>
+              <div class="task-meta" id="autostartCardDesc">
+                Windows açıldığında pencere açmadan doğrudan sistem tepsisinde başlar; Canlı Koruma ve Otomatik Kapsül sessizce aktif kalır.
+              </div>
+            </div>
+            <button type="button" class="btn-neon-primary sm-pill" id="autostartToggleBtn">Etkinleştir</button>
+          </div>
+          <div class="startup-cmd-line hidden" id="autostartCmdPreview"></div>
+        </div>
+
+        <div class="lifecycle-card">
+          <div class="task-title">
+            <i data-ci="refresh"></i>
+            <span id="updateCardTitle">Güncelleme Denetleyicisi (GitHub Releases)</span>
+          </div>
+          <div class="task-meta" id="updateCardDesc">
+            İsteğe bağlı olarak GitHub deponuzu (<code>kullanici/repo</code>) tanımlayıp tek tıkla yeni sürüm kontrolü yapabilirsiniz.
+          </div>
+          <div class="lifecycle-repo-row">
+            <input type="text" class="startup-search-input" id="updateRepoInput" placeholder="kullanici/core-optimizer" style="flex:1;min-width:160px;">
+            <button type="button" class="btn-glass-pill violet" id="checkUpdateBtn"><i data-ci="refresh"></i> <span id="checkUpdateBtnTxt">Denetle</span></button>
+          </div>
+          <div class="lifecycle-update-result hidden" id="updateResultBox"></div>
+        </div>
+      </div>
+
+      <div class="dialog-footer" style="justify-content:flex-end;">
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn-glass-pill" autofocus data-i18n="btn_close">Kapat</button>
+        </form>
       </div>
     </div>
   </dialog>

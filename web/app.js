@@ -5158,6 +5158,132 @@
       $('#motionToggleIcon').innerHTML = ci(state.motionPaused ? 'play' : 'pause');
     });
 
+    // App Settings & Update Checker Modal
+    function renderAutostartSection(st) {
+      const badge = $('#autostartStateBadge');
+      const btn = $('#autostartToggleBtn');
+      const cmdEl = $('#autostartCmdPreview');
+      if (!st) return;
+      if (badge) {
+        badge.className = `badge-pill ${st.enabled ? 'ok' : ''}`;
+        badge.textContent = st.enabled
+          ? tr('Etkin (Tepsi)', 'Enabled (Tray)')
+          : tr('Kapalı', 'Off');
+      }
+      if (btn) {
+        btn.className = st.enabled ? 'btn-glass-pill sm-pill' : 'btn-neon-primary sm-pill';
+        btn.textContent = st.enabled ? tr('Kapat', 'Disable') : tr('Etkinleştir', 'Enable');
+        btn.dataset.nextEnable = st.enabled ? '0' : '1';
+      }
+      if (cmdEl) {
+        if (st.enabled && st.command) {
+          cmdEl.textContent = st.command;
+          cmdEl.classList.remove('hidden');
+        } else {
+          cmdEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderUpdateResult(res) {
+      const box = $('#updateResultBox');
+      const dot = $('#appUpdateDot');
+      if (!box || !res) return;
+      if (dot) dot.classList.toggle('hidden', res.status !== 'update_available');
+      const pillCls = res.status === 'update_available'
+        ? 'warn'
+        : (res.status === 'up_to_date' ? 'ok' : (res.status === 'error' ? 'danger' : 'cyan'));
+      const pillTxt = res.status === 'update_available'
+        ? tr(`Yeni: v${res.latest_version}`, `New: v${res.latest_version}`)
+        : (res.status === 'up_to_date'
+          ? tr('Güncel', 'Up to Date')
+          : (res.status === 'not_configured' ? tr('Depo Yok', 'Not Set') : tr('Hata', 'Error')));
+      const openBtnHtml = (res.status === 'update_available' && res.release_url)
+        ? `<div><button type="button" class="btn-neon-primary sm-pill" id="openReleaseUrlBtn" data-release-url="${escHtml(res.release_url)}">${ci('external')} ${tr('İndirme Sayfasını Aç', 'Open Release Page')}</button></div>`
+        : '';
+      const notesHtml = res.release_notes
+        ? `<div class="muted sm" style="white-space:pre-wrap;max-height:110px;overflow-y:auto;">${escHtml(res.release_notes)}</div>`
+        : '';
+      box.innerHTML = `
+        <div class="task-title">
+          <span class="badge-pill ${pillCls}">${escHtml(pillTxt)}</span>
+          <span>${escHtml(res.message || '')}</span>
+        </div>
+        ${notesHtml}
+        ${openBtnHtml}`;
+      box.classList.remove('hidden');
+      $('#openReleaseUrlBtn')?.addEventListener('click', async (ev) => {
+        const url = ev.currentTarget.dataset.releaseUrl;
+        if (!url) return;
+        try {
+          const r = await apiPost('/api/app/open-release', { url });
+          toast(r.message || (r.ok ? tr('Açıldı.', 'Opened.') : tr('Açılamadı.', 'Failed.')), r.ok ? 'ok' : 'warn');
+        } catch (err) {
+          toast(err.message, 'warn');
+        }
+      });
+    }
+
+    async function openAppLifecycleModal() {
+      const dlg = $('#appLifecycleModal');
+      if (!dlg) return;
+      $('#appLifecycleTitle').textContent = tr('Uygulama Ayarları & Güncelleme', 'App Settings & Updates');
+      $('#appLifecycleSub').textContent = tr('Windows başlangıç tepsi modu ve sürüm denetleyicisi', 'Windows silent tray startup and release checker');
+      $('#autostartCardTitle').textContent = tr('Windows ile Simge Durumunda Başlat', 'Start with Windows (Minimized to Tray)');
+      $('#autostartCardDesc').textContent = tr(
+        'Windows açıldığında pencere açmadan doğrudan sistem tepsisinde başlar; Canlı Koruma ve Otomatik Kapsül sessizce aktif kalır.',
+        'Launches silently in the system tray at Windows boot so Live Guard and Auto-Capsule stay active with zero window clutter.'
+      );
+      $('#updateCardTitle').textContent = tr('Güncelleme Denetleyicisi (GitHub Releases)', 'Update Checker (GitHub Releases)');
+      $('#updateCardDesc').innerHTML = tr(
+        'İsteğe bağlı olarak GitHub deponuzu (<code>kullanici/repo</code>) tanımlayıp tek tıkla yeni sürüm kontrolü yapabilirsiniz.',
+        'Optionally enter your GitHub repository (<code>owner/repo</code>) to check for newer releases in 1 click.'
+      );
+      $('#checkUpdateBtnTxt').textContent = tr('Denetle', 'Check');
+      if (!dlg.open) dlg.showModal();
+      try {
+        const st = await apiGet('/api/app/lifecycle');
+        if (st.version) $('#appVersionBadge').textContent = `v${st.version}`;
+        if (st.autostart) renderAutostartSection(st.autostart);
+        const inp = $('#updateRepoInput');
+        if (inp && typeof st.update_repo === 'string') inp.value = st.update_repo;
+      } catch (err) {
+        toast(err.message, 'warn');
+      }
+    }
+
+    $('#appSettingsBtn')?.addEventListener('click', openAppLifecycleModal);
+
+    $('#autostartToggleBtn')?.addEventListener('click', async () => {
+      const btn = $('#autostartToggleBtn');
+      if (!btn) return;
+      const nextEnable = btn.dataset.nextEnable === '1';
+      btn.disabled = true;
+      try {
+        const r = await apiPost('/api/app/autostart', { enable: nextEnable });
+        if (r.autostart) renderAutostartSection(r.autostart);
+        toast(r.message || (r.ok ? tr('Güncellendi.', 'Updated.') : tr('İşlem başarısız.', 'Failed.')), r.ok ? 'ok' : 'warn');
+      } catch (err) {
+        toast(err.message, 'warn');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('#checkUpdateBtn')?.addEventListener('click', async () => {
+      const btn = $('#checkUpdateBtn');
+      const repo = ($('#updateRepoInput')?.value || '').trim();
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiPost('/api/app/update-check', { repo });
+        renderUpdateResult(res);
+      } catch (err) {
+        toast(err.message, 'warn');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     // Live Anomaly Guard toggle & bottom-right test popup
     $('#guardToggleBtn').addEventListener('click', async () => {
       try {

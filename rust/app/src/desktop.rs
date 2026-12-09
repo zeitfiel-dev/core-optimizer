@@ -32,6 +32,7 @@ pub mod win_desktop {
         ConfirmExit,
         StartScan,
         ToggleGuard,
+        ToggleAutostart,
         TestAlert,
     }
 
@@ -132,7 +133,7 @@ pub mod win_desktop {
         }
     }
 
-    pub fn run_desktop_app(state: AppState, url: String) {
+    pub fn run_desktop_app(state: AppState, url: String, start_minimized: bool) {
         register_aumid();
 
         let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
@@ -145,6 +146,7 @@ pub mod win_desktop {
 
         let mut wb = WindowBuilder::new()
             .with_title(APP_TITLE)
+            .with_visible(!start_minimized)
             .with_inner_size(LogicalSize::new(1320.0, 860.0))
             .with_min_inner_size(LogicalSize::new(960.0, 620.0));
         if let Some(ico) = win_icon {
@@ -183,6 +185,13 @@ pub mod win_desktop {
             guard_init,
             None,
         );
+        let autostart_init = crate::app_lifecycle::get_autostart_status().enabled;
+        let item_autostart = CheckMenuItem::new(
+            tr_en("Windows ile Başlat (Tepsi)", "Start with Windows (Tray)"),
+            true,
+            autostart_init,
+            None,
+        );
         let item_test = MenuItem::new(
             tr_en(
                 "Test Uyarısı Gönder (Sağ Alt)",
@@ -195,6 +204,7 @@ pub mod win_desktop {
         let _ = tray_menu.append(&item_show);
         let _ = tray_menu.append(&item_scan);
         let _ = tray_menu.append(&item_guard);
+        let _ = tray_menu.append(&item_autostart);
         let _ = tray_menu.append(&item_test);
         let _ = tray_menu.append(&PredefinedMenuItem::separator());
         let _ = tray_menu.append(&item_exit);
@@ -202,6 +212,7 @@ pub mod win_desktop {
         let id_show = item_show.id().clone();
         let id_scan = item_scan.id().clone();
         let id_guard = item_guard.id().clone();
+        let id_autostart = item_autostart.id().clone();
         let id_test = item_test.id().clone();
         let id_exit = item_exit.id().clone();
 
@@ -249,6 +260,8 @@ pub mod win_desktop {
                         let _ = menu_proxy.send_event(UserEvent::StartScan);
                     } else if ev.id == id_guard {
                         let _ = menu_proxy.send_event(UserEvent::ToggleGuard);
+                    } else if ev.id == id_autostart {
+                        let _ = menu_proxy.send_event(UserEvent::ToggleAutostart);
                     } else if ev.id == id_test {
                         let _ = menu_proxy.send_event(UserEvent::TestAlert);
                     } else if ev.id == id_exit {
@@ -298,6 +311,11 @@ pub mod win_desktop {
                         };
                         item_guard.set_checked(enabled);
                         state_ev.persist_fixes_state();
+                    }
+                    UserEvent::ToggleAutostart => {
+                        let cur = crate::app_lifecycle::get_autostart_status().enabled;
+                        let (_, _, st) = crate::app_lifecycle::set_autostart(!cur);
+                        item_autostart.set_checked(st.enabled);
                     }
                     UserEvent::TestAlert => {
                         state_ev.push_anomaly(

@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod ai_optimizer;
+mod app_lifecycle;
 mod backup_manager;
 mod capsules;
 mod desktop;
@@ -166,11 +167,13 @@ fn run_desktop_mode() {
     let port = port_rx.recv().expect("server port");
     let url = format!("http://127.0.0.1:{port}/?token={token}");
 
+    let start_minimized = std::env::args().any(|a| a == "--minimized" || a == "--tray");
     #[cfg(windows)]
-    desktop::win_desktop::run_desktop_app(state, url);
+    desktop::win_desktop::run_desktop_app(state, url, start_minimized);
 
     #[cfg(not(windows))]
     {
+        let _ = start_minimized;
         println!("Core Optimizer running at {url}");
         let _ = state;
     }
