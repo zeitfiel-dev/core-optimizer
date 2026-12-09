@@ -80,16 +80,16 @@
               "Tek kapsül. Sıfır tereddüt. Her değişiklik öncesi otomatik yedekle %100 geri alınabilir PC optimizasyonu."
             </p>
 
-            <!-- Today's Focus / Quick Health Progress Card (Clickable -> Goals Modal) -->
+            <!-- Live System Status Summary Card (Clickable -> Health Checks Modal) -->
             <div class="focus-card glass-panel clickable" id="focusGoalCard" role="button" tabindex="0">
               <div class="focus-head">
-                <span class="focus-ico"><i data-ci="target"></i></span>
-                <span class="focus-title" data-i18n="focus_title">Bugünkü Bakım Hedefi</span>
-                <span class="focus-ratio" id="focusRatioText">0 / 5</span>
-                <span class="focus-open-chip" data-i18n="focus_open_hint">Hedefleri Gör ›</span>
+                <span class="focus-ico"><i data-ci="shield-check"></i></span>
+                <span class="focus-title" data-i18n="focus_title">Sistem Durumu</span>
+                <span class="focus-ratio" id="focusRatioText">—</span>
+                <span class="focus-open-chip" data-i18n="focus_open_hint">İncele ›</span>
               </div>
-              <div class="focus-sub" id="focusSubText" data-i18n="focus_sub">5 kategorilik 1 dakikalık sağlık kontrolü hazır — tıklayıp hedefleri yönet</div>
-              <div class="neon-bar-track lg"><div class="neon-bar-fill cyan-violet" id="focusProgressBar" style="width: 20%"></div></div>
+              <div class="focus-sub" id="focusSubText" data-i18n="focus_sub">Temel sistem sağlık kontrolleri izleniyor — yalnızca ihtiyaç varsa öneri sunulur.</div>
+              <div class="neon-bar-track lg"><div class="neon-bar-fill cyan-violet" id="focusProgressBar" style="width: 100%"></div></div>
             </div>
           </div>
 
@@ -130,8 +130,8 @@
               <div class="flow-metric-row">
                 <span class="flow-ico"><i data-ci="target"></i></span>
                 <div class="flow-m-copy">
-                  <span class="flow-m-lbl" data-i18n="flow_goals">BAKIM HEDEFİ</span>
-                  <span class="flow-m-val" id="flowGoalsVal">0 / 5</span>
+                  <span class="flow-m-lbl" data-i18n="flow_goals">SİSTEM DURUMU</span>
+                  <span class="flow-m-val" id="flowGoalsVal">—</span>
                 </div>
               </div>
               <div class="flow-metric-row">
@@ -555,17 +555,16 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 2: C: DİSK TEMİZLEME ==================== -->
+      <!-- ==================== VIEW 2: DEPOLAMA & DİSK TEMİZLEME MERKEZİ ==================== -->
       <section class="page-view" id="view-cleanup" data-view="cleanup">
         <div class="glass-panel section-hero">
           <div>
-            <h2 class="title-with-ico"><i data-ci="disk"></i> <span data-i18n="cleanup_title">C: Disk Temizleme Merkezi</span></h2>
+            <h2 class="title-with-ico"><i data-ci="disk"></i> <span data-i18n="cleanup_title">Depolama & Disk Temizleme Merkezi</span></h2>
             <p class="muted" id="cleanupSubtitle" data-i18n="cleanup_sub">
-              Yalnızca C: diskini tarar — Belgelerim (Documents) hariç tutulur. %100 Geri Alınabilir.
+              SSD sağlığı, görsel disk haritası, önbellek temizliği, indirilenler ve geliştirici diskleri tek merkezde — %100 geri alınabilir.
             </p>
           </div>
           <div class="hero-btn-group">
-            <button type="button" class="btn-glass-pill" data-ai-act="open_tool" data-ai-payload="storage"><i data-ci="radar"></i> <span data-i18n="tool_storage">SSD & Disk Haritası</span></button>
             <button type="button" class="btn-glass-pill" id="cleanupSelectAllBtn"><i data-ci="check"></i> <span data-i18n="btn_sel_all">Tümünü Seç</span></button>
             <button type="button" class="btn-glass-pill violet" id="cleanupUndoTopBtn" disabled><i data-ci="history"></i> <span data-i18n="btn_undo_last">Son Temizliği Geri Al</span></button>
             <button type="button" class="btn-neon-primary" id="cleanupScanBtn"><i data-ci="refresh"></i> <span data-i18n="btn_scan_c">C: Diskini Tara</span></button>
@@ -573,55 +572,80 @@
         </div>
 
         <div class="cleanup-mode-bar">
-          <div class="pill-tabs">
-            <button type="button" class="pill-tab active" data-clean-tab="cookies"><i data-ci="broom"></i> <span data-i18n="tab_cookies">Çerez & Önbellek (C:)</span></button>
-            <button type="button" class="pill-tab" data-clean-tab="duplicates"><i data-ci="copy"></i> <span data-i18n="tab_dups">C: Gereksiz Dosyalar (Belgelerim Hariç)</span></button>
-            <button type="button" class="pill-tab" data-clean-tab="downloads"><i data-ci="download"></i> <span data-i18n="tab_downloads">İndirilenler Yaşam Döngüsü</span></button>
+          <div class="pill-tabs scroll-row" role="tablist" aria-label="Depolama ve Temizlik Sekmeleri">
+            <button type="button" role="tab" id="cleanTabCookies" aria-selected="true" class="pill-tab active" data-clean-tab="cookies"><i data-ci="broom"></i> <span data-i18n="tab_cookies">Çerez & Önbellek (C:)</span></button>
+            <button type="button" role="tab" id="cleanTabStorage" aria-selected="false" class="pill-tab" data-clean-tab="storage"><i data-ci="radar"></i> <span data-i18n="tab_storage">SSD & Disk Haritası</span></button>
+            <button type="button" role="tab" id="cleanTabDuplicates" aria-selected="false" class="pill-tab" data-clean-tab="duplicates"><i data-ci="copy"></i> <span data-i18n="tab_dups">C: Gereksiz Dosyalar</span></button>
+            <button type="button" role="tab" id="cleanTabDownloads" aria-selected="false" class="pill-tab" data-clean-tab="downloads"><i data-ci="download"></i> <span data-i18n="tab_downloads">İndirilenler</span></button>
+            <button type="button" role="tab" id="cleanTabDevDisks" aria-selected="false" class="pill-tab" data-clean-tab="devdisks"><i data-ci="disk"></i> <span data-i18n="tab_devdisks">Geliştirici & AI Diskleri</span></button>
           </div>
           <div class="shield-badge"><i data-ci="shield-check"></i> <span data-i18n="shield_text">Yalnızca C: • Belgelerim Korunur</span></div>
         </div>
 
-        <div class="glass-panel list-card" id="cleanupCookiesPanel">
-          <div class="cleanup-list" id="cleanupItemsList"></div>
-          <div id="cleanupUndoListWrap"></div>
-          <div class="list-footer">
-            <div>
-              <strong id="cleanupSelSummary">—</strong>
-              <div class="muted sm" id="cleanupFeedback" data-i18n="cleanup_safe_note">Temizlenen dosyalar geri alma kasasına yedeklenir — tek tıkla geri yükleyebilirsiniz.</div>
-            </div>
-            <div class="hero-btn-group">
-              <button type="button" class="btn-glass-pill" id="cleanupUndoFooterBtn" disabled><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
-              <button type="button" class="btn-neon-primary" id="cleanupRunBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_clean_now">Tek Tıkla Temizle</span></button>
+        <div role="tabpanel" aria-labelledby="cleanTabCookies" id="cleanupCookiesPanel">
+          <div class="glass-panel list-card">
+            <div class="cleanup-list" id="cleanupItemsList"></div>
+            <div id="cleanupUndoListWrap"></div>
+            <div class="list-footer">
+              <div>
+                <strong id="cleanupSelSummary">—</strong>
+                <div class="muted sm" id="cleanupFeedback" data-i18n="cleanup_safe_note">Temizlenen dosyalar geri alma kasasına yedeklenir — tek tıkla geri yükleyebilirsiniz.</div>
+              </div>
+              <div class="hero-btn-group">
+                <button type="button" class="btn-glass-pill" id="cleanupUndoFooterBtn" disabled><i data-ci="history"></i> <span data-i18n="btn_undo">Geri Al</span></button>
+                <button type="button" class="btn-neon-primary" id="cleanupRunBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_clean_now">Tek Tıkla Temizle</span></button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="glass-panel list-card hidden" id="cleanupDuplicatesPanel">
-          <div class="cleanup-list" id="duplicatesList"></div>
-          <div class="list-footer">
-            <div>
-              <strong id="dupSelSummary">—</strong>
-              <div class="muted sm" id="dupFeedback" data-i18n="dup_safe_note">Seçilen kopyalar kalıcı silinmez, Windows Geri Dönüşüm Kutusuna taşınır.</div>
+        <div role="tabpanel" aria-labelledby="cleanTabStorage" id="cleanupStoragePanel" hidden>
+          <div class="glass-panel tool-stage" id="cleanupStorageStage"></div>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabDuplicates" id="cleanupDuplicatesPanel" hidden>
+          <div class="glass-panel list-card">
+            <div class="cleanup-list" id="duplicatesList"></div>
+            <div class="list-footer">
+              <div>
+                <strong id="dupSelSummary">—</strong>
+                <div class="muted sm" id="dupFeedback" data-i18n="dup_safe_note">Seçilen kopyalar kalıcı silinmez, Windows Geri Dönüşüm Kutusuna taşınır.</div>
+              </div>
+              <button type="button" class="btn-danger-pill" id="recycleDupsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
             </div>
-            <button type="button" class="btn-danger-pill" id="recycleDupsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
           </div>
         </div>
 
-        <div class="glass-panel list-card hidden" id="cleanupDownloadsPanel">
-          <div class="dl-lifecycle-bar" id="dlLifecycleBar">
-            <div class="dl-bar-stats" id="dlLifecycleStats"></div>
-            <div class="hero-btn-group">
-              <button type="button" class="btn-glass-pill sm-pill" id="dlSelectRecBtn"><i data-ci="check"></i> <span data-i18n="btn_dl_select_rec">Önerilenleri Seç</span></button>
-              <button type="button" class="btn-glass-pill sm-pill" id="dlRefreshBtn"><i data-ci="refresh"></i> <span data-i18n="btn_refresh">Yenile</span></button>
+        <div role="tabpanel" aria-labelledby="cleanTabDownloads" id="cleanupDownloadsPanel" hidden>
+          <div class="glass-panel list-card">
+            <div class="dl-lifecycle-bar" id="dlLifecycleBar">
+              <div class="dl-bar-stats" id="dlLifecycleStats"></div>
+              <div class="hero-btn-group">
+                <button type="button" class="btn-glass-pill sm-pill" id="dlSelectRecBtn"><i data-ci="check"></i> <span data-i18n="btn_dl_select_rec">Önerilenleri Seç</span></button>
+                <button type="button" class="btn-glass-pill sm-pill" id="dlRefreshBtn"><i data-ci="refresh"></i> <span data-i18n="btn_refresh">Yenile</span></button>
+              </div>
+            </div>
+            <div class="cleanup-list" id="downloadsLifecycleList"></div>
+            <div class="list-footer">
+              <div>
+                <strong id="dlSelSummary">—</strong>
+                <div class="muted sm" id="dlFeedback" data-i18n="dl_safe_note">Seçilen dosyalar kalıcı silinmez; Windows Geri Dönüşüm Kutusuna taşınır ve denetim günlüğüne kaydedilir.</div>
+              </div>
+              <button type="button" class="btn-danger-pill" id="recycleDownloadsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
             </div>
           </div>
-          <div class="cleanup-list" id="downloadsLifecycleList"></div>
-          <div class="list-footer">
-            <div>
-              <strong id="dlSelSummary">—</strong>
-              <div class="muted sm" id="dlFeedback" data-i18n="dl_safe_note">Seçilen dosyalar kalıcı silinmez; Windows Geri Dönüşüm Kutusuna taşınır ve denetim günlüğüne kaydedilir.</div>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabDevDisks" id="cleanupDevDisksPanel" hidden>
+          <div class="glass-panel list-card">
+            <div class="card-head">
+              <div>
+                <h3 class="title-with-ico" style="margin:0;"><i data-ci="disk"></i> <span data-i18n="devdisks_title">Yerel AI & Geliştirici Disk Alanları (Salt Okunur)</span></h3>
+                <div class="muted sm" data-i18n="devdisks_sub">Ollama, HuggingFace, WSL2, npm ve Docker önbellek boyutlarını izleyin — otomatik silme yapılmaz.</div>
+              </div>
+              <button type="button" class="btn-glass-pill sm-pill" id="devDisksRefreshBtn"><i data-ci="refresh"></i> <span data-i18n="btn_refresh">Yenile</span></button>
             </div>
-            <button type="button" class="btn-danger-pill" id="recycleDownloadsBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_dups">Geri Dönüşüm Kutusuna Taşı</span></button>
+            <div class="cleanup-list" id="cleanupDevDisksList"></div>
           </div>
         </div>
       </section>
@@ -732,11 +756,10 @@
           <div class="pill-tabs wrap" id="toolsSubTabs">
             <button type="button" class="pill-tab active" data-tool="specs"><i data-ci="cpu"></i> <span data-i18n="tool_specs">Donanım & İzleme</span></button>
             <button type="button" class="pill-tab" data-tool="stutter"><i data-ci="radar"></i> <span data-i18n="tool_stutter">Windows Hata Merkezi</span></button>
-            <button type="button" class="pill-tab" data-tool="storage"><i data-ci="disk"></i> <span data-i18n="tool_storage">SSD & Disk Haritası</span></button>
-            <button type="button" class="pill-tab" data-tool="thermal"><i data-ci="thermometer"></i> <span data-i18n="tool_thermal">Isı & Fan</span></button>
+            <button type="button" class="pill-tab" data-tool="thermal"><i data-ci="thermometer"></i> <span data-i18n="tool_thermal">Termal İzleme</span></button>
             <button type="button" class="pill-tab" data-tool="drivers"><i data-ci="driver"></i> <span data-i18n="tool_drv">Sürücüler</span></button>
             <button type="button" class="pill-tab" data-tool="integrity"><i data-ci="shield-check"></i> <span data-i18n="tool_sys">Sistem Bütünlüğü</span></button>
-            <button type="button" class="pill-tab" data-tool="bloat"><i data-ci="bolt"></i> <span data-i18n="tool_bloat">Bloatware & Disk</span></button>
+            <button type="button" class="pill-tab" data-tool="bloat"><i data-ci="bolt"></i> <span data-i18n="tool_bloat">Arka Plan Yükleri</span></button>
             <button type="button" class="pill-tab" data-tool="optimizer"><i data-ci="sliders"></i> <span data-i18n="tool_opt">Tekil İnce Ayarlar</span></button>
           </div>
         </div>
@@ -760,7 +783,7 @@
       </button>
       <button type="button" class="dock-btn" data-nav="cleanup">
         <span class="dock-orb"><i data-ci="disk"></i></span>
-        <span class="dock-lbl" data-i18n="nav_cleanup">Disk Temizle</span>
+        <span class="dock-lbl" data-i18n="nav_cleanup">Depolama</span>
       </button>
       <button type="button" class="dock-btn" data-nav="backups">
         <span class="dock-orb"><i data-ci="history"></i></span>
@@ -803,16 +826,16 @@
     </div>
   </dialog>
 
-  <!-- Native Modal Dialog: Today's Maintenance Goals -->
+  <!-- Native Modal Dialog: System Health Checks -->
   <dialog id="focusGoalsModal" class="cosmic-dialog" closedby="any" aria-labelledby="focusGoalsTitle">
     <div class="dialog-inner">
       <div class="dialog-header">
-        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="target"></i></div>
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="shield-check"></i></div>
         <div class="dialog-head-copy">
-          <h1 id="focusGoalsTitle" data-i18n="goals_modal_title">Bugünkü Bakım Hedefleri</h1>
-          <div class="dialog-sub" id="focusGoalsSub" data-i18n="goals_modal_sub">Hedefleri durumuna göre tek tek veya topluca gerçekleştirin (%100 Geri Alınabilir)</div>
+          <h1 id="focusGoalsTitle" data-i18n="goals_modal_title">Sistem Sağlık Kontrolleri</h1>
+          <div class="dialog-sub" id="focusGoalsSub" data-i18n="goals_modal_sub">Yalnızca ihtiyaç olan alanları seçip uygulayın — gereksiz günlük temizlik yapmaz (%100 Geri Alınabilir)</div>
         </div>
-        <div class="dialog-score-pill" id="focusGoalsRatioPill">0 / 5</div>
+        <div class="dialog-score-pill" id="focusGoalsRatioPill">—</div>
       </div>
 
       <div style="padding: 10px 18px 0;">
@@ -822,12 +845,12 @@
       <div class="dialog-stream" id="focusGoalsList"></div>
 
       <div class="dialog-footer">
-        <span class="muted sm" id="focusGoalsFeedback" data-i18n="goals_safe_note">Her hedef öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsin.</span>
+        <span class="muted sm" id="focusGoalsFeedback" data-i18n="goals_safe_note">Her iyileştirme öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsiniz.</span>
         <div class="hero-btn-group">
           <form method="dialog">
             <button type="submit" value="cancel" class="btn-glass-pill" autofocus data-i18n="btn_close">Kapat</button>
           </form>
-          <button type="button" class="btn-neon-primary" id="runAllPendingGoalsBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_run_goals">Bekleyen Hedefleri Gerçekleştir</span></button>
+          <button type="button" class="btn-neon-primary" id="runAllPendingGoalsBtn"><i data-ci="sparkle"></i> <span data-i18n="btn_run_goals">Önerileri Uygula</span></button>
         </div>
       </div>
     </div>

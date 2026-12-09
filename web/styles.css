@@ -618,6 +618,20 @@ body.win-inactive *::after {
   background: var(--surface-2); border: 1px solid var(--glass-border);
 }
 .pill-tabs.wrap { flex-wrap: wrap; border-radius: 16px; }
+.pill-tabs.scroll-row {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+  scrollbar-width: none; scroll-snap-type: inline proximity;
+}
+.pill-tabs.scroll-row::-webkit-scrollbar { display: none; }
+.pill-tabs.scroll-row .pill-tab { flex: none; scroll-snap-align: start; position: relative; }
+.pill-tab[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 3px;
+  border-block-end: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 2px;
+}
+[role="tabpanel"][hidden] { display: none !important; }
 .pill-tab {
   border: 0; background: transparent; color: var(--text-sec);
   padding: 6px 14px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; cursor: pointer;
@@ -912,11 +926,33 @@ body.win-inactive *::after {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
 .thermal-temp-big {
-  font-size: 28px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1;
+  font-size: 30px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1;
 }
-.thermal-curve-canvas {
-  width: 100%; height: 155px; display: block;
-  border-radius: 12px; background: var(--surface-2);
+.thermal-meter-track {
+  width: 100%; height: 8px; border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
+  overflow: hidden;
+}
+.thermal-meter-fill {
+  height: 100%; border-radius: var(--radius-pill);
+  transition: width 0.35s ease;
+}
+.thermal-stat-list {
+  display: flex; flex-direction: column; gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+}
+.thermal-stat-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px;
+}
+.thermal-stat-k { color: var(--text-sec); }
+.thermal-stat-v { color: var(--text-main); font-weight: 700; text-align: right; }
+.thermal-policy-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border-radius: 14px;
+  background: var(--surface-row);
   border: 1px solid rgba(var(--accent-rgb), 0.2);
 }
 

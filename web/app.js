@@ -15,21 +15,21 @@
       btn_scan: 'Hızlı Bakım Tara',
       hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
       hero_quote: '"Tek kapsül. Sıfır tereddüt. Her değişiklik öncesi otomatik yedekle %100 geri alınabilir PC optimizasyonu."',
-      focus_title: 'Bugünkü Bakım Hedefi',
-      focus_open_hint: 'Hedefleri Gör ›',
-      focus_sub: '5 kategorilik 1 dakikalık sağlık kontrolü hazır — tıklayıp hedefleri yönet',
-      goals_modal_title: 'Bugünkü Bakım Hedefleri',
-      goals_modal_sub: 'Hedefleri durumuna göre tek tek veya topluca gerçekleştirin (%100 Geri Alınabilir)',
-      goals_safe_note: "Her hedef öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsin.",
-      celeb_title: 'Tüm Günlük Hedefler Tamamlandı!',
-      celeb_sub: '5 / 5 bakım hedefi başarıyla gerçekleştirildi ve kalıcı olarak kaydedildi.',
+      focus_title: 'Sistem Durumu',
+      focus_open_hint: 'İncele ›',
+      focus_sub: 'Temel sistem sağlık kontrolleri izleniyor — yalnızca ihtiyaç varsa öneri sunulur.',
+      goals_modal_title: 'Sistem Sağlık Kontrolleri',
+      goals_modal_sub: 'Yalnızca ihtiyaç olan alanları seçip uygulayın — gereksiz günlük temizlik yapmaz (%100 Geri Alınabilir)',
+      goals_safe_note: "Her iyileştirme öncesi otomatik yedek alınır — Yedek & Geri Al'dan döndürebilirsiniz.",
+      celeb_title: 'Sistem Kontrolleri Güncel',
+      celeb_sub: 'Tüm sistem kontrolleri temiz durumda.',
       btn_close: 'Kapat',
-      btn_run_goals: 'Bekleyen Hedefleri Gerçekleştir',
+      btn_run_goals: 'Önerileri Uygula',
       flow_cpu: 'CPU YÜKÜ',
       flow_ram: 'RAM BELLEK',
       flow_disk: 'C: BOŞ ALAN',
       flow_temp: 'GPU & ISI',
-      flow_goals: 'BAKIM HEDEFİ',
+      flow_goals: 'SİSTEM DURUMU',
       flow_guard: 'CANLI KORUMA',
       flow_health_lbl: 'SİSTEM',
       kpi_cpu: 'CPU Yükü',
@@ -67,14 +67,18 @@
       launcher_desc: 'Oyun, dengeli günlük kullanım (film/tarayıcı/sosyal medya), kurgu veya iş istasyonu modunu tek tıkla başlat — işlem öncesi otomatik yedek alınır.',
       btn_start_capsule: 'Kapsülü Başlat',
       btn_dry_run_short: 'Önizle (Dry-Run)',
-      cleanup_title: 'C: Disk Temizleme Merkezi',
-      cleanup_sub: 'Yalnızca C: diskini tarar — Belgelerim (Documents) hariç tutulur. %100 Geri Alınabilir.',
+      cleanup_title: 'Depolama & Disk Temizleme Merkezi',
+      cleanup_sub: 'SSD sağlığı, görsel disk haritası, önbellek temizliği, indirilenler ve geliştirici diskleri tek merkezde — %100 geri alınabilir.',
       btn_sel_all: 'Tümünü Seç',
       btn_undo_last: 'Son Temizliği Geri Al',
       btn_scan_c: 'C: Diskini Tara',
       tab_cookies: 'Çerez & Önbellek (C:)',
-      tab_dups: 'C: Gereksiz Dosyalar (Belgelerim Hariç)',
-      tab_downloads: 'İndirilenler Yaşam Döngüsü',
+      tab_storage: 'SSD & Disk Haritası',
+      tab_dups: 'C: Gereksiz Dosyalar',
+      tab_downloads: 'İndirilenler',
+      tab_devdisks: 'Geliştirici & AI Diskleri',
+      devdisks_title: 'Yerel AI & Geliştirici Disk Alanları (Salt Okunur)',
+      devdisks_sub: 'Ollama, HuggingFace, WSL2, npm ve Docker önbellek boyutlarını izleyin — otomatik silme yapılmaz.',
       btn_dl_select_rec: 'Önerilenleri Seç',
       btn_refresh: 'Yenile',
       dl_safe_note: 'Seçilen dosyalar kalıcı silinmez; Windows Geri Dönüşüm Kutusuna taşınır ve denetim günlüğüne kaydedilir.',
@@ -108,9 +112,9 @@
       tool_stutter: 'Windows Hata Merkezi',
       tool_storage: 'SSD & Disk Haritası',
       tool_findings: 'Bulgular',
-      tool_bloat: 'Bloatware & Disk',
+      tool_bloat: 'Arka Plan Yükleri',
       tool_opt: 'Tekil İnce Ayarlar',
-      tool_thermal: 'Isı & Fan',
+      tool_thermal: 'Termal İzleme',
       tool_sys: 'Sistem Bütünlüğü',
       tool_drv: 'Sürücüler',
       nav_home: 'Kapsül',
@@ -136,7 +140,7 @@
       netq_safe_note: 'Değişiklik öncesi 4 kayıt anahtarının tam durumu (yoksa "tanımlı değil" bilgisiyle) BackupSnapshot yedeğine alınır; tek tıkla eksiksiz geri döner.',
       btn_netq_apply: 'Düşük Gecikme Modunu Uygula',
       btn_netq_revert: 'Varsayılan Ağ Ayarlarına Dön',
-      nav_cleanup: 'Disk Temizle',
+      nav_cleanup: 'Depolama',
       nav_backups: 'Yedek & Geri Al',
       nav_ai: 'AI Asistan',
       nav_tools: 'Araçlar',
@@ -150,21 +154,21 @@
       btn_scan: 'Quick Health Scan',
       hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
       hero_quote: '"One capsule. Zero guesswork. 100% reversible PC optimization with automatic snapshots before every change."',
-      focus_title: "Today's Maintenance Focus",
-      focus_open_hint: 'View Goals ›',
-      focus_sub: '1-minute 5-category health check ready — click to manage goals',
-      goals_modal_title: "Today's Maintenance Goals",
-      goals_modal_sub: 'Complete goals individually or all at once based on live status (100% Reversible)',
-      goals_safe_note: 'Every goal creates an automatic backup first — revert anytime from Backup & Undo.',
-      celeb_title: 'All Daily Goals Completed!',
-      celeb_sub: '5 / 5 maintenance goals completed and permanently saved.',
+      focus_title: 'System Status',
+      focus_open_hint: 'Inspect ›',
+      focus_sub: 'Core system health checks are monitored — suggestions appear only when needed.',
+      goals_modal_title: 'System Health Checks',
+      goals_modal_sub: 'Apply only what actually needs attention — no unnecessary daily chores (100% Reversible)',
+      goals_safe_note: 'An automatic backup is saved before any change — revert anytime from Backup & Undo.',
+      celeb_title: 'System Checks Healthy',
+      celeb_sub: 'All core system checks are clean.',
       btn_close: 'Close',
-      btn_run_goals: 'Complete Pending Goals',
+      btn_run_goals: 'Apply Suggestions',
       flow_cpu: 'CPU LOAD',
       flow_ram: 'RAM MEMORY',
       flow_disk: 'C: FREE SPACE',
       flow_temp: 'GPU & TEMP',
-      flow_goals: 'DAILY GOALS',
+      flow_goals: 'SYS STATUS',
       flow_guard: 'LIVE GUARD',
       flow_health_lbl: 'SYSTEM',
       kpi_cpu: 'CPU Load',
@@ -202,14 +206,18 @@
       launcher_desc: 'Launch Gaming, Balanced Daily Use (movies/browsing/social media), Editing, or Workstation mode in one click — auto-snapshot saved first.',
       btn_start_capsule: 'Start Capsule',
       btn_dry_run_short: 'Preview (Dry-Run)',
-      cleanup_title: 'C: Disk Cleanup Center',
-      cleanup_sub: 'Scans C: drive only — Documents strictly excluded. 100% Reversible.',
+      cleanup_title: 'Storage & Disk Cleanup Hub',
+      cleanup_sub: 'SSD health, visual disk map, cache cleanup, downloads & dev footprints in one hub — 100% reversible.',
       btn_sel_all: 'Select All',
       btn_undo_last: 'Undo Last Cleanup',
       btn_scan_c: 'Scan C: Drive',
       tab_cookies: 'Cookies & Caches (C:)',
-      tab_dups: 'C: Unnecessary Files (No Docs)',
-      tab_downloads: 'Downloads Lifecycle',
+      tab_storage: 'SSD & Disk Map',
+      tab_dups: 'C: Duplicates',
+      tab_downloads: 'Downloads',
+      tab_devdisks: 'Dev & AI Disks',
+      devdisks_title: 'Local AI & Developer Disk Footprints (Read-Only)',
+      devdisks_sub: 'Inspect Ollama, HuggingFace, WSL2, npm & Docker cache sizes — never auto-deleted.',
       btn_dl_select_rec: 'Select Recommended',
       btn_refresh: 'Refresh',
       dl_safe_note: 'Selected files are never permanently deleted; they move to the Windows Recycle Bin and are logged.',
@@ -243,9 +251,9 @@
       tool_stutter: 'Windows Error Center',
       tool_storage: 'SSD & Disk Map',
       tool_findings: 'Findings',
-      tool_bloat: 'Bloatware & Disk',
+      tool_bloat: 'Background Loads',
       tool_opt: 'Single Tweaks',
-      tool_thermal: 'Thermal & Fan',
+      tool_thermal: 'Thermal Monitor',
       tool_sys: 'System Integrity',
       tool_drv: 'Drivers',
       nav_home: 'Capsules',
@@ -271,7 +279,7 @@
       netq_safe_note: 'Before changes, all 4 registry keys (including absent-key state) are saved to a BackupSnapshot and restored identically in 1 click.',
       btn_netq_apply: 'Apply Low-Latency Mode',
       btn_netq_revert: 'Restore Default Network Settings',
-      nav_cleanup: 'Disk Cleanup',
+      nav_cleanup: 'Storage',
       nav_backups: 'Backup & Undo',
       nav_ai: 'AI Assistant',
       nav_tools: 'Tools',
@@ -843,11 +851,14 @@
       }
       if (goalsEl) {
         const cats = state.scan ? (state.scan.quick_health || []) : [];
-        const tot = cats.length || 5;
-        const done = cats.length
-          ? cats.filter((c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id)).length
-          : state.completedGoals.size;
-        goalsEl.textContent = `${done} / ${tot}`;
+        if (!cats.length) {
+          goalsEl.textContent = '—';
+        } else {
+          const pending = cats.filter((c) => !(c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id))).length;
+          goalsEl.textContent = pending === 0
+            ? tr('Sorun Yok', 'All Clear')
+            : tr(`${pending} Öneri`, `${pending} Item`);
+        }
       }
       if (guardEl) {
         guardEl.textContent = state.guardEnabled ? tr('AKTİF', 'ACTIVE') : tr('KAPALI', 'OFF');
@@ -1406,18 +1417,25 @@
         : tr('Sistem dengeli! Düzenli C: Disk Temizleme ile hızını koruyabilirsin.', 'System balanced! Keep it fast with periodic C: Disk Cleanup.');
     }
 
-    // Quick Health 5 Categories + Today's Maintenance Goals Sync
+    // Quick Health 5 Categories + Live System Status Summary
     const isGoalDone = (c) => c.severity === 'clean' || c.status_level === 'ok' || state.completedGoals.has(c.cat_id);
     const qhList = $('#quickHealthList');
     const cats = scan ? (scan.quick_health || []) : [];
     const doneCount = cats.filter((c) => isGoalDone(c)).length;
     const totalGoals = cats.length || 5;
-    $('#focusRatioText').textContent = `${doneCount} / ${totalGoals}`;
-    $('#focusProgressBar').style.width = `${Math.max(doneCount > 0 ? 18 : 10, Math.round((doneCount / totalGoals) * 100))}%`;
+    const pendingCount = cats.length ? Math.max(0, totalGoals - doneCount) : 0;
+    $('#focusRatioText').textContent = !cats.length
+      ? tr('Taranıyor...', 'Scanning...')
+      : (pendingCount === 0
+        ? tr('Sorun Yok', 'All Clear')
+        : tr(`${pendingCount} Öneri Var`, `${pendingCount} Suggestions`));
+    $('#focusProgressBar').style.width = !cats.length
+      ? '30%'
+      : `${Math.max(doneCount > 0 ? 18 : 10, Math.round((doneCount / totalGoals) * 100))}%`;
     if (cats.length) {
-      $('#focusSubText').textContent = doneCount >= totalGoals
-        ? tr('Bugünkü tüm bakım hedeflerin tamamlandı! Tıklayıp detayları gör.', 'All maintenance goals completed today! Click to review.')
-        : tr(`${totalGoals - doneCount} bekleyen bakım hedefin var — tıklayıp tek tek veya topluca gerçekleştir.`, `${totalGoals - doneCount} maintenance goal(s) pending — click to complete.`);
+      $('#focusSubText').textContent = pendingCount === 0
+        ? tr('Tüm temel sistem kontrolleri normal — ek bakım gerekmiyor.', 'All core system checks look healthy — no maintenance needed.')
+        : tr(`${pendingCount} alanda iyileştirme fırsatı tespit edildi — tıklayıp önizle ve seçerek uygula.`, `${pendingCount} area(s) can be improved — click to review and apply selectively.`);
     }
 
     if (!cats.length) {
@@ -2011,8 +2029,8 @@
         phases: [
           tr('1/4 • GPU canlı sıcaklık, güç ve fan devri okunuyor...', '1/4 • Reading live GPU temp, power & fan speed...'),
           tr('2/4 • İşlemci ve anakart sensörleri örnekleniyor...', '2/4 • Sampling processor and motherboard sensors...'),
-          tr('3/4 • Aktif soğutma eğrisi senkronize ediliyor...', '3/4 • Syncing active cooling curve profile...'),
-          tr('4/4 • Canlı termal grafikler hazırlanıyor...', '4/4 • Preparing live thermal charts...'),
+          tr('3/4 • Windows soğutma ilkesi kontrol ediliyor...', '3/4 • Checking Windows cooling policy...'),
+          tr('4/4 • Termal sensör özeti hazırlanıyor...', '4/4 • Preparing thermal sensor summary...'),
         ],
       },
       bloat: {
@@ -2355,8 +2373,13 @@
       if (t === 'bloat') {
         const data = await apiGet('/api/tools/bloatware');
         if (!(await scanCtrl.finish()) || isStale()) return;
+        state.devDisks = data.dev_disks || [];
         stage.innerHTML = `
-          <h3 class="title-with-ico">${ci('bolt')} <span>${tr('Windows Suçlu Radarı & Geliştirici Disk Envanteri', 'Windows Villain Radar & Developer Disk Inventory')}</span></h3>
+          <div class="card-head">
+            <h3 class="title-with-ico">${ci('bolt')} <span>${tr('Windows Arka Plan Yükleri (Suçlu Radarı)', 'Windows Background Loads (Process Radar)')}</span></h3>
+            <button type="button" class="btn-glass-pill sm-pill" id="bloatOpenDevDisksBtn">${ci('disk')} ${tr('Geliştirici & AI Diskleri →', 'Dev & AI Disks →')}</button>
+          </div>
+          <div class="muted sm" style="margin:-6px 0 6px;">${tr('OEM yardımcı yazılımları, WebView2 ve arama indeksleyici kümelerinin anlık bellek/süreç yükü.', 'Live memory & process footprint of OEM helpers, WebView2, and indexing clusters.')}</div>
           <div class="specs-grid">${(data.villains || []).map((v) => {
             const vName = v.name || v.title || '';
             const vVal = v.value || (v.process_count ? `${v.process_count} ${tr('süreç', 'procs')} • ${Math.round(v.ram_mb || 0)} MB` : (v.status || '—'));
@@ -2368,19 +2391,11 @@
               <div class="task-meta">${escHtml(v.detail || '')}</div>
             </div>`;
           }).join('')}
-          </div>
-          <div class="card-head" style="margin-top:8px;">
-            <h3 class="sub-h3" style="margin:0;">${tr('Yerel AI & Geliştirici Disk Alanları (Salt Okunur)', 'Local AI & Developer Disk Footprints (Read-Only)')}</h3>
-            <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
-          </div>
-          <div class="cleanup-list">${(data.dev_disks || []).map((d) => `
-            <div class="task-row">
-              <div class="task-copy">
-                <div class="task-title">${escHtml(d.name)} <span class="badge-pill ${d.exists || d.installed ? 'cyan' : ''}">${escHtml(d.size_human)}</span></div>
-                <div class="task-meta">${escHtml(d.path)} — ${escHtml(d.hint)}</div>
-              </div>
-            </div>`).join('')}
           </div>`;
+        $('#bloatOpenDevDisksBtn')?.addEventListener('click', () => {
+          switchView('cleanup');
+          openCleanupTab('devdisks', false);
+        });
       } else if (t === 'optimizer') {
         const snap = await apiGet('/api/tools/optimizer');
         if (!(await scanCtrl.finish()) || isStale()) return;
@@ -2421,7 +2436,6 @@
         const data = await apiGet('/api/tools/thermal');
         if (!(await scanCtrl.finish()) || isStale()) return;
         const sn = data.snapshot;
-        const pts = data.curve_points || [];
         const tempBadge = (val) => {
           if (val == null) return `<span class="badge-pill">—</span>`;
           if (val >= 78) return `<span class="badge-pill danger">${tr('Sıcak', 'Hot')}</span>`;
@@ -2429,63 +2443,105 @@
           return `<span class="badge-pill ok">${tr('Serin', 'Cool')}</span>`;
         };
         const tempColor = (val, fallback) => (val == null ? fallback : (val >= 78 ? '#fb7185' : (val >= 62 ? '#fbbf24' : fallback)));
-        const gpuDetail = [
-          sn.gpu_name || tr('Ekran Kartı', 'Graphics Card'),
-          sn.gpu_power_w != null ? `${sn.gpu_power_w.toFixed(0)} W` : '',
-          sn.gpu_fan_pct != null ? `Fan %${sn.gpu_fan_pct}` : '',
-          sn.gpu_util_pct != null ? `${tr('Yük', 'Load')} %${sn.gpu_util_pct}` : '',
-        ].filter(Boolean).join(' • ');
-        const cpuDetail = `${sn.cpu_source || ''}${sn.cpu_fan_rpm ? ` • ${sn.cpu_fan_rpm} RPM` : ''}`;
-        const moboDetail = `${sn.mobo_source || ''}${sn.case_fan_rpm ? ` • ${tr('Kasa Fanı', 'Case Fan')} ${sn.case_fan_rpm} RPM` : ''}`;
+        const tempPct = (val) => (val == null ? 0 : Math.max(4, Math.min(100, Math.round(val))));
+        const isPassive = data.profile === 'Sessiz';
+        const gpuTemp = sn.gpu_temp_c != null ? `${Math.round(sn.gpu_temp_c)} °C` : '—';
+        const cpuTemp = sn.cpu_temp_c != null ? `${sn.cpu_is_live ? '' : '~'}${Math.round(sn.cpu_temp_c)} °C` : '—';
+        const moboTemp = sn.mobo_temp_c != null ? `${sn.mobo_is_live ? '' : '~'}${Math.round(sn.mobo_temp_c)} °C` : '—';
 
         stage.innerHTML = `
           <div class="card-head">
-            <h3 class="title-with-ico">${ci('thermometer')} <span>${tr('Canlı Termal Sensörler (İşlemci • GPU • Anakart) & Fan Eğrileri', 'Live Thermal Sensors (CPU • GPU • Motherboard) & Fan Curves')}</span></h3>
-            <div class="hero-btn-group">
-              ${[
-                ['Sessiz', tr('Sessiz', 'Quiet')],
-                ['Otomatik', tr('Otomatik', 'Auto')],
-                ['Performans', tr('Performans', 'Performance')],
-                ['Turbo', 'Turbo'],
-              ].map(([key, lbl]) => `<button type="button" class="${key === data.profile ? 'btn-neon-primary' : 'btn-glass-pill'}" data-fan-prof="${key}">${lbl}</button>`).join('')}
-            </div>
+            <h3 class="title-with-ico">${ci('thermometer')} <span>${tr('Canlı Termal İzleme (CPU • GPU • Anakart)', 'Live Thermal Monitor (CPU • GPU • Motherboard)')}</span></h3>
+            <button type="button" class="btn-glass-pill sm-pill" id="rescanThermalBtn">${ci('refresh')} ${tr('Sensörleri Yenile', 'Refresh Sensors')}</button>
           </div>
-          <div class="muted sm" style="margin:-4px 0 12px">${tr('Kapsül geçişleri fan hızını değiştirmez (otomatikte kalır) — yalnızca buradan seçtiğinizde güncellenir.', 'Capsule switches leave fan speed on Auto — profiles only change when selected here.')}</div>
           <div class="thermal-grid-3">
             <article class="thermal-card cpu">
               <div class="thermal-card-head">
                 <span class="spec-k title-with-ico">${ci('cpu')} <span>${tr('İşlemci (CPU)', 'Processor (CPU)')}</span></span>
-                ${tempBadge(sn.cpu_temp_c)}
+                <div class="hero-btn-group">
+                  <span class="badge-pill ${sn.cpu_is_live ? 'cyan' : ''}">${sn.cpu_is_live ? tr('Canlı', 'Live') : tr('Tahmini', 'Est.')}</span>
+                  ${tempBadge(sn.cpu_temp_c)}
+                </div>
               </div>
-              <div class="thermal-temp-big" style="color:${tempColor(sn.cpu_temp_c, '#38bdf8')}">${sn.cpu_is_live ? '' : '~'}${Math.round(sn.cpu_temp_c)} °C</div>
-              <div class="task-meta">${escHtml(cpuDetail)}</div>
-              <canvas id="fanCurveCpu" class="thermal-curve-canvas" width="380" height="165"></canvas>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.cpu_temp_c, '#38bdf8')}">${cpuTemp}</div>
+              <div class="thermal-meter-track">
+                <div class="thermal-meter-fill" style="width:${tempPct(sn.cpu_temp_c)}%;background:${tempColor(sn.cpu_temp_c, '#38bdf8')}"></div>
+              </div>
+              <div class="thermal-stat-list">
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('Kaynak', 'Source')}</span>
+                  <span class="thermal-stat-v">${escHtml(sn.cpu_source || tr('Sistem Sensörü', 'System Sensor'))}</span>
+                </div>
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('CPU Fanı', 'CPU Fan')}</span>
+                  <span class="thermal-stat-v">${sn.cpu_fan_rpm ? `${sn.cpu_fan_rpm} RPM` : tr('BIOS Otomatik', 'BIOS Auto')}</span>
+                </div>
+              </div>
             </article>
 
             <article class="thermal-card gpu">
               <div class="thermal-card-head">
                 <span class="spec-k title-with-ico">${ci('gamepad')} <span>${tr('Ekran Kartı (GPU)', 'Graphics Card (GPU)')}</span></span>
-                ${tempBadge(sn.gpu_temp_c)}
+                <div class="hero-btn-group">
+                  <span class="badge-pill ${sn.gpu_temp_c != null ? 'cyan' : ''}">${sn.gpu_temp_c != null ? tr('Canlı', 'Live') : tr('Yok', 'N/A')}</span>
+                  ${tempBadge(sn.gpu_temp_c)}
+                </div>
               </div>
-              <div class="thermal-temp-big" style="color:${tempColor(sn.gpu_temp_c, '#c084fc')}">${sn.gpu_temp_c != null ? `${Math.round(sn.gpu_temp_c)} °C` : '—'}</div>
-              <div class="task-meta">${escHtml(gpuDetail)}</div>
-              <canvas id="fanCurveGpu" class="thermal-curve-canvas" width="380" height="165"></canvas>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.gpu_temp_c, '#c084fc')}">${gpuTemp}</div>
+              <div class="thermal-meter-track">
+                <div class="thermal-meter-fill" style="width:${tempPct(sn.gpu_temp_c)}%;background:${tempColor(sn.gpu_temp_c, '#c084fc')}"></div>
+              </div>
+              <div class="thermal-stat-list">
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('Model', 'Model')}</span>
+                  <span class="thermal-stat-v">${escHtml(sn.gpu_name || tr('Ekran Kartı', 'Graphics Card'))}</span>
+                </div>
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('Güç / Yük', 'Power / Load')}</span>
+                  <span class="thermal-stat-v">${sn.gpu_power_w != null ? `${sn.gpu_power_w.toFixed(0)} W` : '—'} • ${sn.gpu_util_pct != null ? `%${sn.gpu_util_pct}` : '—'}</span>
+                </div>
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('GPU Fan Devri', 'GPU Fan Speed')}</span>
+                  <span class="thermal-stat-v">${sn.gpu_fan_pct != null ? `%${sn.gpu_fan_pct}` : tr('Sürücü Otomatik', 'Driver Auto')}</span>
+                </div>
+              </div>
             </article>
 
             <article class="thermal-card mobo">
               <div class="thermal-card-head">
                 <span class="spec-k title-with-ico">${ci('sliders')} <span>${tr('Anakart (Motherboard)', 'Motherboard')}</span></span>
-                ${tempBadge(sn.mobo_temp_c)}
+                <div class="hero-btn-group">
+                  <span class="badge-pill ${sn.mobo_is_live ? 'cyan' : ''}">${sn.mobo_is_live ? tr('Canlı', 'Live') : tr('Tahmini', 'Est.')}</span>
+                  ${tempBadge(sn.mobo_temp_c)}
+                </div>
               </div>
-              <div class="thermal-temp-big" style="color:${tempColor(sn.mobo_temp_c, '#34d399')}">${sn.mobo_is_live ? '' : '~'}${Math.round(sn.mobo_temp_c)} °C</div>
-              <div class="task-meta">${escHtml(moboDetail)}</div>
-              <canvas id="fanCurveMobo" class="thermal-curve-canvas" width="380" height="165"></canvas>
+              <div class="thermal-temp-big" style="color:${tempColor(sn.mobo_temp_c, '#34d399')}">${moboTemp}</div>
+              <div class="thermal-meter-track">
+                <div class="thermal-meter-fill" style="width:${tempPct(sn.mobo_temp_c)}%;background:${tempColor(sn.mobo_temp_c, '#34d399')}"></div>
+              </div>
+              <div class="thermal-stat-list">
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('Kaynak', 'Source')}</span>
+                  <span class="thermal-stat-v">${escHtml(sn.mobo_source || tr('Sistem Sensörü', 'System Sensor'))}</span>
+                </div>
+                <div class="thermal-stat-row">
+                  <span class="thermal-stat-k">${tr('Kasa Fanı', 'Case Fan')}</span>
+                  <span class="thermal-stat-v">${sn.case_fan_rpm ? `${sn.case_fan_rpm} RPM` : tr('BIOS Otomatik', 'BIOS Auto')}</span>
+                </div>
+              </div>
             </article>
+          </div>
+          <div class="thermal-policy-box">
+            <div>
+              <div class="task-title">${ci('sliders')} <span>${tr('Windows Soğutma İlkesi (SYSCOOLPOL)', 'Windows Cooling Policy (SYSCOOLPOL)')}</span></div>
+              <div class="task-meta">${tr('Anakart PWM fan eğrileri BIOS kontrolünde kalır; kapsüller bu ayarı değiştirmez. Buradan yalnızca Windows soğutma önceliğini seçebilirsiniz.', 'Motherboard PWM fan curves stay BIOS-controlled; capsules never change this. Toggle only the Windows Active/Passive cooling policy here.')}</div>
+            </div>
+            <div class="hero-btn-group">
+              <button type="button" class="${!isPassive ? 'btn-neon-primary' : 'btn-glass-pill'}" data-fan-prof="Otomatik">${tr('Aktif (Varsayılan)', 'Active (Default)')}</button>
+              <button type="button" class="${isPassive ? 'btn-neon-primary' : 'btn-glass-pill'}" data-fan-prof="Sessiz">${tr('Pasif (Sessiz)', 'Passive (Quiet)')}</button>
+            </div>
           </div>`;
-
-        drawFanCurve('fanCurveCpu', pts, sn.cpu_temp_c || 42, '#22d3ee', '#38bdf8');
-        drawFanCurve('fanCurveGpu', pts, sn.gpu_temp_c != null ? sn.gpu_temp_c : 45, '#a855f7', '#ec4899', sn.gpu_fan_pct);
-        drawFanCurve('fanCurveMobo', pts, sn.mobo_temp_c || 36, '#34d399', '#22d3ee');
+        $('#rescanThermalBtn')?.addEventListener('click', () => loadActiveTool());
       } else if (t === 'integrity') {
         const rep = await apiGet('/api/tools/integrity');
         if (!(await scanCtrl.finish()) || isStale()) return;
@@ -3145,6 +3201,96 @@
     };
   }
 
+  async function loadCleanupStorageRadar(force = false) {
+    const stage = $('#cleanupStorageStage');
+    if (!stage) return;
+    if (!force && state.storageRadar) {
+      renderStorageRadarStage(stage, state.storageRadar);
+      return;
+    }
+    state.storageLoadSeq = (state.storageLoadSeq || 0) + 1;
+    const seq = state.storageLoadSeq;
+    const scanCtrl = renderToolScanningState(stage, 'storage', 2400);
+    try {
+      const startPath = state.treemapPath || 'C:\\';
+      const rep = await apiGet(`/api/tools/storage-radar?path=${encodeURIComponent(startPath)}`);
+      if (!(await scanCtrl.finish()) || state.storageLoadSeq !== seq) return;
+      state.storageRadar = rep;
+      renderStorageRadarStage(stage, rep);
+    } catch (err) {
+      scanCtrl?.cancel();
+      if (state.storageLoadSeq === seq) {
+        stage.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+      }
+    }
+  }
+
+  async function loadCleanupDevDisks(force = false) {
+    const list = $('#cleanupDevDisksList');
+    if (!list) return;
+    let items = !force ? (state.devDisks || state.scan?.dev_disk_hogs || null) : null;
+    if (!items || !items.length) {
+      list.innerHTML = `<div class="muted sm">${tr('Geliştirici & AI disk alanları ölçülüyor...', 'Measuring Developer & AI disk footprints...')}</div>`;
+      try {
+        const data = await apiGet('/api/tools/bloatware');
+        items = data.dev_disks || [];
+        state.devDisks = items;
+      } catch (err) {
+        list.innerHTML = `<div class="muted">${escHtml(err.message)}</div>`;
+        return;
+      }
+    }
+    if (!items.length) {
+      list.innerHTML = `<div class="muted sm">${tr('Geliştirici veya yerel AI önbellek klasörü tespit edilmedi.', 'No developer or local AI cache folders detected.')}</div>`;
+      return;
+    }
+    list.innerHTML = items.map((d) => `
+      <div class="task-row">
+        <div class="task-copy">
+          <div class="task-title">${escHtml(d.name)} <span class="badge-pill ${d.exists || d.installed ? 'cyan' : ''}">${escHtml(d.size_human)}</span></div>
+          <div class="task-meta">${escHtml(d.path)} — ${escHtml(d.hint)}</div>
+        </div>
+        ${(d.exists || d.installed) && d.path ? `<button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(d.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>` : ''}
+      </div>`).join('');
+    list.querySelectorAll('[data-open-explorer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = btn.dataset.openExplorer;
+        if (!target) return;
+        try {
+          const r = await apiPost('/api/tools/open-path', { path: target });
+          if (r.ok) toast(tr(`Klasör açıldı: ${target}`, `Opened folder: ${target}`), 'ok');
+          else toast(r.message || tr('Klasör açılamadı.', 'Could not open folder.'), 'warn');
+        } catch (err) {
+          toast(err.message, 'warn');
+        }
+      });
+    });
+  }
+
+  function openCleanupTab(t, forceRefresh = false) {
+    state.activeCleanTab = t;
+    $$('[data-clean-tab]').forEach((x) => {
+      const sel = x.dataset.cleanTab === t;
+      x.classList.toggle('active', sel);
+      x.setAttribute('aria-selected', sel ? 'true' : 'false');
+      if (sel) x.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    const panels = {
+      cookies: $('#cleanupCookiesPanel'),
+      storage: $('#cleanupStoragePanel'),
+      duplicates: $('#cleanupDuplicatesPanel'),
+      downloads: $('#cleanupDownloadsPanel'),
+      devdisks: $('#cleanupDevDisksPanel'),
+    };
+    for (const [key, el] of Object.entries(panels)) {
+      if (!el) continue;
+      el.hidden = key !== t;
+    }
+    if (t === 'downloads') refreshDownloadsLifecycle(false);
+    else if (t === 'storage') loadCleanupStorageRadar(forceRefresh);
+    else if (t === 'devdisks') loadCleanupDevDisks(forceRefresh);
+  }
+
   function renderStorageRadarStage(stage, rep) {
     if (!stage || !rep) return;
     const disks = Array.isArray(rep.physical_disks) ? rep.physical_disks : [];
@@ -3290,7 +3436,7 @@
           <h3 class="sub-h3" style="margin:0;">${ci('bolt')} ${tr('Çok-GB Ölü Alan & Eski Sürücü Kalıntı Avcısı', 'Multi-GB Bloat & Superseded Driver Hunter')}</h3>
           <div class="hero-btn-group">
             <button type="button" class="btn-glass-pill sm-pill" id="storageOpenRecycleBtn">${ci('history')} ${tr('Geri Dönüşüm / Yedekler', 'Recycle Bin / Undo')}</button>
-            <button type="button" class="btn-glass-pill sm-pill" data-jump-view="cleanup">${ci('disk')} ${tr('Disk Temizlemeye Git', 'Open Disk Cleanup')}</button>
+            <button type="button" class="btn-glass-pill sm-pill" id="storageJumpCookiesBtn">${ci('broom')} ${tr('Önbellek Temizliği', 'Cache Cleanup')}</button>
           </div>
         </div>
         <div class="cleanup-list">${heavyHtml}</div>
@@ -3302,7 +3448,8 @@
       </section>
     `;
 
-    $('#rescanStorageBtn')?.addEventListener('click', () => loadActiveTool());
+    $('#rescanStorageBtn')?.addEventListener('click', () => loadCleanupStorageRadar(true));
+    $('#storageJumpCookiesBtn')?.addEventListener('click', () => openCleanupTab('cookies', false));
     stage.querySelectorAll('[data-treemap-go]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const nextPath = btn.dataset.treemapGo;
@@ -3452,93 +3599,7 @@
     };
   }
 
-  function drawFanCurve(canvasId, points, curTemp, colA = '#22d3ee', colB = '#a855f7', actualFanPct = null) {
-    const c = $(`#${canvasId}`);
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const w = c.width, h = c.height;
-    ctx.clearRect(0, 0, w, h);
-    const padL = 38, padR = 14, padT = 14, padB = 26;
-    const pw = w - padL - padR, ph = h - padT - padB;
-    const toXY = (temp, pct) => [
-      padL + ((Math.max(25, Math.min(95, temp)) - 25) / 70) * pw,
-      padT + (1 - Math.max(0, Math.min(100, pct)) / 100) * ph,
-    ];
-
-    // Grid lines
-    ctx.strokeStyle = 'rgba(125,211,252,0.12)';
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#8fa0c4';
-    ctx.font = '10px Segoe UI';
-    for (const p of [0, 50, 100]) {
-      const [, y] = toXY(25, p);
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-      ctx.fillText(`${p}%`, 6, y + 3);
-    }
-    for (const tm of [30, 50, 70, 90]) {
-      const [x] = toXY(tm, 0);
-      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
-      ctx.fillText(`${tm}°`, x - 8, h - 8);
-    }
-    if (!points.length) return;
-
-    const sorted = [...points].sort((a, b) => a[0] - b[0]);
-    const full = [[25, sorted[0][1]], ...sorted, [95, sorted[sorted.length - 1][1]]];
-    const pts = full.map(([t, p]) => toXY(t, p));
-
-    // Area fill under curve
-    const areaGrad = ctx.createLinearGradient(0, padT, 0, h - padB);
-    areaGrad.addColorStop(0, `${colA}44`);
-    areaGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = areaGrad;
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], h - padB);
-    pts.forEach(([x, y]) => ctx.lineTo(x, y));
-    ctx.lineTo(pts[pts.length - 1][0], h - padB);
-    ctx.closePath();
-    ctx.fill();
-
-    // Neon curve line
-    const grad = ctx.createLinearGradient(padL, 0, w - padR, 0);
-    grad.addColorStop(0, colA); grad.addColorStop(1, colB);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.stroke();
-
-    // Interpolate exact fan % on curve for live temp
-    const ct = Math.max(25, Math.min(95, Number(curTemp || 40)));
-    let interpPct = full[full.length - 1][1];
-    for (let i = 0; i < full.length - 1; i++) {
-      const [t0, p0] = full[i], [t1, p1] = full[i + 1];
-      if (ct >= t0 && ct <= t1) {
-        interpPct = t1 === t0 ? p0 : p0 + ((ct - t0) / (t1 - t0)) * (p1 - p0);
-        break;
-      }
-    }
-    const dotPct = actualFanPct != null ? actualFanPct : interpPct;
-    const [dx, dy] = toXY(ct, dotPct);
-
-    // Vertical live guide line
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, h - padB); ctx.stroke();
-
-    // Glowing live operating dot
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
-    ctx.beginPath(); ctx.arc(dx, dy, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath(); ctx.arc(dx, dy, 4.5, 0, Math.PI * 2); ctx.fill();
-
-    // Live label pill
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 10px Segoe UI';
-    const lbl = `${Math.round(ct)}°C → %${Math.round(dotPct)}`;
-    const lx = dx > w - 105 ? dx - 72 : dx + 8;
-    const ly = dy < 28 ? dy + 14 : dy - 8;
-    ctx.fillText(lbl, lx, ly);
-  }
+  // (Removed simulated PWM fan curve canvas — Thermal Monitor displays real telemetry & Windows SYSCOOLPOL)
 
   // ==================== NATIVE <dialog> AI STREAMING SOLUTION MODAL ====================
   async function openAiSolutionModal(recIds) {
@@ -3757,11 +3818,14 @@
     const total = cats.length || 5;
     const done = cats.filter((c) => isGoalDone(c)).length;
 
-    $('#focusGoalsRatioPill').textContent = `${done} / ${total}`;
+    const pendingCountModal = cats.length ? Math.max(0, total - done) : 0;
+    $('#focusGoalsRatioPill').textContent = !cats.length
+      ? '—'
+      : (pendingCountModal === 0 ? tr('Sorun Yok', 'All Clear') : tr(`${pendingCountModal} Öneri`, `${pendingCountModal} Pending`));
     $('#focusGoalsBar').style.width = `${Math.round((done / total) * 100)}%`;
 
     if (!cats.length) {
-      list.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${tr('Canlı tarama verileri hazırlanıyor — birkaç saniye içinde hedeflerin listelenecek...', 'Live scan data is loading — your goals will appear in a moment...')}</div></div></div>`;
+      list.innerHTML = `<div class="task-row"><div class="task-copy"><div class="task-title">${tr('Canlı tarama verileri hazırlanıyor — sistem kontrolleri birazdan listelenecek...', 'Live scan data is loading — system checks will appear in a moment...')}</div></div></div>`;
       $('#runAllPendingGoalsBtn').disabled = true;
       return;
     }
@@ -3774,19 +3838,19 @@
       runAllBtn.disabled = pendingIds.length === 0;
       runAllBtn.innerHTML =
         pendingIds.length === 0
-          ? `${ci('check')} ${tr('Tüm Hedefler Tamamlandı', 'All Goals Completed')}`
-          : `${ci('sparkle')} ${tr('Bekleyen Hedefleri Gerçekleştir', 'Complete Pending Goals')}`;
+          ? `${ci('check')} ${tr('Sistem Güncel — Sorun Yok', 'System Healthy — All Clear')}`
+          : `${ci('sparkle')} ${tr(`Önerileri Güvenle Uygula (${pendingIds.length})`, `Apply Suggestions (${pendingIds.length})`)}`;
     }
 
     list.innerHTML = cats
       .map((c) => {
         const isDone = isGoalDone(c);
         const badgeCls = isDone ? 'ok' : (c.severity === 'warn' || c.status_level === 'critical' ? 'warn' : 'cyan');
-        const statusTxt = isDone ? tr('Tamamlandı', 'Completed') : (c.status_text || c.metric_text || tr('Bekliyor', 'Pending'));
+        const statusTxt = isDone ? tr('Sorun Yok', 'Healthy') : (c.status_text || c.metric_text || tr('Öneri', 'Suggestion'));
         const detailTxt = c.detail_text || c.summary || '';
         const actionBtn = isDone
-          ? `<button type="button" class="btn-glass-pill" data-run-goal="${escHtml(c.cat_id)}">${ci('refresh')} ${tr('Tekrarla', 'Re-run')}</button>`
-          : `<button type="button" class="btn-neon-primary" data-run-goal="${escHtml(c.cat_id)}">${ci('sparkle')} ${tr('Gerçekleştir', 'Complete')}</button>`;
+          ? `<button type="button" class="btn-glass-pill" data-run-goal="${escHtml(c.cat_id)}">${ci('refresh')} ${tr('Tekrar Kontrol', 'Re-check')}</button>`
+          : `<button type="button" class="btn-neon-primary" data-run-goal="${escHtml(c.cat_id)}">${ci('sparkle')} ${tr('Uygula', 'Apply')}</button>`;
         return `
           <div class="task-row" style="${isDone ? 'border-color:rgba(52,211,153,0.38);' : ''}">
             <div class="task-copy">
@@ -3876,12 +3940,8 @@
       await refreshScanData();
       renderAll();
       renderFocusGoalsModal();
-      if (fb) fb.textContent = r.message || tr('✓ Hedef tamamlandı!', '✓ Goal completed!');
-      toast(r.message || tr('✓ Bakım hedefi gerçekleştirildi!', '✓ Maintenance goal completed!'), r.ok ? 'ok' : 'warn');
-
-      if (!wasAllDone && areAllGoalsCompleted()) {
-        setTimeout(() => showGoalsCelebrationModal(r.message || ''), 280);
-      }
+      if (fb) fb.textContent = r.message || tr('✓ İyileştirme uygulandı!', '✓ Improvement applied!');
+      toast(r.message || tr('✓ Seçilen sistem iyileştirmesi uygulandı.', '✓ Selected system improvement applied.'), r.ok ? 'ok' : 'warn');
     } catch (err) {
       toast(err.message, 'warn');
       renderFocusGoalsModal();
@@ -5130,15 +5190,9 @@
 
     // Cleanup sub-tabs & buttons
     $$('[data-clean-tab]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const t = b.dataset.cleanTab;
-        $$('[data-clean-tab]').forEach((x) => x.classList.toggle('active', x === b));
-        $('#cleanupCookiesPanel').classList.toggle('hidden', t !== 'cookies');
-        $('#cleanupDuplicatesPanel').classList.toggle('hidden', t !== 'duplicates');
-        $('#cleanupDownloadsPanel')?.classList.toggle('hidden', t !== 'downloads');
-        if (t === 'downloads') refreshDownloadsLifecycle(false);
-      })
+      b.addEventListener('click', () => openCleanupTab(b.dataset.cleanTab, false))
     );
+    $('#devDisksRefreshBtn')?.addEventListener('click', () => loadCleanupDevDisks(true));
 
     $('#dlSelectRecBtn')?.addEventListener('click', () => {
       syncDownloadsFromScan(state.downloadsLifecycle, true);
@@ -5383,8 +5437,13 @@
         else if (act === 'send_prompt') sendAiMessage(pl);
         else if (act === 'apply_finding') openAiSolutionModal([pl]);
         else if (act === 'open_tool') {
-          state.activeTool = pl;
-          switchView('tools');
+          if (pl === 'storage') {
+            switchView('cleanup');
+            openCleanupTab('storage', false);
+          } else {
+            state.activeTool = pl;
+            switchView('tools');
+          }
         } else if (act === 'set_fan_profile') {
           const r = await apiPost('/api/tools/fan-profile', { profile: pl });
           toast(r.message, r.ok ? 'ok' : 'warn');

@@ -36,6 +36,7 @@ fn main() {
   </asmv3:application>
 </assembly>"#,
         );
-        res.compile().expect("embedding Windows icon, version info, and manifest");
+        res.compile()
+            .expect("embedding Windows icon, version info, and manifest");
     }
 }
