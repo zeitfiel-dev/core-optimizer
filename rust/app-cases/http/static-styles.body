@@ -955,6 +955,45 @@ body.win-inactive *::after {
   background: var(--surface-row);
   border: 1px solid rgba(var(--accent-rgb), 0.2);
 }
+.startup-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.startup-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.startup-search-input {
+  min-width: 210px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  font-size: 12px;
+  outline: none;
+}
+.startup-search-input:focus {
+  border-color: var(--accent-bright);
+}
+.startup-row.is-disabled {
+  opacity: 0.72;
+}
+.startup-cmd-line {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-sec);
+  opacity: 0.82;
+  word-break: break-all;
+  margin-top: 2px;
+}
+@media (max-width: 980px) {
+  .startup-summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
 
 /* Full-Width 100% Bottom Footer Navigation Bar */
 .bottom-dock {

@@ -11,6 +11,7 @@ mod routes;
 mod scanner;
 mod sensors;
 mod settings_store;
+mod startup_manager;
 mod state;
 mod storage_radar;
 mod stutter_audit;

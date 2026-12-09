@@ -110,6 +110,7 @@
       cmd_catalog_title: 'Komut Kataloğu',
       tool_specs: 'Donanım & İzleme',
       tool_stutter: 'Windows Hata Merkezi',
+      tool_startup: 'Başlangıç & Görevler',
       tool_storage: 'SSD & Disk Haritası',
       tool_findings: 'Bulgular',
       tool_bloat: 'Arka Plan Yükleri',
@@ -249,6 +250,7 @@
       cmd_catalog_title: 'Command Catalog',
       tool_specs: 'Hardware',
       tool_stutter: 'Windows Error Center',
+      tool_startup: 'Startup & Tasks',
       tool_storage: 'SSD & Disk Map',
       tool_findings: 'Findings',
       tool_bloat: 'Background Loads',
@@ -1773,6 +1775,7 @@
       if (k === 'smart_dns') return tr('Akıllı DNS', 'Smart DNS');
       if (k === 'network_latency') return tr('TCP/IP Ağ', 'TCP/IP Network');
       if (k === 'storage_hibernate') return tr('SSD / Hazırda Beklet', 'SSD / Hibernate');
+      if (k === 'startup_manager') return tr('Başlangıç & Görev', 'Startup & Task');
       if (k === 'manual') return tr('Manuel Yedek', 'Manual');
       if (k.startsWith('ai_') || k === 'optimizer') return tr('İnce Ayar', 'Single Tweak');
       if (k === 'quick_health') return tr('Kısa Sağlık', 'Quick Health');
@@ -2064,6 +2067,17 @@
           tr('2/4 • GPU ve DirectX profilleri sorgulanıyor...', '2/4 • Querying GPU and DirectX profiles...'),
           tr('3/4 • Anakart ve BIOS sürümü okunuyor...', '3/4 • Reading motherboard and BIOS version...'),
           tr('4/4 • Donanım kartları hazırlanıyor...', '4/4 • Preparing hardware profile...'),
+        ],
+      },
+      startup: {
+        ico: 'play',
+        title: tr('Başlangıç Uygulamaları & Zamanlanmış Görevler Taranıyor...', 'Scanning Startup Apps & Scheduled Tasks...'),
+        tag: 'STARTUP • TASKS',
+        phases: [
+          tr('1/4 • HKCU / HKLM Run başlangıç kayıtları okunuyor...', '1/4 • Reading HKCU / HKLM Run registry entries...'),
+          tr('2/4 • Windows StartupApproved etkin/pasif durumları eşleştiriliyor...', '2/4 • Matching Windows StartupApproved enabled/disabled states...'),
+          tr('3/4 • Üçüncü parti arka plan zamanlanmış görevleri taranıyor...', '3/4 • Scanning third-party background scheduled tasks...'),
+          tr('4/4 • Açılış etkisi ve güvenlik korumaları sınıflandırılıyor...', '4/4 • Classifying boot impact & safety protections...'),
         ],
       },
       storage: {
@@ -2646,6 +2660,11 @@
         if (!(await scanCtrl.finish()) || isStale()) return;
         state.stutterReport = rep;
         renderStutterAuditStage(stage, rep);
+      } else if (t === 'startup') {
+        const rep = await apiGet('/api/tools/startup');
+        if (!(await scanCtrl.finish()) || isStale()) return;
+        state.startupReport = rep;
+        renderStartupManagerStage(stage, rep);
       } else if (t === 'storage') {
         const startPath = state.treemapPath || 'C:\\';
         const rep = await apiGet(`/api/tools/storage-radar?path=${encodeURIComponent(startPath)}`);
@@ -3199,6 +3218,147 @@
       }
       toast(tr('AI hata çözüm adımları tamamlandı.', 'AI error solution steps completed.'), 'ok');
     };
+  }
+
+  function renderStartupManagerStage(stage, rep) {
+    if (!stage || !rep) return;
+    const activeFilter = state.startupFilter || 'all';
+    const q = (state.startupQuery || '').trim().toLowerCase();
+    const allItems = rep.items || [];
+    const filtered = allItems.filter((it) => {
+      if (activeFilter === 'startup' && it.kind === 'scheduled_task') return false;
+      if (activeFilter === 'tasks' && it.kind !== 'scheduled_task') return false;
+      if (activeFilter === 'high' && !(it.enabled && !it.protected && it.impact === 'high')) return false;
+      if (activeFilter === 'disabled' && it.enabled) return false;
+      if (q) {
+        const hay = `${it.name} ${it.command} ${it.source_label} ${it.hint}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const rowsHtml = filtered.length
+      ? filtered.map((it) => {
+          const impCls = it.protected ? 'ok' : (it.impact === 'high' ? 'warn' : (it.impact === 'medium' ? 'cyan' : ''));
+          const statusCls = it.enabled ? 'ok' : '';
+          const statusTxt = it.enabled ? tr('Etkin', 'Enabled') : tr('Devre Dışı', 'Disabled');
+          const actionHtml = it.protected
+            ? `<span class="badge-pill ok">${ci('shield-check')} ${tr('Sistem Korumalı', 'Protected')}</span>`
+            : (it.enabled
+              ? `<button type="button" class="btn-glass-pill sm-pill" data-startup-toggle="${escHtml(it.item_id)}" data-startup-enable="0">${tr('Devre Dışı Bırak', 'Disable')}${it.requires_admin ? ' (UAC)' : ''}</button>`
+              : `<button type="button" class="btn-neon-primary sm-pill" data-startup-toggle="${escHtml(it.item_id)}" data-startup-enable="1">${ci('check')} ${tr('Etkinleştir', 'Enable')}${it.requires_admin ? ' (UAC)' : ''}</button>`);
+          return `
+            <div class="task-row startup-row ${it.enabled ? '' : 'is-disabled'}">
+              <div class="task-copy">
+                <div class="task-title">
+                  <span>${escHtml(it.name)}</span>
+                  <span class="badge-pill ${statusCls}">${escHtml(statusTxt)}</span>
+                  <span class="badge-pill cyan">${escHtml(it.source_label)}</span>
+                  <span class="badge-pill ${impCls}">${escHtml(it.impact_label)}</span>
+                </div>
+                <div class="task-meta">${escHtml(it.hint)}</div>
+                <div class="startup-cmd-line">${escHtml(it.command)}</div>
+              </div>
+              <div class="capsule-row-actions">
+                ${actionHtml}
+              </div>
+            </div>`;
+        }).join('')
+      : `<div class="muted sm">${tr('Bu filtreye uyan başlangıç öğesi veya zamanlanmış görev bulunamadı.', 'No startup items or scheduled tasks match this filter.')}</div>`;
+
+    stage.innerHTML = `
+      <div class="card-head">
+        <div>
+          <h3 class="title-with-ico" style="margin:0;">${ci('play')} <span>${tr('Başlangıç Uygulamaları & Zamanlanmış Görevler', 'Startup Apps & Scheduled Tasks')}</span></h3>
+          <div class="muted sm">${tr("Windows'un yerel StartupApproved mekanizmasını kullanır — her değişiklik otomatik BackupSnapshot alır ve 1 tıkla geri açılır.", 'Uses native Windows StartupApproved & Task Scheduler — every disable saves a 1-click reversible BackupSnapshot.')}</div>
+        </div>
+        <div class="hero-btn-group">
+          <button type="button" class="btn-glass-pill sm-pill" id="startupOpenBackupsBtn">${ci('history')} ${tr('Yedek & Geri Al', 'Backup & Undo')}</button>
+          <button type="button" class="btn-glass-pill sm-pill" id="rescanStartupBtn">${ci('refresh')} ${tr('Yeniden Tara', 'Rescan')}</button>
+        </div>
+      </div>
+
+      <div class="startup-summary-grid">
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Etkin Öğeler', 'Enabled Items')}</div>
+          <div class="spec-v">${rep.enabled_count} / ${rep.total_count}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Yüksek Açılış Etkisi', 'High Boot Impact')}</div>
+          <div class="spec-v" style="color:${rep.high_impact_count > 0 ? '#fbbf24' : '#34d399'}">${rep.high_impact_count}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Devre Dışı Bırakılan', 'Disabled')}</div>
+          <div class="spec-v">${rep.disabled_count}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Üçüncü Parti Görevler', '3rd-Party Tasks')}</div>
+          <div class="spec-v">${rep.task_count}</div>
+        </div>
+      </div>
+
+      <div class="startup-toolbar">
+        <div class="pill-tabs mini">
+          ${[
+            ['all', `${tr('Tümü', 'All')} (${rep.total_count})`],
+            ['startup', `${tr('Başlangıç', 'Startup')} (${rep.startup_count})`],
+            ['tasks', `${tr('Görevler', 'Tasks')} (${rep.task_count})`],
+            ['high', `${tr('Yüksek Etki', 'High Impact')} (${rep.high_impact_count})`],
+            ['disabled', `${tr('Devre Dışı', 'Disabled')} (${rep.disabled_count})`],
+          ].map(([k, lbl]) => `<button type="button" class="pill-tab ${activeFilter === k ? 'active' : ''}" data-startup-filter="${k}">${escHtml(lbl)}</button>`).join('')}
+        </div>
+        <input type="search" class="startup-search-input" id="startupSearchInput" value="${escHtml(state.startupQuery || '')}" placeholder="${escHtml(tr('Uygulama veya görev ara...', 'Search app or task...'))}">
+      </div>
+
+      <div class="cleanup-list">${rowsHtml}</div>
+    `;
+
+    $('#rescanStartupBtn')?.addEventListener('click', () => loadActiveTool());
+    $('#startupOpenBackupsBtn')?.addEventListener('click', () => switchView('backups'));
+    stage.querySelectorAll('[data-startup-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.startupFilter = btn.dataset.startupFilter || 'all';
+        renderStartupManagerStage(stage, rep);
+      });
+    });
+    const searchEl = $('#startupSearchInput');
+    if (searchEl) {
+      searchEl.addEventListener('input', () => {
+        state.startupQuery = searchEl.value;
+        const pos = searchEl.selectionStart;
+        renderStartupManagerStage(stage, rep);
+        const nextInput = $('#startupSearchInput');
+        if (nextInput) {
+          nextInput.focus();
+          if (pos != null) nextInput.setSelectionRange(pos, pos);
+        }
+      });
+    }
+    stage.querySelectorAll('[data-startup-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const itemId = btn.dataset.startupToggle;
+        const enable = btn.dataset.startupEnable === '1';
+        btn.disabled = true;
+        btn.textContent = tr('Uygulanıyor...', 'Applying...');
+        try {
+          const r = await apiPost('/api/tools/startup/toggle', { item_id: itemId, enable });
+          if (r.backups) {
+            state.backups = r.backups;
+            renderBackups();
+          }
+          if (r.report) {
+            state.startupReport = r.report;
+            renderStartupManagerStage(stage, r.report);
+          } else {
+            loadActiveTool();
+          }
+          toast(r.message || (r.ok ? tr('Güncellendi.', 'Updated.') : tr('İşlem başarısız.', 'Action failed.')), r.ok ? 'ok' : 'warn');
+        } catch (err) {
+          toast(err.message, 'warn');
+          renderStartupManagerStage(stage, rep);
+        }
+      });
+    });
   }
 
   async function loadCleanupStorageRadar(force = false) {

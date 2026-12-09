@@ -492,6 +492,25 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
         }
     }
 
+    if let Some(Value::Object(st_b)) = state.get("startup_entry_backup") {
+        let (ok_s, err_s) = crate::startup_manager::restore_startup_entry_from_backup(st_b);
+        let entry_name = st_b
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("Startup");
+        if ok_s {
+            restored_parts.push(tr_en_string(
+                format!("Başlangıç ({entry_name})"),
+                format!("Startup ({entry_name})"),
+            ));
+        } else {
+            errors.push(err_s.clone());
+            if restored_parts.is_empty() {
+                return (false, err_s);
+            }
+        }
+    }
+
     drop(_guard);
 
     if let Some(batch_id) = state.get("cleanup_batch_id").and_then(Value::as_str)

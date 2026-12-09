@@ -156,6 +156,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/treemap", get(api_tools_treemap))
         .route("/api/tools/open-path", post(api_tools_open_path))
         .route("/api/tools/storage-action", post(api_tools_storage_action))
+        .route("/api/tools/startup", get(api_tools_startup))
+        .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
         .route("/api/ecoqos/status", get(api_ecoqos_status))
         .route("/api/ecoqos/config", post(api_ecoqos_config))
         .route("/api/ecoqos/apply", post(api_ecoqos_apply))
@@ -2393,4 +2395,70 @@ async fn api_window_confirm_exit(
         (cb.confirm_exit)();
     }
     json_response(StatusCode::OK, json!({ "ok": true }))
+}
+
+async fn api_tools_startup(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let rep = tokio::task::spawn_blocking(crate::startup_manager::scan_startup_manager)
+        .await
+        .expect("startup manager scan");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_tools_startup_toggle(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let item_id = body
+        .get("item_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let enable = body.get("enable").and_then(Value::as_bool).unwrap_or(true);
+    let (res, report, backups) = tokio::task::spawn_blocking(move || {
+        let r = crate::startup_manager::toggle_startup_entry(&item_id, enable);
+        let rep = crate::startup_manager::scan_startup_manager();
+        let snaps = list_backup_snapshots();
+        let disk_bks = list_disk_cleanup_backups();
+        (
+            r,
+            rep,
+            json!({
+                "snapshots": snaps,
+                "disk_backups": disk_bks,
+            }),
+        )
+    })
+    .await
+    .expect("startup toggle");
+
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": res.ok,
+            "item_id": res.item_id,
+            "enabled": res.enabled,
+            "message": res.message,
+            "snapshot_id": res.snapshot_id,
+            "report": report,
+            "backups": backups,
+        }),
+    )
 }
