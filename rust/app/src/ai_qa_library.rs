@@ -60,11 +60,13 @@ fn tokenize(norm: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Checks if a normalized message is a casual greeting or capability inquiry.
+/// Checks if a normalized message is a pure casual greeting or capability inquiry.
+/// Does NOT swallow real questions prefixed with "selam ..." or "merhaba ...".
 pub fn is_greeting_or_help(norm: &str) -> bool {
     let exact = [
         "merhaba",
         "selam",
+        "selamlar",
         "slm",
         "sa",
         "s.a",
@@ -77,6 +79,11 @@ pub fn is_greeting_or_help(norm: &str) -> bool {
         "iyi aksamlar",
         "naber",
         "nasilsin",
+        "merhaba nasilsin",
+        "selam nasilsin",
+        "selam naber",
+        "merhaba naber",
+        "selam merhaba",
         "yardim",
         "help",
         "komutlar",
@@ -92,8 +99,6 @@ pub fn is_greeting_or_help(norm: &str) -> bool {
         return true;
     }
     let prefixes = [
-        "merhaba ",
-        "selam ",
         "neler yapabilirsin",
         "ne yapabilirsin",
         "neler sorabilirim",
@@ -102,7 +107,48 @@ pub fn is_greeting_or_help(norm: &str) -> bool {
         "what can you do",
         "how can you help",
     ];
-    norm.len() <= 48 && prefixes.iter().any(|p| norm.starts_with(p))
+    norm.len() <= 56 && prefixes.iter().any(|p| norm.starts_with(p))
+}
+
+/// Returns true if the user is asking about Core Optimizer's own AI / API connection status.
+pub fn is_ai_status_query(norm: &str) -> bool {
+    let mentions_ai_api = [
+        "api",
+        "gemini",
+        "grok",
+        "deepseek",
+        "openai",
+        "claude",
+        "groq",
+        "ollama",
+        "openrouter",
+        "harici ai",
+        "yapay zeka",
+    ]
+    .iter()
+    .any(|k| norm.contains(k));
+    if !mentions_ai_api {
+        return false;
+    }
+    [
+        "bagli mi",
+        "baglandi mi",
+        "calisiyor mu",
+        "aktif mi",
+        "hazir mi",
+        "acik mi",
+        "durum",
+        "hangi model",
+        "hangi saglayici",
+        "hangi ai",
+        "connected",
+        "working",
+        "active",
+        "status",
+        "which model",
+    ]
+    .iter()
+    .any(|k| norm.contains(k))
 }
 
 /// Returns true if the prompt is clearly about an everyday non-PC topic
@@ -126,6 +172,15 @@ pub fn is_explicitly_off_topic(norm: &str) -> bool {
         "core optimizer",
         "kapsul",
         "ecoqos",
+        "api",
+        "gemini",
+        "grok",
+        "deepseek",
+        "openai",
+        "ollama",
+        "claude",
+        "groq",
+        "openrouter",
         "ping",
         "dns",
         "bufferbloat",
@@ -233,6 +288,17 @@ pub fn is_system_domain_query(norm: &str) -> bool {
         "teshis",
         "optimize",
         "optimizasyon",
+        "api",
+        "gemini",
+        "grok",
+        "deepseek",
+        "openai",
+        "claude",
+        "groq",
+        "ollama",
+        "openrouter",
+        "yapay zeka",
+        "asistan",
         // Hardware & Performance
         "pc",
         "bilgisayar",
@@ -2447,13 +2513,39 @@ pub fn library_count() -> usize {
 
 pub fn greeting_reply() -> Value {
     let kb_total = library_count() + 22; // QA_LIBRARY + ai_knowledge KB entries
+    let ai_status_tr = if crate::ai_provider::is_external_ai_active() {
+        let prov = crate::ai_provider::get_active_provider_label();
+        let mode_lbl = if crate::ai_provider::get_ai_mode() == "always" {
+            "Her Sistem Sorusunda Harici AI"
+        } else {
+            "Hibrit (Önce Çevrimdışı, Bulamazsa Harici AI)"
+        };
+        format!("\n• **Aktif AI Motoru:** Çevrimdışı {kb_total}+ Bilgi + **{prov}** ✓ ({mode_lbl})")
+    } else {
+        format!(
+            "\n• **Aktif AI Motoru:** Çevrimdışı {kb_total}+ Bilgi (İstersen Ayarlar'dan Gemini/Grok/DeepSeek/Ollama bağlayabilirsin)"
+        )
+    };
+    let ai_status_en = if crate::ai_provider::is_external_ai_active() {
+        let prov = crate::ai_provider::get_active_provider_label();
+        let mode_lbl = if crate::ai_provider::get_ai_mode() == "always" {
+            "External AI for Every System Question"
+        } else {
+            "Hybrid (Offline First, External AI Fallback)"
+        };
+        format!("\n• **Active AI Engine:** Offline {kb_total}+ Q&As + **{prov}** ✓ ({mode_lbl})")
+    } else {
+        format!(
+            "\n• **Active AI Engine:** Offline {kb_total}+ Q&As (Optionally connect Gemini/Grok/DeepSeek/Ollama in Settings)"
+        )
+    };
     json!({
         "reply": tr_en_string(
             format!(
-                "👋 Merhaba! Ben Core Optimizer AI ({kb_total}+ çevrimdışı sistem bilgisi + canlı donanım & başlangıç tarayıcısı).\n\nSana şu konularda anında yardımcı olabilirim:\n• **Özellik & Güvenlik:** \"EcoQoS işlemci ömrünü kısaltır mı?\", \"Kapsüller fan hızını değiştirir mi?\", \"hiberfil.sys nedir?\"\n• **FPS, Donanım & Bakım:** \"FPS drop neden olur?\", \"CPU/GPU kaç derece olmalı?\", \"XMP nedir?\", \"SSD'ye defrag yapılır mı?\", \"Ping ve Bufferbloat nasıl düşer?\"\n• **Bilgisayarındaki Uygulamalar:** \"AcPowerNotification nedir?\", \"ArmourySocketServer kapatırsam ne olur?\"\n• **Canlı Sistem Teşhisi & Komutlar:** \"Bana özel rapor çıkar\", \"RAM'i ne tüketiyor?\", \"Windows hata günlüğünü analiz et\", `/gaming`, `/gerial`."
+                "👋 Merhaba! Ben Core Optimizer AI ({kb_total}+ çevrimdışı sistem bilgisi + canlı donanım & başlangıç tarayıcısı).{ai_status_tr}\n\nSana şu konularda anında yardımcı olabilirim:\n• **Özellik & Güvenlik:** \"EcoQoS işlemci ömrünü kısaltır mı?\", \"Kapsüller fan hızını değiştirir mi?\", \"hiberfil.sys nedir?\"\n• **FPS, Donanım & Bakım:** \"FPS drop neden olur?\", \"CPU/GPU kaç derece olmalı?\", \"XMP nedir?\", \"SSD'ye defrag yapılır mı?\", \"Ping ve Bufferbloat nasıl düşer?\"\n• **Bilgisayarındaki Uygulamalar:** \"AcPowerNotification nedir?\", \"ArmourySocketServer kapatırsam ne olur?\"\n• **Canlı Sistem Teşhisi & Komutlar:** \"Bana özel rapor çıkar\", \"RAM'i ne tüketiyor?\", \"Windows hata günlüğünü analiz et\", `/gaming`, `/gerial`."
             ),
             format!(
-                "👋 Hello! I'm Core Optimizer AI ({kb_total}+ offline system Q&As + live hardware & startup diagnostics).\n\nAsk me anything about:\n• **Features & Safety:** \"Does EcoQoS hurt CPU lifespan?\", \"Do capsules change fan speed?\", \"What is hiberfil.sys?\"\n• **FPS, Hardware & Care:** \"Why do FPS drops happen?\", \"Safe CPU/GPU temps?\", \"What is XMP?\", \"Should I defrag an SSD?\"\n• **Apps on Your PC:** \"Is it safe to disable AcPowerNotification?\"\n• **Live Diagnostics & Commands:** \"Give me a personalized report\", \"What is using my RAM?\", `/gaming`, `/revert`."
+                "👋 Hello! I'm Core Optimizer AI ({kb_total}+ offline system Q&As + live hardware & startup diagnostics).{ai_status_en}\n\nAsk me anything about:\n• **Features & Safety:** \"Does EcoQoS hurt CPU lifespan?\", \"Do capsules change fan speed?\", \"What is hiberfil.sys?\"\n• **FPS, Hardware & Care:** \"Why do FPS drops happen?\", \"Safe CPU/GPU temps?\", \"What is XMP?\", \"Should I defrag an SSD?\"\n• **Apps on Your PC:** \"Is it safe to disable AcPowerNotification?\"\n• **Live Diagnostics & Commands:** \"Give me a personalized report\", \"What is using my RAM?\", `/gaming`, `/revert`."
             ),
         ),
         "actions": [
@@ -2462,6 +2554,62 @@ pub fn greeting_reply() -> Value {
             { "label": tr_en("🚀 Başlangıç & Açılış Süresi", "🚀 Startup & Boot Time"), "action": "open_tool", "payload": "startup" }
         ]
     })
+}
+
+pub fn ai_status_reply() -> Value {
+    let cfg = crate::ai_provider::get_ai_config_public();
+    if cfg.enabled {
+        let mode_tr = if cfg.mode == "always" {
+            "Her Sistem Sorusunda Harici AI"
+        } else {
+            "Hibrit (Önce çevrimdışı 80+ kütüphane, eşleşmezse harici AI)"
+        };
+        let mode_en = if cfg.mode == "always" {
+            "Use External AI for Every System Question"
+        } else {
+            "Hybrid (Offline 80+ library first, External AI fallback)"
+        };
+        json!({
+            "source": "ai_status",
+            "reply": tr_en_string(
+                format!(
+                    "✅ Evet, Harici AI API şu an **bağlı ve aktif!**\n\n• **Sağlayıcı:** {}\n• **Model:** `{}`\n• **Çalışma Modu:** {}\n• **Güvenlik Filtresi:** Etkin (yalnızca PC, Windows, donanım, ağ ve sistem optimizasyonu soruları)\n\nİstersen hemen aşağıdaki butonla canlı bir donanım sorusu sorup {} yanıtını test edebilirsin!",
+                    cfg.provider_label, cfg.model, mode_tr, cfg.provider_short
+                ),
+                format!(
+                    "✅ Yes, External AI API is **connected and active!**\n\n• **Provider:** {}\n• **Model:** `{}`\n• **Routing Mode:** {}\n• **Safety Filter:** Active (PC, Windows, hardware, networking & system optimization only)\n\nClick below to test a live PC hardware question with {}!",
+                    cfg.provider_label, cfg.model, mode_en, cfg.provider_short
+                ),
+            ),
+            "actions": [
+                {
+                    "label": tr_en("✨ Canlı Test: RTX 4070 vs RX 7800 XT", "✨ Live Test: RTX 4070 vs RX 7800 XT"),
+                    "action": "send_prompt",
+                    "payload": tr_en("RTX 4070 ile RX 7800 XT arasındaki temel performans farkı nedir?", "What is the main performance difference between RTX 4070 and RX 7800 XT?")
+                },
+                {
+                    "label": tr_en("⚙ AI API Ayarları", "⚙ AI API Settings"),
+                    "action": "open_settings",
+                    "payload": "gemini"
+                }
+            ]
+        })
+    } else {
+        json!({
+            "source": "ai_status",
+            "reply": tr_en(
+                "ℹ Şu an yalnızca **Çevrimdışı 80+ Sistem Motoru** aktif — harici bir AI API bağlı/etkin değil.\n\nAyarlar → **Harici AI API Bağlantısı** bölümünden Gemini, Grok, DeepSeek, OpenAI, Groq, Claude, OpenRouter, Ollama veya herhangi bir OpenAI-uyumlu API anahtarını ekleyip etkinleştirebilirsin.",
+                "ℹ Currently running on the **Offline 80+ System Engine** — no external AI API is active.\n\nOpen Settings → **External AI API Connection** to connect Gemini, Grok, DeepSeek, OpenAI, Groq, Claude, OpenRouter, Ollama, or any OpenAI-compatible API key."
+            ),
+            "actions": [
+                {
+                    "label": tr_en("✦ AI API Bağla", "✦ Connect AI API"),
+                    "action": "open_settings",
+                    "payload": "gemini"
+                }
+            ]
+        })
+    }
 }
 
 pub fn off_topic_refusal_reply() -> Value {
@@ -2613,5 +2761,20 @@ mod tests {
                 "should NOT match Q&A library: {q}"
             );
         }
+    }
+
+    #[test]
+    fn handles_ai_status_and_prefixed_questions() {
+        let q1 = normalize_tr("selam api bağlı mı");
+        assert!(is_ai_status_query(&q1));
+        assert!(is_system_domain_query(&q1));
+        assert!(!is_greeting_or_help(&q1));
+
+        let q2 = normalize_tr("merhaba fps drop neden olur");
+        assert!(!is_greeting_or_help(&q2));
+        assert!(is_system_domain_query(&q2));
+
+        assert!(is_greeting_or_help(&normalize_tr("selam")));
+        assert!(is_greeting_or_help(&normalize_tr("merhaba nasılsın")));
     }
 }

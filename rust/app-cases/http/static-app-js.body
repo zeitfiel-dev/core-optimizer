@@ -5759,6 +5759,8 @@
       if (k.startsWith('gsk_')) return 'groq';
       if (k.startsWith('sk-or-')) return 'openrouter';
       if (k.startsWith('sk-ant-')) return 'anthropic';
+      if (k.startsWith('sk-proj-') || k.startsWith('sk-svcacct-')) return 'openai';
+      if (/^sk-[0-9a-f]{32}$/.test(k)) return 'deepseek';
       if (k.startsWith('AIza') || k.startsWith('AQ.')) return 'gemini';
       return null;
     }

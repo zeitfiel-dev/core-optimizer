@@ -784,7 +784,10 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         return crate::ai_qa_library::off_topic_refusal_reply();
     }
 
-    // 0a) Friendly greeting / help overview
+    // 0a) Friendly greeting / help overview & live AI API status check
+    if crate::ai_qa_library::is_ai_status_query(&norm) {
+        return crate::ai_qa_library::ai_status_reply();
+    }
     if crate::ai_qa_library::is_greeting_or_help(&norm) {
         return crate::ai_qa_library::greeting_reply();
     }
