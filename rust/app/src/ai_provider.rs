@@ -455,6 +455,10 @@ pub fn get_ai_config_public() -> AiProviderPublicConfig {
 }
 
 pub fn is_external_ai_active() -> bool {
+    // Never spend the user's real external AI API quota or perform live outbound HTTP during `cargo test`.
+    if cfg!(test) {
+        return false;
+    }
     let cfg = load_runtime_config();
     let spec = find_provider_spec(&cfg.provider);
     cfg.enabled && (!spec.requires_key || !cfg.api_key.is_empty())

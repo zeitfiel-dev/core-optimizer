@@ -792,6 +792,12 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         return crate::ai_qa_library::greeting_reply();
     }
 
+    // 0a2) Live Local Hardware Inventory Engine (RAM brand/model/DDR/MHz/slots, CPU, GPU/VRAM/driver,
+    // Motherboard/BIOS, SSD/NVMe models, Monitor/Hz, OS, Network, Audio, Full Specs)
+    if let Some(hw_reply) = crate::ai_hardware::try_answer_hardware_query(prompt) {
+        return hw_reply;
+    }
+
     // 0b) If user opted into Gemini "Always" mode (for non-slash, non-live-telemetry system questions)
     let is_live_diag_prompt = low.starts_with('/')
         || [
@@ -835,7 +841,8 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
                 .find(|x| x.key == "RAM")
                 .map(|x| x.value.as_str())
                 .unwrap_or("—");
-            format!("OS: Windows | Live CPU: {cpu_s} | Live RAM: {ram_s}")
+            let hw_s = crate::ai_hardware::format_anonymized_hw_summary();
+            format!("{hw_s} | Live CPU: {cpu_s} | Live RAM: {ram_s}")
         } else {
             String::new()
         };
@@ -1045,8 +1052,6 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
             "temp",
             "hot",
             "cool",
-            "anakart",
-            "motherboard",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1456,8 +1461,9 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
     if !wants_live_report {
         if crate::ai_provider::is_external_ai_active() {
             let anon_ctx = if crate::ai_provider::should_share_anon_context() {
+                let hw_s = crate::ai_hardware::format_anonymized_hw_summary();
                 format!(
-                    "OS: Windows | Live CPU: {cpu_val} | Live RAM: {ram_val} | C: Free: {c_free_str}"
+                    "{hw_s} | Live CPU: {cpu_val} | Live RAM: {ram_val} | C: Free: {c_free_str}"
                 )
             } else {
                 String::new()
