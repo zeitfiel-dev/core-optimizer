@@ -572,11 +572,19 @@ impl AppState {
     }
 
     pub fn serialize_backups(&self) -> Value {
-        let snapshots: Vec<Value> = list_backup_snapshots()
+        let raw_snaps = list_backup_snapshots();
+        let raw_cleanups = list_disk_cleanup_backups();
+        let raw_recycles = list_recycle_logs();
+        let value_summary = crate::backup_manager::compute_value_summary_from(
+            &raw_snaps,
+            &raw_cleanups,
+            &raw_recycles,
+        );
+        let snapshots: Vec<Value> = raw_snaps
             .into_iter()
             .filter_map(|s| serde_json::to_value(s).ok())
             .collect();
-        let cleanup_backups: Vec<Value> = list_disk_cleanup_backups()
+        let cleanup_backups: Vec<Value> = raw_cleanups
             .into_iter()
             .map(|b| {
                 let sz_h = format_bytes(b.total_bytes);
@@ -587,7 +595,7 @@ impl AppState {
                 v
             })
             .collect();
-        let recycle_logs: Vec<Value> = list_recycle_logs()
+        let recycle_logs: Vec<Value> = raw_recycles
             .into_iter()
             .map(|r| {
                 let sz_h = format_bytes(r.total_bytes);
@@ -602,6 +610,7 @@ impl AppState {
             "snapshots": snapshots,
             "cleanup_backups": cleanup_backups,
             "recycle_logs": recycle_logs,
+            "value_summary": value_summary,
         })
     }
 

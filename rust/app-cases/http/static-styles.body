@@ -303,6 +303,10 @@ body.win-inactive *::after {
   overflow-y: auto;
   user-select: text;
 }
+.value-ledger-card {
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+}
 .icon-pill-btn:hover { color: #fff; border-color: var(--accent-bright); }
 
 /* Neon Oval Buttons */

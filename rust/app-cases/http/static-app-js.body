@@ -1768,6 +1768,37 @@
     const snapBadge = $('#snapCountBadge');
     const vaultBadge = $('#vaultCountBadge');
 
+    const vs = state.backups.value_summary;
+    const ledgerGrid = $('#valueLedgerGrid');
+    const ledgerTitle = $('#valueLedgerTitle');
+    const ledgerTag = $('#valueLedgerTag');
+    if (ledgerTitle) ledgerTitle.textContent = tr('Kazanım Geçmişi (Ölçülebilir Değer Özeti)', 'Value Ledger (Measurable Gains)');
+    if (ledgerTag) ledgerTag.textContent = tr('Gerçek Kayıtlar', 'Verified History');
+    if (ledgerGrid) {
+      const freedTxt = vs?.total_freed_human || '0 B';
+      const capCnt = Number(vs?.capsules_run_count || 0);
+      const optCnt = Number(vs?.startup_optimized_count || 0) + Number(vs?.network_tweaks_count || 0);
+      const snapCnt = Number(vs?.total_snapshots_count ?? snaps.length);
+      const revCnt = Number(vs?.reverted_count || 0);
+      ledgerGrid.innerHTML = `
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Kazanılan Disk Alanı', 'Disk Space Reclaimed')}</div>
+          <div class="spec-v" style="color:#34d399">${escHtml(freedTxt)}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Çalıştırılan Kapsüller', 'Capsules Applied')}</div>
+          <div class="spec-v">${capCnt}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Başlangıç & Ağ Optimizasyonu', 'Startup & Network Tweaks')}</div>
+          <div class="spec-v">${optCnt}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-k">${tr('Korunan Yedek / Geri Alınan', 'Snapshots / Reverted')}</div>
+          <div class="spec-v">${snapCnt} / ${revCnt}</div>
+        </div>`;
+    }
+
     if (snapBadge) snapBadge.textContent = String(snaps.length);
 
     const catTagForSnap = (cid) => {

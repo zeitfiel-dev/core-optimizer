@@ -1036,3 +1036,139 @@ pub fn purge_disk_cleanup_backup(batch_id: &str) -> (bool, String) {
         .to_string(),
     )
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ValueSummary {
+    pub total_freed_bytes: u64,
+    pub total_freed_human: String,
+    pub capsules_run_count: usize,
+    pub startup_optimized_count: usize,
+    pub network_tweaks_count: usize,
+    pub total_snapshots_count: usize,
+    pub reverted_count: usize,
+    pub recycled_actions_count: usize,
+}
+
+pub fn compute_value_summary_from(
+    snapshots: &[BackupSnapshot],
+    cleanup_backups: &[DiskCleanupBackup],
+    recycle_logs: &[RecycleLogEntry],
+) -> ValueSummary {
+    let mut freed_bytes: u64 = 0;
+    for b in cleanup_backups {
+        if !b.reverted {
+            freed_bytes = freed_bytes.saturating_add(b.total_bytes);
+        }
+    }
+    for r in recycle_logs {
+        freed_bytes = freed_bytes.saturating_add(r.total_bytes);
+    }
+
+    let mut capsules_run_count = 0usize;
+    let mut startup_optimized_count = 0usize;
+    let mut network_tweaks_count = 0usize;
+    let mut reverted_count = 0usize;
+
+    for s in snapshots {
+        if s.reverted {
+            reverted_count += 1;
+        }
+        let cid = s.capsule_id.to_ascii_lowercase();
+        if matches!(
+            cid.as_str(),
+            "gaming" | "balanced" | "editing" | "workstation" | "custom"
+        ) {
+            capsules_run_count += 1;
+        } else if cid == "startup_manager" && !s.reverted {
+            startup_optimized_count += 1;
+        } else if matches!(cid.as_str(), "smart_dns" | "network_latency") {
+            network_tweaks_count += 1;
+        } else if cid == "storage_hibernate" && !s.reverted {
+            let h_bytes = s
+                .before_state
+                .get("hibernate_backup")
+                .and_then(|v| v.get("hiberfil_bytes"))
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            freed_bytes = freed_bytes.saturating_add(h_bytes);
+        }
+    }
+
+    ValueSummary {
+        total_freed_bytes: freed_bytes,
+        total_freed_human: format_bytes(freed_bytes),
+        capsules_run_count,
+        startup_optimized_count,
+        network_tweaks_count,
+        total_snapshots_count: snapshots.len(),
+        reverted_count,
+        recycled_actions_count: cleanup_backups.len() + recycle_logs.len(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn computes_value_summary_from_real_records() {
+        let mut hib_state = Map::new();
+        hib_state.insert(
+            "hibernate_backup".into(),
+            json!({ "was_enabled": true, "hiberfil_bytes": 1024 * 1024 * 1024u64 }),
+        );
+        let snaps = vec![
+            BackupSnapshot {
+                snapshot_id: "s1".into(),
+                created_at: "2026-12-10".into(),
+                label: "Gaming".into(),
+                capsule_id: "gaming".into(),
+                before_state: Map::new(),
+                changes_summary: vec![],
+                reverted: false,
+            },
+            BackupSnapshot {
+                snapshot_id: "s2".into(),
+                created_at: "2026-12-10".into(),
+                label: "Hibernate".into(),
+                capsule_id: "storage_hibernate".into(),
+                before_state: hib_state,
+                changes_summary: vec![],
+                reverted: false,
+            },
+            BackupSnapshot {
+                snapshot_id: "s3".into(),
+                created_at: "2026-12-10".into(),
+                label: "Startup".into(),
+                capsule_id: "startup_manager".into(),
+                before_state: Map::new(),
+                changes_summary: vec![],
+                reverted: false,
+            },
+            BackupSnapshot {
+                snapshot_id: "s4".into(),
+                created_at: "2026-12-10".into(),
+                label: "DNS".into(),
+                capsule_id: "smart_dns".into(),
+                before_state: Map::new(),
+                changes_summary: vec![],
+                reverted: true,
+            },
+        ];
+        let recycles = vec![RecycleLogEntry {
+            entry_id: "r1".into(),
+            created_at: "2026-12-10".into(),
+            source_label: "Temp".into(),
+            file_count: 5,
+            total_bytes: 512 * 1024 * 1024,
+            sample_files: vec![],
+        }];
+        let sum = compute_value_summary_from(&snaps, &[], &recycles);
+        assert_eq!(sum.total_freed_bytes, 1536 * 1024 * 1024);
+        assert_eq!(sum.capsules_run_count, 1);
+        assert_eq!(sum.startup_optimized_count, 1);
+        assert_eq!(sum.network_tweaks_count, 1);
+        assert_eq!(sum.reverted_count, 1);
+        assert_eq!(sum.total_snapshots_count, 4);
+    }
+}

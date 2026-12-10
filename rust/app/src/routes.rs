@@ -2444,19 +2444,12 @@ async fn api_tools_startup_toggle(
         .unwrap_or("")
         .to_string();
     let enable = body.get("enable").and_then(Value::as_bool).unwrap_or(true);
+    let state_bg = state.clone();
     let (res, report, backups) = tokio::task::spawn_blocking(move || {
         let r = crate::startup_manager::toggle_startup_entry(&item_id, enable);
         let rep = crate::startup_manager::scan_startup_manager();
-        let snaps = list_backup_snapshots();
-        let disk_bks = list_disk_cleanup_backups();
-        (
-            r,
-            rep,
-            json!({
-                "snapshots": snaps,
-                "disk_backups": disk_bks,
-            }),
-        )
+        let bks = state_bg.serialize_backups();
+        (r, rep, bks)
     })
     .await
     .expect("startup toggle");
@@ -2628,4 +2621,147 @@ async fn api_tools_diagnostic_report_save(
         StatusCode::OK,
         json!({ "ok": ok, "path": path, "message": message }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+
+    fn raw_http(
+        port: u16,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<&str>,
+    ) -> (u16, String) {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect smoke server");
+        stream
+            .set_read_timeout(Some(std::time::Duration::from_secs(10)))
+            .ok();
+        let body_str = body.unwrap_or("");
+        let mut req =
+            format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n");
+        if let Some(tok) = token {
+            req.push_str(&format!("X-CoreOptimizer-Token: {tok}\r\n"));
+        }
+        if !body_str.is_empty() {
+            req.push_str("Content-Type: application/json\r\n");
+            req.push_str(&format!("Content-Length: {}\r\n", body_str.len()));
+        }
+        req.push_str("\r\n");
+        req.push_str(body_str);
+        stream.write_all(req.as_bytes()).expect("write request");
+        let mut buf = Vec::new();
+        let _ = stream.read_to_end(&mut buf);
+        let raw = String::from_utf8_lossy(&buf).to_string();
+        let status = raw
+            .lines()
+            .next()
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|c| c.parse::<u16>().ok())
+            .unwrap_or(0);
+        let body_out = raw
+            .split_once("\r\n\r\n")
+            .map(|(_, b)| b.to_string())
+            .unwrap_or_default();
+        (status, body_out)
+    }
+
+    #[tokio::test]
+    async fn http_contract_smoke_tests() {
+        let token = "smoke-test-token-123".to_string();
+        let app_state = AppState::new(token.clone(), false);
+        let app = build_router(app_state);
+
+        let listener = tokio::net::TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
+            .await
+            .expect("bind ephemeral port");
+        let port = listener.local_addr().expect("addr").port();
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let tok = token.clone();
+        tokio::task::spawn_blocking(move || {
+            // 1. Embedded index.html & static assets
+            let (st_idx, html) = raw_http(port, "GET", "/", None, None);
+            assert_eq!(st_idx, 200);
+            assert!(html.contains("Core Optimizer"));
+            assert!(html.contains("cleanTabStorage"));
+            assert!(html.contains("valueSummaryCard"));
+            assert!(html.contains("diagReportModal"));
+            assert!(html.contains("appLifecycleModal"));
+
+            let (st_js, js) = raw_http(port, "GET", "/app.js", None, None);
+            assert_eq!(st_js, 200);
+            assert!(js.contains("openDiagnosticReportModal"));
+
+            let (st_css, css) = raw_http(port, "GET", "/styles.css", None, None);
+            assert_eq!(st_css, 200);
+            assert!(css.contains(".value-ledger-card"));
+
+            // 2. Path traversal blocked
+            let (st_trav, _) = raw_http(port, "GET", "/..%2Fweb_app.py", None, None);
+            assert!(st_trav == 403 || st_trav == 404);
+
+            // 3. Auth required on API endpoints
+            let (st_unauth, _) = raw_http(port, "GET", "/api/backups", None, None);
+            assert_eq!(st_unauth, 401);
+
+            // 4. Backups + ValueSummary contract
+            let (st_bk, bk_body) = raw_http(port, "GET", "/api/backups", Some(&tok), None);
+            assert_eq!(st_bk, 200);
+            let bk_json: Value = serde_json::from_str(&bk_body).expect("backups json");
+            assert!(bk_json.get("snapshots").is_some());
+            assert!(bk_json.get("value_summary").is_some());
+            assert!(bk_json["value_summary"].get("total_freed_human").is_some());
+
+            // 5. App Lifecycle status contract
+            let (st_lc, lc_body) = raw_http(port, "GET", "/api/app/lifecycle", Some(&tok), None);
+            assert_eq!(st_lc, 200);
+            let lc_json: Value = serde_json::from_str(&lc_body).expect("lifecycle json");
+            assert_eq!(lc_json["ok"], json!(true));
+            assert!(lc_json.get("autostart").is_some());
+
+            // 6. Safety guards reject invalid targets cleanly (zero host side effects)
+            let (st_sa, sa_body) = raw_http(
+                port,
+                "POST",
+                "/api/tools/storage-action",
+                Some(&tok),
+                Some(r#"{"item_id":"invalid_smoke_id"}"#),
+            );
+            assert_eq!(st_sa, 200);
+            let sa_json: Value = serde_json::from_str(&sa_body).expect("storage action json");
+            assert_eq!(sa_json["ok"], json!(false));
+
+            let (st_su, su_body) = raw_http(
+                port,
+                "POST",
+                "/api/tools/startup/toggle",
+                Some(&tok),
+                Some(r#"{"item_id":"invalid_smoke_id","enable":false}"#),
+            );
+            assert_eq!(st_su, 200);
+            let su_json: Value = serde_json::from_str(&su_body).expect("startup toggle json");
+            assert_eq!(su_json["ok"], json!(false));
+
+            let (st_rel, rel_body) = raw_http(
+                port,
+                "POST",
+                "/api/app/open-release",
+                Some(&tok),
+                Some(r#"{"url":"http://evil.example/bad.exe"}"#),
+            );
+            assert_eq!(st_rel, 200);
+            let rel_json: Value = serde_json::from_str(&rel_body).expect("open release json");
+            assert_eq!(rel_json["ok"], json!(false));
+        })
+        .await
+        .expect("smoke task");
+
+        server.abort();
+    }
 }
