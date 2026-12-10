@@ -773,6 +773,12 @@ impl AppState {
 
 pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
     let low = prompt.trim().to_lowercase();
+
+    // 0) Context-aware Feature, App & Windows Knowledge Engine (answers "what is X?", "is it safe?", etc.)
+    if let Some(kb_reply) = crate::ai_knowledge::try_answer_knowledge_question(state, prompt) {
+        return kb_reply;
+    }
+
     let metrics = get_live_system_metrics(true);
     let m_map: HashMap<&str, &crate::scanner::SystemMetricData> =
         metrics.iter().map(|m| (m.key.as_str(), m)).collect();

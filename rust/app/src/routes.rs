@@ -166,6 +166,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/tools/diagnostic-report/save",
             post(api_tools_diagnostic_report_save),
         )
+        .route("/api/ai/explain", post(api_ai_explain))
         .route("/api/app/lifecycle", get(api_app_lifecycle))
         .route("/api/app/autostart", post(api_app_autostart))
         .route("/api/app/update-check", post(api_app_update_check))
@@ -2623,6 +2624,51 @@ async fn api_tools_diagnostic_report_save(
     )
 }
 
+async fn api_ai_explain(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let topic = body
+        .get("topic")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let name = body
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let kind = body
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let command = body
+        .get("command")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let protected = body.get("protected").and_then(Value::as_bool);
+    let hint = body
+        .get("hint")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+
+    let card = crate::ai_knowledge::explain_item(&topic, &name, &kind, &command, protected, &hint);
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(card).unwrap_or(json!({ "ok": false })),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2758,6 +2804,19 @@ mod tests {
             assert_eq!(st_rel, 200);
             let rel_json: Value = serde_json::from_str(&rel_body).expect("open release json");
             assert_eq!(rel_json["ok"], json!(false));
+
+            // 7. AI Explain Pop-Up & Knowledge Chat contract
+            let (st_exp, exp_body) = raw_http(
+                port,
+                "POST",
+                "/api/ai/explain",
+                Some(&tok),
+                Some(r#"{"topic":"ecoqos"}"#),
+            );
+            assert_eq!(st_exp, 200);
+            let exp_json: Value = serde_json::from_str(&exp_body).expect("explain json");
+            assert_eq!(exp_json["ok"], json!(true));
+            assert!(exp_json["title"].as_str().unwrap_or("").contains("EcoQoS"));
         })
         .await
         .expect("smoke task");

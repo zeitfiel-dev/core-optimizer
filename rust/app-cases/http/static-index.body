@@ -256,7 +256,7 @@
             <div class="hub-sub active" id="hub-capsules">
               <div class="auto-capsule-bar" id="autoCapsuleBar">
                 <div class="auto-cap-top">
-                  <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span></span>
+                  <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span> <button type="button" class="help-q-btn" data-explain-topic="auto_capsule" title="Bu nedir?" aria-label="Akıllı Otomatik Kapsül nedir?">?</button></span>
                   <span class="badge-pill cyan" id="autoCapStatusPill">İzleniyor</span>
                   <button type="button" class="btn-glass-pill sm-pill" id="autoCapEnableBtn">Açık</button>
                 </div>
@@ -279,7 +279,7 @@
               </div>
               <div class="auto-capsule-bar ecoqos-bar" id="ecoQosBar">
                 <div class="auto-cap-top">
-                  <span class="auto-cap-title"><i data-ci="cpu"></i> <span data-i18n="ecoqos_title">Otomatik EcoQoS (Arka Plan Freni)</span></span>
+                  <span class="auto-cap-title"><i data-ci="cpu"></i> <span data-i18n="ecoqos_title">Otomatik EcoQoS (Arka Plan Freni)</span> <button type="button" class="help-q-btn" data-explain-topic="ecoqos" title="Bu nedir?" aria-label="Otomatik EcoQoS nedir?">?</button></span>
                   <span class="badge-pill cyan" id="ecoQosStatusPill">Hazır</span>
                   <button type="button" class="btn-glass-pill sm-pill" id="ecoQosEnableBtn">Açık ✓</button>
                 </div>
@@ -529,6 +529,7 @@
               <div class="title-with-ico">
                 <i data-ci="sliders"></i>
                 <strong data-i18n="netq_tcp_title">TCP/IP Düşük Gecikme Modu (Windows Ağ Yığını)</strong>
+                <button type="button" class="help-q-btn" data-explain-topic="smart_dns_net" title="Bu nedir?" aria-label="TCP/IP Düşük Gecikme Modu nedir?">?</button>
               </div>
               <span class="badge-pill" id="netLatencyModeBadge">—</span>
             </div>
@@ -742,13 +743,13 @@
             <div class="chat-feed" id="aiChatFeed"></div>
             <div class="ai-quick-chips" id="aiQuickChips"></div>
             <form class="chat-input-bar" id="aiChatForm">
-              <input type="text" id="aiChatInput" autocomplete="off" placeholder="Komut yaz veya sor (örn: /gaming, /temizle, /gerial, 'bilgisayarım yavaş')...">
+              <input type="text" id="aiChatInput" autocomplete="off" placeholder="Herhangi bir özellik, başlangıç uygulaması veya sorun sor (örn: 'EcoQoS işlemci ömrünü kısaltır mı?', 'AcPowerNotification nedir?', '/gaming')...">
               <button type="submit" class="btn-neon-primary"><span data-i18n="btn_send">Gönder</span> <i data-ci="send"></i></button>
             </form>
           </section>
 
           <aside class="glass-panel ai-cmd-panel">
-            <h3 class="sub-h3 title-with-ico"><i data-ci="bolt"></i> <span data-i18n="cmd_catalog_title">Komut Kataloğu</span></h3>
+            <h3 class="sub-h3 title-with-ico"><i data-ci="bolt"></i> <span data-i18n="cmd_catalog_title">Sık Sorulanlar & Komutlar</span></h3>
             <div class="cmd-list" id="aiCommandList"></div>
           </aside>
         </div>
@@ -922,6 +923,45 @@
             <button type="submit" value="cancel" class="btn-glass-pill" id="dryRunCancelBtn" autofocus>Kapat</button>
           </form>
           <button type="button" class="btn-neon-primary" id="dryRunApplyBtn"><i data-ci="play"></i> Onayla ve Uygula</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Contextual "Bu nedir?" Feature & App Explanation Pop-Up -->
+  <dialog id="explainModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="explainModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="bot"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="explainModalTitle">Bu Özellik Nedir?</h1>
+          <div class="dialog-sub" id="explainModalCategory">Core Optimizer Bilgi Motoru</div>
+        </div>
+        <span class="badge-pill cyan" id="explainSafetyBadge">—</span>
+      </div>
+
+      <div class="dialog-stream">
+        <div class="explain-section-box">
+          <div class="explain-sec-lbl" id="explainWhatLbl">Ne İşe Yarar?</div>
+          <div class="explain-sec-body" id="explainWhatTxt">Yükleniyor...</div>
+        </div>
+        <div class="explain-section-box">
+          <div class="explain-sec-lbl" id="explainImpactLbl">Değiştirirsem / Kapatırsam Ne Olur?</div>
+          <div class="explain-sec-body" id="explainImpactTxt">—</div>
+        </div>
+        <div class="explain-section-box">
+          <div class="explain-sec-lbl" id="explainUndoLbl">Geri Alma & Güvenlik</div>
+          <div class="explain-sec-body" id="explainUndoTxt">—</div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn-glass-pill" autofocus data-i18n="btn_close">Kapat</button>
+        </form>
+        <div class="hero-btn-group">
+          <button type="button" class="btn-glass-pill violet" id="explainAskAiBtn"><i data-ci="bot"></i> <span id="explainAskAiTxt">AI Asistan'a Sor</span></button>
+          <button type="button" class="btn-neon-primary hidden" id="explainActionBtn"></button>
         </div>
       </div>
     </div>

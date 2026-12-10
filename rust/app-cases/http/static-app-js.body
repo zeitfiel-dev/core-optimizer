@@ -117,7 +117,7 @@
       ai_chat_title: 'Core Optimizer AI Komut Merkezi',
       ai_local_badge: 'YEREL NÖRAL MOTOR',
       btn_send: 'Gönder',
-      cmd_catalog_title: 'Komut Kataloğu',
+      cmd_catalog_title: 'Sık Sorulanlar & Komutlar',
       tool_specs: 'Donanım & İzleme',
       tool_stutter: 'Windows Hata Merkezi',
       tool_startup: 'Başlangıç & Görevler',
@@ -267,7 +267,7 @@
       ai_chat_title: 'Core Optimizer AI Command Hub',
       ai_local_badge: 'LOCAL NEURAL ENGINE',
       btn_send: 'Send',
-      cmd_catalog_title: 'Command Catalog',
+      cmd_catalog_title: 'FAQ & Commands',
       tool_specs: 'Hardware',
       tool_stutter: 'Windows Error Center',
       tool_startup: 'Startup & Tasks',
@@ -524,8 +524,8 @@
       mTxt.textContent = state.motionPaused ? tr('Devam Et', 'Resume') : tr('Duraklat', 'Pause');
     }
     $('#aiChatInput').placeholder = tr(
-      "Komut yaz veya sor (örn: /gaming, /temizle, /gerial, 'bilgisayarım yavaş')...",
-      "Type a command or ask (e.g. /gaming, /cleanup, /revert, 'why is my PC slow?')..."
+      "Herhangi bir özellik, uygulama veya sorun sor (örn: 'EcoQoS işlemci ömrünü kısaltır mı?', 'AcPowerNotification nedir?', '/gaming')...",
+      "Ask about any feature, startup app, or PC issue (e.g. 'Does EcoQoS hurt CPU?', 'What is hiberfil.sys?', '/gaming')..."
     );
     const titlePairs = [
       ['#guardToggleBtn', tr('Canlı Anomali Korumasını Aç / Kapat', 'Toggle Live Anomaly Guard')],
@@ -1961,28 +1961,29 @@
   // ==================== AI ASSISTANT PAGE ====================
   function renderAiCommands() {
     const cmds = [
-      [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel AI Teşhis Raporu', 'Personalized AI Report'), tr('Canlı CPU/GPU/RAM/Disk verinle özel plan', 'Tailored plan from live telemetry')],
-      [tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'), tr('Windows Hata Merkezi (Olay Okuyucu)', 'Windows Error Center (Event Log)'), tr('GPU TDR, SSD takılması, çökme & servis hataları', 'GPU TDR, SSD stalls, crashes & service errors')],
-      [tr('Bilgisayarım neden yavaş?', 'Why is my PC slow?'), tr('Yavaşlık Kök Neden Analizi', 'Slowness Root-Cause Check'), tr('RAM, başlangıç & arka plan darboğazları', 'RAM, startup & background bottlenecks')],
-      [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & 1-click trim')],
-      [tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'), tr('CPU / GPU / Anakart Isı Analizi', 'CPU / GPU / Mobo Thermal Check'), tr('Canlı °C, Watt, RPM & profil önerisi', 'Live °C, Watts, RPM & fan advice')],
-      [tr('C: diskinde en çok ne yer kaplıyor?', 'What takes up C: drive space?'), tr('C: Disk Alanı Raporu', 'C: Drive Space Breakdown'), tr('En büyük önbellek, çerez & indirmeler', 'Top caches, cookies & downloads')],
-      [tr('FPS nasıl arttırılır?', 'How do I boost FPS?'), tr('Oyun & FPS Planı', 'Gaming & FPS Plan'), tr('GPU sıcaklığı, Oyun Modu & Gaming Kapsülü', 'GPU temps, Game Mode & Gaming Capsule')],
-      ['/editing', tr('Editing Kapsülü', 'Editing Capsule'), tr('Premiere, DaVinci Resolve & Blender', 'Premiere, DaVinci Resolve & Blender')],
-      [tr('/gerial', '/revert'), tr('Yedek & Geri Al', 'Backup & Revert'), tr('Anlık görüntüleri tek tıkla geri yükle', 'Restore snapshots in 1 click')],
+      [tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS reduce CPU lifespan?'), tr('EcoQoS & İşlemci Güvenliği', 'EcoQoS & CPU Lifespan'), tr('Arka plan freni nasıl çalışır, zarar verir mi?', 'How background throttling works & hardware safety')],
+      [tr('Kapsüller fan hızını değiştirir mi?', 'Do capsules change fan speed?'), tr('Kapsüller & Termal Politika', 'Capsules & Cooling Policy'), tr('Oyun/Kurgu modları neleri değiştirir, fanlar nasıl kalır?', 'What capsules touch & why fans stay BIOS-auto')],
+      [tr('AcPowerNotification kapatırsam ne olur?', 'Is it safe to disable AcPowerNotification?'), tr('Başlangıç & OEM Uygulama Rehberi', 'Startup & OEM App Lookup'), tr('Listendeki herhangi bir uygulamanın adını yazıp sorabilirsin', 'Ask about any app in your live Startup Manager')],
+      [tr('Sistem korumalı öğeler neden kapatılamaz?', 'Why are System Protected items locked?'), tr('Sistem Korumalı Kilit Mantığı', 'System Protected Lock Rules'), tr('Windows, sürücü, antivirüs & ses güvenliği', 'Windows core, drivers, antivirus & audio safety')],
+      [tr('hiberfil.sys silersem ne olur?', 'What happens if I disable hiberfil.sys?'), tr('Çok-GB Disk Alanı & Hazırda Beklet', 'Multi-GB Storage & Hibernation'), tr('C:\\ESD, C:\\TEMP, Shader Cache & geri alma garantisi', 'C:\\ESD, C:\\TEMP, Shader Cache & instant undo')],
+      [tr('Akıllı DNS ve Bufferbloat ne işe yarar?', 'What do Smart DNS & Bufferbloat do?'), tr('Ağ Gecikmesi & TCP/IP Rehberi', 'Network Latency & TCP/IP Guide'), tr('Ping/jitter testi ve geri alınabilir ağ ayarları', 'Live ping/jitter check & reversible TCP/IP tweaks')],
+      [tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'), tr('Canlı Windows Hata Merkezi', 'Live Windows Event Center'), tr('Event ID 4101 GPU TDR, 41 Kernel-Power & SSD 129/153', 'GPU TDR 4101, Kernel-Power 41 & SSD 129/153')],
+      [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel Canlı Sistem Teşhisi', 'Personalized Live Diagnostics'), tr('Anlık CPU/GPU/RAM/Disk verinle özel aksiyon planı', 'Actionable plan built from your live telemetry')],
+      [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & safe trimming')],
+      [tr('Yedek ve Geri Al nasıl çalışır?', 'How do Backups & Undo work?'), tr('Yedek & Dry-Run Önizleme', 'Backups & Dry-Run Preview'), tr('Her değişikliğin tek tıkla nasıl geri alındığı', 'How every change is safely snapshotted & reverted')],
     ];
     $('#aiCommandList').innerHTML = cmds
       .map(([c, t, d]) => `<button type="button" class="cmd-card" data-send-cmd="${escHtml(c)}"><div class="cmd-code">${escHtml(c)}</div><div class="task-title">${escHtml(t)}</div><div class="task-meta">${escHtml(d)}</div></button>`)
       .join('');
 
     const chips = [
+      tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS hurt CPU lifespan?'),
+      tr('Kapsüller fan hızını değiştirir mi?', 'Do capsules change fan speed?'),
+      tr('hiberfil.sys nedir, kapatırsam ne olur?', 'What is hiberfil.sys?'),
+      tr('AcPowerNotification nedir?', 'What is AcPowerNotification?'),
+      tr('Sistem korumalı öğeler neden kapatılamaz?', 'Why are System Protected items locked?'),
       tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'),
       tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'),
-      tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'),
-      tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans'),
-      tr('C: diskinde en çok ne yer kaplıyor?', 'What takes up C: drive space?'),
-      tr('Başlangıç neden yavaş?', 'Why is startup slow?'),
-      tr('FPS nasıl arttırılır?', 'How do I boost FPS?'),
     ];
     const chipWrap = $('#aiQuickChips');
     if (chipWrap) {
@@ -1996,17 +1997,101 @@
       appendChatBubble(
         'Core Optimizer AI',
         tr(
-          'Merhaba! Ben Core Optimizer AI — bilgisayarının canlı CPU, GPU, Anakart sıcaklıklarını, RAM süreçlerini, C: önbelleklerini ve başlangıç uygulamalarını okuyarak sana özel spesifik çözümler üretirim.\n\nAşağıdaki hazır sorulardan birine tıkla veya aklındakini doğrudan yaz!',
-          "Hello! I'm Core Optimizer AI — I read your live CPU, GPU, Motherboard temps, RAM processes, C: caches, and startup apps to give you specific, actionable recommendations.\n\nClick any smart prompt below or ask me anything!"
+          'Merhaba! Ben Core Optimizer AI — yalnızca komut çalıştırmam; uygulamadaki her özelliğin, başlangıç/görev öğesinin ve Windows hata kodunun ne işe yaradığını, değiştirirsen ne olacağını ve nasıl geri alınacağını net biçimde açıklarım.\n\n• Özellik sor: "EcoQoS işlemci ömrünü kısaltır mı?", "Kapsüller fan hızını değiştirir mi?", "hiberfil.sys nedir?"\n• Uygulama sor: "ArmourySocketServer kapatırsam ne olur?", "ctfmon.exe nedir?"\n• Canlı teşhis iste: "Bana özel rapor çıkar", "RAM\'i ne tüketiyor?" veya /gaming, /gerial gibi komutlar yaz!',
+          "Hello! I'm Core Optimizer AI — beyond running commands, I explain every Core Optimizer feature, live startup/scheduled app on your PC, and Windows error code in plain language, including impact and undo guarantees.\n\n• Feature Q&A: 'Does EcoQoS hurt CPU lifespan?', 'Do capsules change fan speed?', 'What is hiberfil.sys?'\n• App Lookup: 'Is it safe to disable ArmourySocketServer?', 'What is ctfmon.exe?'\n• Live Diagnostics: 'Give me a personalized report', 'What is using my RAM?', or commands like /gaming, /revert!"
         ),
         false,
         [
+          { label: tr('EcoQoS & İşlemci Ömrü?', 'EcoQoS & CPU Lifespan?'), icon: 'cpu', action: 'send_prompt', payload: tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS reduce CPU lifespan?') },
           { label: tr('Kişisel AI Öneri Raporu', 'Personalized AI Report'), icon: 'sparkle', action: 'send_prompt', payload: tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report') },
-          { label: tr('Canlı Isı & Fan Analizi', 'Live Thermal Analysis'), icon: 'thermometer', action: 'send_prompt', payload: tr('Sıcaklık ve fan analizi yap', 'Analyze temps and fans') },
-          { label: tr('RAM Dedektifi', 'RAM Detective'), icon: 'ram', action: 'send_prompt', payload: tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?') },
+          { label: tr('Windows Hata Analizi', 'Windows Error Check'), icon: 'radar', action: 'send_prompt', payload: tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log') },
         ],
         true
       );
+    }
+  }
+
+  async function openExplainModal(payload) {
+    const dlg = $('#explainModal');
+    if (!dlg) return;
+    const titleEl = $('#explainModalTitle');
+    const catEl = $('#explainModalCategory');
+    const badgeEl = $('#explainSafetyBadge');
+    const whatLbl = $('#explainWhatLbl');
+    const impactLbl = $('#explainImpactLbl');
+    const undoLbl = $('#explainUndoLbl');
+    const whatEl = $('#explainWhatTxt');
+    const impactEl = $('#explainImpactTxt');
+    const undoEl = $('#explainUndoTxt');
+    const askBtn = $('#explainAskAiBtn');
+    const askTxt = $('#explainAskAiTxt');
+    const actBtn = $('#explainActionBtn');
+
+    if (whatLbl) whatLbl.textContent = tr('Ne İşe Yarar?', 'What Is It?');
+    if (impactLbl) impactLbl.textContent = tr('Değiştirirsem / Kapatırsam Ne Olur?', 'What Happens If Changed / Disabled?');
+    if (undoLbl) undoLbl.textContent = tr('Geri Alma & Güvenlik Garantisi', 'Undo & Safety Guarantee');
+    if (askTxt) askTxt.textContent = tr("AI Asistan'a Sor", 'Ask AI Assistant');
+    if (titleEl) titleEl.textContent = payload?.name || tr('Açıklama Yükleniyor...', 'Loading Explanation...');
+    if (catEl) catEl.textContent = tr('Core Optimizer Bilgi Motoru', 'Core Optimizer Knowledge Engine');
+    if (badgeEl) {
+      badgeEl.className = 'badge-pill cyan';
+      badgeEl.textContent = '...';
+    }
+    if (whatEl) whatEl.textContent = tr('Açıklama hazırlanıyor...', 'Preparing explanation...');
+    if (impactEl) impactEl.textContent = '—';
+    if (undoEl) undoEl.textContent = '—';
+    if (actBtn) actBtn.classList.add('hidden');
+
+    if (!dlg.open) dlg.showModal();
+
+    try {
+      const card = await apiPost('/api/ai/explain', payload || {});
+      if (titleEl) titleEl.textContent = card.title || payload?.name || tr('Özellik Açıklaması', 'Feature Explanation');
+      if (catEl) catEl.textContent = card.category || tr('Core Optimizer Bilgi Motoru', 'Core Optimizer Knowledge Engine');
+      if (badgeEl) {
+        const cls = card.safety_level === 'safe' ? 'ok'
+          : card.safety_level === 'protected' ? 'ok'
+          : card.safety_level === 'caution' ? 'warn'
+          : 'cyan';
+        badgeEl.className = `badge-pill ${cls}`;
+        badgeEl.textContent = card.safety_badge || '—';
+      }
+      if (whatEl) whatEl.textContent = card.what_is_it || '—';
+      if (impactEl) impactEl.textContent = card.impact_if_changed || '—';
+      if (undoEl) undoEl.textContent = card.undo_info || '—';
+
+      if (askBtn) {
+        askBtn.onclick = () => {
+          dlg.close();
+          switchView('ai');
+          const askQ = tr(
+            `${card.title || payload?.name || 'Bu özellik'} nedir, kapatırsam veya değiştirirsem ne olur?`,
+            `What is ${card.title || payload?.name || 'this feature'} and what happens if I change or disable it?`
+          );
+          sendAiMessage(askQ);
+        };
+      }
+
+      if (actBtn) {
+        if (card.action_label && card.action_type) {
+          actBtn.classList.remove('hidden');
+          actBtn.innerHTML = `${ci('bolt')} ${escHtml(card.action_label)}`;
+          actBtn.onclick = () => {
+            dlg.close();
+            if (card.action_type === 'nav' && card.action_payload) {
+              switchView(card.action_payload);
+            } else if (card.action_type === 'send_prompt' && card.action_payload) {
+              switchView('ai');
+              sendAiMessage(card.action_payload);
+            }
+          };
+        } else {
+          actBtn.classList.add('hidden');
+          actBtn.onclick = null;
+        }
+      }
+    } catch (err) {
+      if (whatEl) whatEl.textContent = tr(`Açıklama alınamadı: ${err.message}`, `Could not load explanation: ${err.message}`);
     }
   }
 
@@ -2608,7 +2693,7 @@
           </div>
           <div class="thermal-policy-box">
             <div>
-              <div class="task-title">${ci('sliders')} <span>${tr('Windows Soğutma İlkesi (SYSCOOLPOL)', 'Windows Cooling Policy (SYSCOOLPOL)')}</span></div>
+              <div class="task-title">${ci('sliders')} <span>${tr('Windows Soğutma İlkesi (SYSCOOLPOL)', 'Windows Cooling Policy (SYSCOOLPOL)')}</span> <button type="button" class="help-q-btn" data-explain-topic="thermal_fan" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="SYSCOOLPOL">?</button></div>
               <div class="task-meta">${tr('Anakart PWM fan eğrileri BIOS kontrolünde kalır; kapsüller bu ayarı değiştirmez. Buradan yalnızca Windows soğutma önceliğini seçebilirsiniz.', 'Motherboard PWM fan curves stay BIOS-controlled; capsules never change this. Toggle only the Windows Active/Passive cooling policy here.')}</div>
             </div>
             <div class="hero-btn-group">
@@ -3422,6 +3507,7 @@
                 <div class="startup-cmd-line" title="${escHtml(it.command)}">${escHtml(it.command)}</div>
               </div>
               <div class="capsule-row-actions">
+                <button type="button" class="help-q-btn" data-explain-startup="${escHtml(it.item_id)}" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="${escHtml(it.name)}">?</button>
                 ${actionHtml}
               </div>
             </div>`;
@@ -3497,6 +3583,20 @@
         }
       });
     }
+    stage.querySelectorAll('[data-explain-startup]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = allItems.find((x) => x.item_id === btn.dataset.explainStartup);
+        if (item) {
+          openExplainModal({
+            name: item.name,
+            kind: item.kind,
+            command: item.command,
+            protected: Boolean(item.protected),
+            hint: item.hint,
+          });
+        }
+      });
+    });
     stage.querySelectorAll('[data-startup-toggle]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const itemId = btn.dataset.startupToggle;
@@ -3703,6 +3803,7 @@
               ${it.undo_note ? `<div class="drv-official-hint">${ci('history')} ${escHtml(it.undo_note)}</div>` : ''}
             </div>
             <div class="capsule-row-actions">
+              <button type="button" class="help-q-btn" data-explain-heavy="${escHtml(it.item_id)}" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="${escHtml(it.name)}">?</button>
               ${hasAction ? `<button type="button" class="${btnCls}" data-storage-action="${escHtml(it.item_id)}">${btnIco} ${escHtml(it.action_label)}</button>` : ''}
               <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(it.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>
             </div>
@@ -3805,6 +3906,20 @@
       });
     });
     $('#storageOpenRecycleBtn')?.addEventListener('click', () => switchView('backups'));
+    stage.querySelectorAll('[data-explain-heavy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = heavy.find((x) => x.item_id === btn.dataset.explainHeavy);
+        if (item) {
+          openExplainModal({
+            topic: item.item_id,
+            name: item.name,
+            kind: 'storage',
+            command: item.path,
+            hint: item.hint,
+          });
+        }
+      });
+    });
     stage.querySelectorAll('[data-storage-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const itemId = btn.dataset.storageAction;
@@ -5806,7 +5921,9 @@
         }
         return;
       }
-      if (btn.dataset.triggerManualSnap) {
+      if (btn.dataset.explainTopic) {
+        openExplainModal({ topic: btn.dataset.explainTopic });
+      } else if (btn.dataset.triggerManualSnap) {
         $('#createManualSnapBtn')?.click();
       } else if (btn.dataset.openRecycle) {
         $('#openRecycleBinBtn')?.click();
