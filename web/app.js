@@ -3385,11 +3385,13 @@
     const activeFilter = state.startupFilter || 'all';
     const q = (state.startupQuery || '').trim().toLowerCase();
     const allItems = rep.items || [];
+    const protectedCount = allItems.filter((i) => i.protected).length;
     const filtered = allItems.filter((it) => {
       if (activeFilter === 'startup' && it.kind === 'scheduled_task') return false;
       if (activeFilter === 'tasks' && it.kind !== 'scheduled_task') return false;
       if (activeFilter === 'high' && !(it.enabled && !it.protected && it.impact === 'high')) return false;
       if (activeFilter === 'disabled' && it.enabled) return false;
+      if (activeFilter === 'protected' && !it.protected) return false;
       if (q) {
         const hay = `${it.name} ${it.command} ${it.source_label} ${it.hint}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -3403,7 +3405,7 @@
           const statusCls = it.enabled ? 'ok' : '';
           const statusTxt = it.enabled ? tr('Etkin', 'Enabled') : tr('Devre Dışı', 'Disabled');
           const actionHtml = it.protected
-            ? `<span class="badge-pill ok">${ci('shield-check')} ${tr('Sistem Korumalı', 'Protected')}</span>`
+            ? `<span class="badge-pill ok" title="${escHtml(tr('Sistem kararlılığı ve güvenliği için kapatma devre dışıdır.', 'Disabling is locked for system stability and security.'))}">${ci('shield-check')} ${tr('Sistem Korumalı (Kapatılamaz)', 'System Protected (Locked)')}</span>`
             : (it.enabled
               ? `<button type="button" class="btn-glass-pill sm-pill" data-startup-toggle="${escHtml(it.item_id)}" data-startup-enable="0">${tr('Devre Dışı Bırak', 'Disable')}${it.requires_admin ? ' (UAC)' : ''}</button>`
               : `<button type="button" class="btn-neon-primary sm-pill" data-startup-toggle="${escHtml(it.item_id)}" data-startup-enable="1">${ci('check')} ${tr('Etkinleştir', 'Enable')}${it.requires_admin ? ' (UAC)' : ''}</button>`);
@@ -3465,6 +3467,7 @@
             ['tasks', `${tr('Görevler', 'Tasks')} (${rep.task_count})`],
             ['high', `${tr('Yüksek Etki', 'High Impact')} (${rep.high_impact_count})`],
             ['disabled', `${tr('Devre Dışı', 'Disabled')} (${rep.disabled_count})`],
+            ['protected', `${tr('Sistem Korumalı', 'Protected')} (${protectedCount})`],
           ].map(([k, lbl]) => `<button type="button" class="pill-tab ${activeFilter === k ? 'active' : ''}" data-startup-filter="${k}">${escHtml(lbl)}</button>`).join('')}
         </div>
         <input type="search" class="startup-search-input" id="startupSearchInput" value="${escHtml(state.startupQuery || '')}" placeholder="${escHtml(tr('Uygulama veya görev ara...', 'Search app or task...'))}">

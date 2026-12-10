@@ -68,27 +68,82 @@ fn is_approved_enabled(bytes: &[u8]) -> bool {
 
 fn is_protected_entry(name: &str, command: &str, task_path: &str) -> bool {
     let hay = format!("{} {} {}", name, command, task_path).to_ascii_lowercase();
-    if task_path
-        .to_ascii_lowercase()
-        .starts_with(r"\microsoft\windows\")
-        || task_path
-            .to_ascii_lowercase()
-            .starts_with(r"\microsoft\windows defender\")
+    let cmd_low = command.to_ascii_lowercase();
+    let tp_low = task_path.to_ascii_lowercase();
+
+    // 1. Core Windows Task Scheduler namespaces
+    if tp_low.starts_with(r"\microsoft\windows\")
+        || tp_low.starts_with(r"\microsoft\windows defender\")
+        || tp_low.starts_with(r"\microsoft\xblgamesave\")
     {
         return true;
     }
+
+    // 2. Any binary living inside Windows OS directories or DriverStore
+    let windows_system_paths = [
+        r"\windows\system32\",
+        r"\windows\syswow64\",
+        r"\windows\explorer.exe",
+        r"\windows\systemapps\",
+        r"%windir%\",
+        r"%systemroot%\",
+        r"\driverstore\",
+    ];
+    if windows_system_paths.iter().any(|p| cmd_low.contains(p)) {
+        return true;
+    }
+
+    // 3. Critical Windows shell, security, antivirus, anti-cheat, core audio/GPU/input drivers
     let protected_tokens = [
+        // Windows Security & OS Shell
         "securityhealth",
         "windefend",
         "windowsdefender",
         "msascuil",
-        "coreoptimizer",
+        "windows security",
+        "createexplorershell",
+        "explorer.exe",
         "ctfmon",
+        "user_feed_synchronization",
+        "msfeedssync",
+        "taskhostw",
+        "sihost",
+        "dwm.exe",
+        "rundll32",
+        "svchost",
+        // Antivirus & Endpoint Security
+        "eset",
+        "kaspersky",
+        "bitdefender",
+        "malwarebytes",
+        "avast",
+        "avgsvc",
+        "norton",
+        "mcafee",
+        "sophos",
+        "crowdstrike",
+        "sentinelone",
+        // Anti-Cheat Drivers
         "vgtray",
         "vgc.exe",
+        "easyanticheat",
+        "battleye",
+        "faceit",
+        // Core Audio, GPU, Chipset & Input Drivers
         "rtkauduservice",
         "realtek",
-        "windows security",
+        "nahimic",
+        "wavessvc",
+        "dolby",
+        "nvbackend",
+        "nvcontainer",
+        "igfx",
+        "igcctray",
+        "amdrsserv",
+        "synaptics",
+        "etdctrl",
+        // Core Optimizer itself (managed cleanly from App Settings)
+        "coreoptimizer",
     ];
     protected_tokens.iter().any(|tok| hay.contains(tok))
 }
@@ -890,9 +945,34 @@ mod tests {
             "usoclient.exe",
             r"\Microsoft\Windows\UpdateOrchestrator\Schedule Scan"
         ));
+        assert!(is_protected_entry(
+            "CreateExplorerShellUnelevatedTask",
+            r"C:\Windows\explorer.exe /NoUACCheck",
+            r"\CreateExplorerShellUnelevatedTask"
+        ));
+        assert!(is_protected_entry(
+            "EOSv3 Scheduler onLogOn",
+            r"C:\Users\u\AppData\Local\ESET\ESETOnlineScanner\ESETOnlineScanner.exe",
+            r"\EOSv3 Scheduler onLogOn"
+        ));
+        assert!(is_protected_entry(
+            "NvDriverUpdateCheckDaily",
+            r"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe",
+            r"\NvDriverUpdateCheckDaily"
+        ));
+        assert!(is_protected_entry(
+            "User_Feed_Synchronization",
+            r"C:\Windows\system32\msfeedssync.exe sync",
+            r"\User_Feed_Synchronization"
+        ));
         assert!(!is_protected_entry(
             "Discord",
             r"C:\Users\u\AppData\Local\Discord\Update.exe",
+            ""
+        ));
+        assert!(!is_protected_entry(
+            "OneDrive",
+            r"C:\Program Files\Microsoft OneDrive\OneDrive.exe /background",
             ""
         ));
     }
