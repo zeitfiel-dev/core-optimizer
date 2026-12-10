@@ -428,19 +428,19 @@ body.win-inactive *::after {
 /* Hero Section */
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1.38fr;
-  gap: 14px;
+  grid-template-columns: 0.92fr 1.48fr auto;
+  gap: 16px;
   align-items: stretch;
-  padding: 2px 2px;
+  padding: 4px 2px;
 }
 
 .hero-kicker {
-  font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--accent-bright); opacity: 0.9;
-  margin-bottom: 4px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 2.2px; color: var(--accent-bright); opacity: 0.9;
+  margin-bottom: 6px;
 }
 .hero-greeting {
-  margin: 0 0 6px;
-  font-size: 27px; line-height: 1.12; font-weight: 700;
+  margin: 0 0 8px;
+  font-size: 32px; line-height: 1.12; font-weight: 700;
   letter-spacing: -0.025em;
   font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #f8fafc;
 }
@@ -449,22 +449,22 @@ body.win-inactive *::after {
   background: linear-gradient(90deg, #ffffff, var(--accent-soft) 55%, var(--accent-bright));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.sparkle-star { color: var(--accent-bright); text-shadow: 0 0 14px var(--accent); font-size: 22px; }
-.hero-quote { margin: 0 0 11px; color: var(--text-sec); font-size: 12.5px; max-width: 440px; line-height: 1.45; }
+.sparkle-star { color: var(--accent-bright); text-shadow: 0 0 18px var(--accent); font-size: 26px; }
+.hero-quote { margin: 0 0 16px; color: var(--text-sec); font-size: 13px; max-width: 440px; line-height: 1.5; }
 
-.focus-card { padding: 11px 14px; border-radius: var(--radius-lg); max-width: 455px; }
-.focus-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
-.focus-ico { color: var(--accent-bright); font-size: 15px; }
-.focus-title { font-weight: 700; font-size: 13px; flex: 1; }
-.focus-ratio { font-size: 11.5px; font-weight: 800; color: var(--accent-bright); }
+.focus-card { padding: 14px 16px; border-radius: var(--radius-lg); max-width: 455px; }
+.focus-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.focus-ico { color: var(--accent-bright); font-size: 16px; }
+.focus-title { font-weight: 700; font-size: 13.5px; flex: 1; }
+.focus-ratio { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
 .focus-open-chip {
   font-size: 10.5px; font-weight: 700; color: var(--accent-soft);
   padding: 2px 9px; border-radius: var(--radius-pill);
   background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.38);
 }
-.focus-sub { font-size: 11.5px; color: var(--text-sec); margin-bottom: 7px; }
+.focus-sub { font-size: 11.5px; color: var(--text-sec); margin-bottom: 9px; }
 
-/* Compact Telemetry Stage */
+/* Continuous Organic Energy-Flow Telemetry Stage */
 .energy-flow-stage {
   --flow-accent: #22c55e;
   --flow-bright: #4ade80;
@@ -472,9 +472,9 @@ body.win-inactive *::after {
   --flow-border: rgba(148, 163, 184, 0.18);
   position: relative;
   width: 100%;
-  min-height: 218px;
+  min-height: 288px;
   height: 100%;
-  border-radius: 18px;
+  border-radius: 20px;
   overflow: hidden;
   background: radial-gradient(circle at 80% 50%, rgba(var(--accent-rgb), 0.12), rgba(11, 16, 23, 0.96) 66%);
   border: 1px solid var(--flow-border);
@@ -516,10 +516,10 @@ body.win-inactive *::after {
   position: relative;
   z-index: 2;
   height: 100%;
-  width: 34%;
-  min-width: 146px;
-  max-width: 192px;
-  padding: 10px 6px 10px 13px;
+  width: 31%;
+  min-width: 142px;
+  max-width: 185px;
+  padding: 12px 6px 12px 13px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -529,15 +529,15 @@ body.win-inactive *::after {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 31px;
+  height: 38px;
 }
 .flow-ico {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 7px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   flex-shrink: 0;
   color: var(--flow-bright);
   background: rgba(15, 23, 34, 0.9);
@@ -620,12 +620,12 @@ body.win-inactive *::after {
 
 /* Vertical Quick Capsule Rail */
 .capsule-rail {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 7px; border-radius: 18px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 10px 8px; border-radius: 20px;
 }
 .rail-item {
-  width: 60px; padding: 6px 4px; border-radius: 12px;
+  width: 62px; padding: 9px 4px; border-radius: 14px;
   background: var(--surface-row); border: 1px solid var(--glass-border);
-  color: var(--text-sec); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--text-sec); display: flex; flex-direction: column; align-items: center; gap: 4px;
   cursor: pointer; transition: all 0.2s ease;
 }
 .rail-item:hover, .rail-item.active {
@@ -633,8 +633,8 @@ body.win-inactive *::after {
   border-color: var(--accent-bright); color: #fff;
   box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.28);
 }
-.rail-ico { font-size: 16px; }
-.rail-lbl { font-size: 9px; font-weight: 800; letter-spacing: 0.6px; }
+.rail-ico { font-size: 18px; }
+.rail-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: 0.8px; }
 
 /* 4 Unified Theme KPI Cards */
 .kpi-grid {
