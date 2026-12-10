@@ -451,6 +451,30 @@ fn scan_startup_folder_entries() -> Vec<StartupEntry> {
     out
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn is_scheduled_task_enabled(state_str: &str, settings_enabled: bool) -> bool {
+    let st = state_str.trim().to_ascii_lowercase();
+    settings_enabled && st != "disabled" && st != "1"
+}
+
+fn split_task_path(full_tn: &str) -> (String, String) {
+    let normalized = if full_tn.starts_with('\\') {
+        full_tn.to_string()
+    } else {
+        format!("\\{full_tn}")
+    };
+    if let Some(idx) = normalized.rfind('\\') {
+        let dir = &normalized[..=idx];
+        let name = &normalized[idx + 1..];
+        (dir.to_string(), name.to_string())
+    } else {
+        ("\\".to_string(), normalized)
+    }
+}
+
 #[derive(Deserialize)]
 struct PsScheduledTaskRow {
     #[serde(rename = "TaskName", default)]
@@ -459,6 +483,8 @@ struct PsScheduledTaskRow {
     task_path: String,
     #[serde(rename = "State", default)]
     state: Value,
+    #[serde(rename = "Enabled", default = "default_true")]
+    enabled: bool,
     #[serde(rename = "Execute", default)]
     execute: String,
 }
@@ -476,10 +502,13 @@ $tasks = Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
 } | Select-Object -First 80 | ForEach-Object {
   $act = $_.Actions | Select-Object -First 1
   $exe = if ($act -and $act.Execute) { "$($act.Execute) $($act.Arguments)".Trim() } else { '' }
+  $en = $true
+  try { if ($null -ne $_.Settings -and $null -ne $_.Settings.Enabled) { $en = [bool]$_.Settings.Enabled } } catch {}
   [PSCustomObject]@{
     TaskName = $_.TaskName
     TaskPath = $_.TaskPath
     State = "$($_.State)"
+    Enabled = $en
     Execute = $exe
   }
 }
@@ -532,8 +561,9 @@ if ($tasks) { $tasks | ConvertTo-Json -Compress -Depth 2 } else { '[]' }"#;
             Value::Number(n) => n.to_string(),
             _ => String::new(),
         };
-        // State 1 or "disabled" => disabled; Ready (3) / Running (4) / Queued (2) => enabled
-        let enabled = !(st_str == "disabled" || st_str == "1");
+        // Check both Settings.Enabled and State: a task disabled while currently Running
+        // keeps State="Running" until stopped, while Settings.Enabled is already False.
+        let enabled = is_scheduled_task_enabled(&st_str, r.enabled);
         let protected = is_protected_entry(&name, &r.execute, &full_tn);
         let (impact, impact_label, hint) =
             classify_entry(&name, &r.execute, "scheduled_task", protected);
@@ -712,6 +742,40 @@ fn apply_startup_approved(_kind: &str, _name: &str, _enable: bool) -> (bool, Str
     (false, "Windows only.".into())
 }
 
+fn query_scheduled_task_enabled(task_path: &str) -> Option<bool> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let (dir_path, task_name) = split_task_path(task_path);
+    if task_name.is_empty() {
+        return None;
+    }
+    let dir_esc = dir_path.replace('\'', "''");
+    let name_esc = task_name.replace('\'', "''");
+    let ps = format!(
+        "$t = Get-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction SilentlyContinue; \
+         if ($t) {{ $en = [bool]$t.Settings.Enabled; $st = \"$($t.State)\"; Write-Output \"$en|$st\" }}"
+    );
+    let (ok, stdout, _) = run_hidden_output(
+        &[
+            "powershell",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            &ps,
+        ],
+        6.0,
+    );
+    if !ok {
+        return None;
+    }
+    let line = stdout.trim();
+    let (en_part, st_part) = line.split_once('|')?;
+    let settings_enabled = en_part.trim().eq_ignore_ascii_case("true");
+    Some(is_scheduled_task_enabled(st_part, settings_enabled))
+}
+
 fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
     if !cfg!(windows) {
         return (
@@ -724,6 +788,7 @@ fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
         || task_path.contains('"')
         || task_path.contains('\n')
         || task_path.contains('\r')
+        || task_path.contains('`')
         || task_path
             .to_ascii_lowercase()
             .starts_with(r"\microsoft\windows\")
@@ -741,12 +806,34 @@ fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
     let flag = if enable { "/ENABLE" } else { "/DISABLE" };
     let (ok, _, err) = run_hidden_command(&["schtasks", "/Change", "/TN", task_path, flag], 8.0);
     if ok {
+        if !enable {
+            let _ = run_hidden_command(&["schtasks", "/End", "/TN", task_path], 5.0);
+        }
         return (true, String::new());
     }
 
-    // Retry with UAC elevation if access denied
-    let args = format!("/Change /TN \"{task_path}\" {flag}");
-    if !shell_execute_elevated("schtasks.exe", &args, 0) {
+    // Retry with UAC elevation using native Task Scheduler v2 PowerShell cmdlets
+    // (handles modern GroupId/Highest/Running tasks cleanly where schtasks.exe can fail),
+    // with schtasks.exe fallback inside the same elevated run.
+    let (dir_path, task_name) = split_task_path(task_path);
+    let dir_esc = dir_path.replace('\'', "''");
+    let name_esc = task_name.replace('\'', "''");
+    let full_esc = task_path.replace('\'', "''");
+    let ps_cmd = if enable {
+        format!(
+            "try {{ Enable-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction Stop | Out-Null }} \
+             catch {{ & schtasks.exe /Change /TN '{full_esc}' /ENABLE | Out-Null }}"
+        )
+    } else {
+        format!(
+            "try {{ Disable-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction Stop | Out-Null }} \
+             catch {{ & schtasks.exe /Change /TN '{full_esc}' /DISABLE | Out-Null }}; \
+             Stop-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction SilentlyContinue"
+        )
+    };
+    let ps_args =
+        format!("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"{ps_cmd}\"");
+    if !shell_execute_elevated("powershell.exe", &ps_args, 0) {
         return (
             false,
             if err.trim().is_empty() {
@@ -760,8 +847,23 @@ fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
             },
         );
     }
-    thread::sleep(Duration::from_millis(900));
-    (true, String::new())
+
+    // Poll until Windows Task Scheduler actually reflects the requested state (up to ~6s)
+    for _ in 0..15 {
+        thread::sleep(Duration::from_millis(400));
+        if query_scheduled_task_enabled(task_path) == Some(enable) {
+            return (true, String::new());
+        }
+    }
+
+    (
+        false,
+        tr_en(
+            "Zamanlanmış görev durumu doğrulanamadı — UAC onayı iptal edilmiş veya Windows bu görevi kilitlemiş olabilir.",
+            "Could not verify scheduled task state — UAC prompt may have been cancelled or Windows protected this task.",
+        )
+        .into(),
+    )
 }
 
 pub fn toggle_startup_entry(item_id: &str, enable: bool) -> StartupToggleResult {
@@ -993,5 +1095,22 @@ mod tests {
         assert!(!r1.ok);
         let r2 = toggle_startup_entry("hkcu_run:__nonexistent_test_entry_xyz__", false);
         assert!(!r2.ok);
+    }
+
+    #[test]
+    fn detects_disabled_task_even_while_still_running() {
+        assert!(!is_scheduled_task_enabled("Running", false));
+        assert!(is_scheduled_task_enabled("Running", true));
+        assert!(is_scheduled_task_enabled("Ready", true));
+        assert!(!is_scheduled_task_enabled("Disabled", true));
+        assert!(!is_scheduled_task_enabled("1", true));
+        assert_eq!(
+            split_task_path(r"\ASUS\AcPowerNotification"),
+            (r"\ASUS\".to_string(), "AcPowerNotification".to_string())
+        );
+        assert_eq!(
+            split_task_path(r"\OneDrive Startup Task"),
+            (r"\".to_string(), "OneDrive Startup Task".to_string())
+        );
     }
 }
