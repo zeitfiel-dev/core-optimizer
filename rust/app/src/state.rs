@@ -784,17 +784,79 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         return crate::ai_qa_library::greeting_reply();
     }
 
-    // 0b) Context-aware Feature, App & Windows Knowledge Engine (answers "what is X?", "is it safe?", live startup lookup)
+    // 0b) If user opted into Gemini "Always" mode (for non-slash, non-live-telemetry system questions)
+    let is_live_diag_prompt = low.starts_with('/')
+        || [
+            "bana özel",
+            "bana ozel",
+            "sistem raporu",
+            "canlı rapor",
+            "canli rapor",
+            "hata günlüğü",
+            "hata gunlugu",
+            "olay günlüğü",
+            "olay gunlugu",
+            "ram kullanımını ne",
+            "ram kullanimini ne",
+            "sıcaklık ve fan analizi",
+            "sicaklik ve fan analizi",
+            "c: diskinde",
+            "yedek",
+            "geri al",
+            "personalized ai report",
+            "what is using my ram",
+            "analyze windows error",
+        ]
+        .iter()
+        .any(|k| low.contains(k));
+
+    if !is_live_diag_prompt
+        && crate::ai_qa_library::is_system_domain_query(&norm)
+        && crate::ai_gemini::is_gemini_active()
+        && crate::ai_gemini::get_gemini_mode() == "always"
+    {
+        let anon_ctx = if crate::ai_gemini::should_share_anon_context() {
+            let m = get_live_system_metrics(false);
+            let cpu_s = m
+                .iter()
+                .find(|x| x.key == "CPU")
+                .map(|x| x.value.as_str())
+                .unwrap_or("—");
+            let ram_s = m
+                .iter()
+                .find(|x| x.key == "RAM")
+                .map(|x| x.value.as_str())
+                .unwrap_or("—");
+            format!("OS: Windows | Live CPU: {cpu_s} | Live RAM: {ram_s}")
+        } else {
+            String::new()
+        };
+        if let Ok(answer) = crate::ai_gemini::ask_gemini_for_system_question(prompt, &anon_ctx) {
+            return json!({
+                "source": "gemini",
+                "reply": format!("✨ Gemini AI:\n\n{answer}"),
+                "actions": [
+                    {
+                        "label": tr_en("🌐 Tarayıcıda Google'da Ara", "🌐 Search in Google"),
+                        "action": "open_ai_url",
+                        "payload": crate::ai_gemini::build_google_search_url(prompt)
+                    }
+                ]
+            });
+        }
+    }
+
+    // 0c) Context-aware Feature, App & Windows Knowledge Engine (answers "what is X?", "is it safe?", live startup lookup)
     if let Some(kb_reply) = crate::ai_knowledge::try_answer_knowledge_question(state, prompt) {
         return kb_reply;
     }
 
-    // 0c) Expanded Offline System Q&A Library (60+ PC/Windows/FPS/Hardware/Network/Maintenance Q&As)
+    // 0d) Expanded Offline System Q&A Library (60+ PC/Windows/FPS/Hardware/Network/Maintenance Q&As)
     if let Some(qa_reply) = crate::ai_qa_library::search_qa_library(prompt) {
         return qa_reply;
     }
 
-    // 0d) Strict System-Domain Guard: politely refuse nonsense or off-topic questions without dumping PC stats
+    // 0e) Strict System-Domain Guard: politely refuse nonsense or off-topic questions without dumping PC stats
     if !crate::ai_qa_library::is_system_domain_query(&norm) {
         return crate::ai_qa_library::off_topic_refusal_reply();
     }
@@ -1065,13 +1127,30 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 5) Gaming
+    // 5) Gaming (skip when user asks about a specific error code or hardware/game comparison so Gemini/Google handles it)
+    let is_specific_error_or_compare = [
+        "hatası",
+        "hatasi",
+        "kodu",
+        "error",
+        "van ",
+        " vs ",
+        "farkı",
+        "farki",
+        "hangisi",
+        "nasıl çözülür",
+        "nasil cozulur",
+    ]
+    .iter()
+    .any(|k| low.contains(k));
+
     if low.starts_with("/gaming")
-        || [
-            "gaming", "oyun", "fps", "valorant", "cs2", "gta", "drop", "stutter",
-        ]
-        .iter()
-        .any(|k| low.contains(k))
+        || (!is_specific_error_or_compare
+            && [
+                "gaming", "oyun", "fps", "valorant", "cs2", "gta", "drop", "stutter",
+            ]
+            .iter()
+            .any(|k| low.contains(k)))
     {
         return json!({
             "reply": tr_en_string(
@@ -1295,14 +1374,16 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 9) Hardware Specs Profile
+    // 9) Hardware Specs Profile (skip comparison/troubleshooting questions so Gemini/Google can answer them)
     if low.starts_with("/donanim")
         || low.starts_with("/specs")
-        || [
-            "donanım", "donanim", "cpu", "specs", "hardware", "özellik", "ozellik",
-        ]
-        .iter()
-        .any(|k| low.contains(k))
+        || (!is_specific_error_or_compare
+            && [
+                "donanım", "donanim", "specs", "hardware", "sistemim", "bilgisayarımın",
+                "bilgisayarimin",
+            ]
+            .iter()
+            .any(|k| low.contains(k)))
     {
         let specs = state.inner.lock().ok().and_then(|g| g.system_specs.clone());
         let hw = if let Some(s) = specs {
@@ -1328,7 +1409,64 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // Default live status report (with actionable scan findings if available)
+    // Check whether the user explicitly asked for a live system status / diagnostic report;
+    // otherwise route unmatched PC/Windows questions through Gemini AI (if configured) or 1-click Google Search fallback!
+    let wants_live_report = low.starts_with("/rapor")
+        || low.starts_with("/durum")
+        || low.starts_with("/tara")
+        || [
+            "rapor",
+            "durum",
+            "analiz",
+            "teşhis",
+            "teshis",
+            "öneri",
+            "oneri",
+            "sağlık",
+            "saglik",
+            "neden yavaş",
+            "neden yavas",
+            "bilgisayarım yavaş",
+            "bilgisayarim yavas",
+            "bilgisayarım nasıl",
+            "bilgisayarim nasil",
+            "report",
+            "status",
+            "diagnos",
+            "health",
+            "why is my pc slow",
+        ]
+        .iter()
+        .any(|k| low.contains(k));
+
+    if !wants_live_report {
+        if crate::ai_gemini::is_gemini_active() {
+            let anon_ctx = if crate::ai_gemini::should_share_anon_context() {
+                format!(
+                    "OS: Windows | Live CPU: {cpu_val} | Live RAM: {ram_val} | C: Free: {c_free_str}"
+                )
+            } else {
+                String::new()
+            };
+            return match crate::ai_gemini::ask_gemini_for_system_question(prompt, &anon_ctx) {
+                Ok(answer) => json!({
+                    "source": "gemini",
+                    "reply": format!("✨ Gemini AI:\n\n{answer}"),
+                    "actions": [
+                        {
+                            "label": tr_en("🌐 Tarayıcıda Google'da Ara", "🌐 Search in Google"),
+                            "action": "open_ai_url",
+                            "payload": crate::ai_gemini::build_google_search_url(prompt)
+                        }
+                    ]
+                }),
+                Err(err) => crate::ai_gemini::browser_search_fallback_reply(prompt, Some(&err)),
+            };
+        }
+        return crate::ai_gemini::browser_search_fallback_reply(prompt, None);
+    }
+
+    // Explicit live status report (with actionable scan findings if available)
     let th = read_thermal_snapshot(false);
     let gpu_t_str = th
         .gpu_temp_c

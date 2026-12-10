@@ -258,6 +258,28 @@ body.win-inactive *::after {
   gap: 8px;
   flex-wrap: wrap;
 }
+.gemini-opts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+}
+.gemini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gemini-field select {
+  width: 100%;
+}
+.gemini-checks-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .gemini-opts-grid { grid-template-columns: 1fr; }
+}
 .settings-pref-row {
   display: flex;
   align-items: center;

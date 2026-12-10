@@ -167,6 +167,12 @@ pub fn build_router(state: AppState) -> Router {
             post(api_tools_diagnostic_report_save),
         )
         .route("/api/ai/explain", post(api_ai_explain))
+        .route(
+            "/api/ai/config",
+            get(api_ai_config_get).post(api_ai_config_save),
+        )
+        .route("/api/ai/test", post(api_ai_test))
+        .route("/api/ai/open-url", post(api_ai_open_url))
         .route("/api/app/lifecycle", get(api_app_lifecycle))
         .route("/api/app/autostart", post(api_app_autostart))
         .route("/api/app/update-check", post(api_app_update_check))
@@ -2669,6 +2675,106 @@ async fn api_ai_explain(
     )
 }
 
+async fn api_ai_config_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let cfg = crate::ai_gemini::get_gemini_config_public();
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(cfg).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_ai_config_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let api_key = body
+        .get("api_key")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let clear_key = body
+        .get("clear_key")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let enabled = body.get("enabled").and_then(Value::as_bool);
+    let model = body
+        .get("model")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let mode = body.get("mode").and_then(Value::as_str).map(str::to_string);
+    let share_context = body.get("share_context").and_then(Value::as_bool);
+
+    let cfg = tokio::task::spawn_blocking(move || {
+        crate::ai_gemini::save_gemini_config(
+            api_key.as_deref(),
+            clear_key,
+            enabled,
+            model.as_deref(),
+            mode.as_deref(),
+            share_context,
+        )
+    })
+    .await
+    .expect("save gemini config");
+
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(cfg).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_ai_test(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let res = tokio::task::spawn_blocking(crate::ai_gemini::test_gemini_connection)
+        .await
+        .expect("test gemini connection");
+    json_response(StatusCode::OK, res)
+}
+
+async fn api_ai_open_url(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let url = body
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let (ok, message) =
+        tokio::task::spawn_blocking(move || crate::ai_gemini::open_safe_ai_url(&url))
+            .await
+            .expect("open safe ai url");
+    json_response(StatusCode::OK, json!({ "ok": ok, "message": message }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2844,6 +2950,42 @@ mod tests {
                 off_reply.contains("yalnızca bilgisayar")
                     || off_reply.contains("only answer questions"),
                 "expected off-topic refusal, got: {off_reply}"
+            );
+
+            // 9. Gemini Config, Safe External AI URL Guard & Unmatched PC Question Browser Fallback
+            let (st_gc, gc_body) = raw_http(port, "GET", "/api/ai/config", Some(&tok), None);
+            assert_eq!(st_gc, 200);
+            let gc_json: Value = serde_json::from_str(&gc_body).expect("ai config json");
+            assert_eq!(gc_json["ok"], json!(true));
+            assert!(gc_json["available_models"].is_array());
+            assert!(gc_json.get("api_key").is_none());
+
+            let (st_ou, ou_body) = raw_http(
+                port,
+                "POST",
+                "/api/ai/open-url",
+                Some(&tok),
+                Some(r#"{"url":"https://evil.example/phish"}"#),
+            );
+            assert_eq!(st_ou, 200);
+            let ou_json: Value = serde_json::from_str(&ou_body).expect("open ai url json");
+            assert_eq!(ou_json["ok"], json!(false));
+
+            let (st_fb, fb_body) = raw_http(
+                port,
+                "POST",
+                "/api/ai/chat",
+                Some(&tok),
+                Some(r#"{"message":"Valorant VAN 1067 hatası nasıl çözülür?"}"#),
+            );
+            assert_eq!(st_fb, 200);
+            let fb_json: Value = serde_json::from_str(&fb_body).expect("fallback chat json");
+            assert!(
+                fb_json["actions"]
+                    .as_array()
+                    .map(|a| a.iter().any(|x| x["action"] == "open_ai_url"))
+                    .unwrap_or(false),
+                "expected open_ai_url browser search fallback, got: {fb_body}"
             );
         })
         .await
