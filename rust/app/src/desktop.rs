@@ -284,20 +284,33 @@ pub mod win_desktop {
 
         let quitting = Arc::new(AtomicBool::new(false));
         let state_ev = state.clone();
+        let mut hidden_to_tray = start_minimized;
 
         event_loop.run(move |event, _, control_flow| {
             *control_flow = ControlFlow::Wait;
             match event {
                 Event::UserEvent(ue) => match ue {
                     UserEvent::ShowWindow => {
+                        hidden_to_tray = false;
+                        // SAFETY: Valid Win32 HWND owned by this event loop thread.
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
+                            };
+                            let hwnd = window.hwnd() as _;
+                            if window.is_minimized() {
+                                ShowWindow(hwnd, SW_RESTORE);
+                            } else {
+                                ShowWindow(hwnd, SW_SHOW);
+                            }
+                            SetForegroundWindow(hwnd);
+                        }
                         window.set_visible(true);
                         window.set_minimized(false);
                         window.set_focus();
                     }
-                    UserEvent::MinimizeWindow => {
-                        window.set_minimized(true);
-                    }
-                    UserEvent::HideToTray => {
+                    UserEvent::MinimizeWindow | UserEvent::HideToTray => {
+                        hidden_to_tray = true;
                         window.set_visible(false);
                     }
                     UserEvent::StartScan => {
@@ -338,6 +351,19 @@ pub mod win_desktop {
                         *control_flow = ControlFlow::Exit;
                     }
                 },
+                Event::WindowEvent {
+                    event: WindowEvent::Resized(size),
+                    ..
+                } => {
+                    if size.width == 0 && size.height == 0 && window.is_minimized() {
+                        if !hidden_to_tray {
+                            hidden_to_tray = true;
+                            window.set_visible(false);
+                        }
+                    } else if size.width > 0 && size.height > 0 {
+                        hidden_to_tray = false;
+                    }
+                }
                 Event::WindowEvent {
                     event: WindowEvent::CloseRequested,
                     ..
