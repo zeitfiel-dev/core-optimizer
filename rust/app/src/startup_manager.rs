@@ -642,17 +642,7 @@ $tasks = Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
 }
 if ($tasks) { $tasks | ConvertTo-Json -Compress -Depth 2 } else { '[]' }"#;
 
-    let (ok, stdout, _) = run_hidden_output(
-        &[
-            "powershell",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            ps,
-        ],
-        10.0,
-    );
+    let (ok, stdout, _) = run_hidden_output(&["powershell", "-NoProfile", "-Command", ps], 10.0);
     if !ok || stdout.trim().is_empty() {
         return Vec::new();
     }
@@ -889,17 +879,7 @@ fn query_scheduled_task_enabled(task_path: &str) -> Option<bool> {
         "$t = Get-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction SilentlyContinue; \
          if ($t) {{ $en = [bool]$t.Settings.Enabled; $st = \"$($t.State)\"; Write-Output \"$en|$st\" }}"
     );
-    let (ok, stdout, _) = run_hidden_output(
-        &[
-            "powershell",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            &ps,
-        ],
-        6.0,
-    );
+    let (ok, stdout, _) = run_hidden_output(&["powershell", "-NoProfile", "-Command", &ps], 6.0);
     if !ok {
         return None;
     }
@@ -964,8 +944,7 @@ fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
              Stop-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction SilentlyContinue"
         )
     };
-    let ps_args =
-        format!("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"{ps_cmd}\"");
+    let ps_args = format!("-NoProfile -WindowStyle Hidden -Command \"{ps_cmd}\"");
     if !shell_execute_elevated("powershell.exe", &ps_args, 0) {
         return (
             false,

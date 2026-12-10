@@ -33,6 +33,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinHttp",
     "Win32_Storage_FileSystem",
     "Win32_System_ProcessStatus",
     "Win32_System_Threading",
@@ -44,9 +45,9 @@ windows-sys = { version = "0.59", features = [
 winresource = "0.1"
 
 [profile.release]
-opt-level = "z"
-lto = true
+opt-level = 2
+lto = "thin"
 codegen-units = 1
-strip = true
+strip = "debuginfo"
 
 [workspace]

@@ -1,8 +1,3 @@
-use std::fs;
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
-
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -217,14 +212,6 @@ struct AiRuntimeConfig {
     enabled: bool,
     mode: String,
     share_context: bool,
-}
-
-struct TempFileGuard(PathBuf);
-
-impl Drop for TempFileGuard {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
 }
 
 pub fn find_provider_spec(id: &str) -> &'static ProviderSpec {
@@ -700,121 +687,24 @@ fn post_json_http(
     auth_header: Option<(&str, &str)>,
     extra_header: Option<(&str, &str)>,
 ) -> Result<String, (u16, String)> {
-    if !cfg!(windows) {
-        return Err((0, "Windows only.".into()));
-    }
     let body_bytes = serde_json::to_vec(payload).map_err(|e| (0, e.to_string()))?;
-    let temp_path = std::env::temp_dir().join(format!(
-        "coreopt_ai_{}_{}.json",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0)
-    ));
-    fs::write(&temp_path, &body_bytes).map_err(|e| (0, e.to_string()))?;
-    let _cleanup = TempFileGuard(temp_path.clone());
-
-    let ps_script = r#"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8;
-try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 12288 } catch { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
-$url = $env:COREOPT_AI_URL;
-$bodyPath = $env:COREOPT_AI_BODY;
-$hdr = @{ 'Accept' = 'application/json' };
-if ($env:COREOPT_AI_AUTH_NAME -and $env:COREOPT_AI_AUTH_VAL) {
-  $hdr[$env:COREOPT_AI_AUTH_NAME] = $env:COREOPT_AI_AUTH_VAL;
-}
-if ($env:COREOPT_AI_EXTRA_NAME -and $env:COREOPT_AI_EXTRA_VAL) {
-  $hdr[$env:COREOPT_AI_EXTRA_NAME] = $env:COREOPT_AI_EXTRA_VAL;
-}
-try {
-  $bytes = [System.IO.File]::ReadAllBytes($bodyPath);
-  $resp = Invoke-WebRequest -Uri $url -Method Post -Headers $hdr -ContentType 'application/json; charset=utf-8' -Body $bytes -TimeoutSec 22 -UseBasicParsing -ErrorAction Stop;
-  if ($resp.RawContentStream) {
-    $txt = [System.Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray());
-    Write-Output $txt;
-  } else {
-    Write-Output $resp.Content;
-  }
-} catch {
-  $code = 0;
-  $detail = $_.Exception.Message;
-  if ($_.Exception.Response) {
-    try { $code = [int]$_.Exception.Response.StatusCode } catch {}
-    try {
-      $sr = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream(), [System.Text.Encoding]::UTF8);
-      $raw = $sr.ReadToEnd();
-      if ($raw) { $detail = $raw }
-    } catch {}
-  }
-  [Console]::Error.WriteLine("HTTP_$code|$detail");
-  exit 1;
-}"#;
-
-    let mut cmd = Command::new("powershell");
-    cmd.args([
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        ps_script,
-    ])
-    .env("COREOPT_AI_URL", url)
-    .env("COREOPT_AI_BODY", temp_path.to_string_lossy().as_ref())
-    .stdin(Stdio::null())
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped());
-
+    let mut headers: Vec<(&str, &str)> = vec![
+        ("Content-Type", "application/json; charset=utf-8"),
+        ("Accept", "application/json"),
+    ];
     if let Some((k, v)) = auth_header {
-        cmd.env("COREOPT_AI_AUTH_NAME", k)
-            .env("COREOPT_AI_AUTH_VAL", v);
+        headers.push((k, v));
     }
     if let Some((k, v)) = extra_header {
-        cmd.env("COREOPT_AI_EXTRA_NAME", k)
-            .env("COREOPT_AI_EXTRA_VAL", v);
+        headers.push((k, v));
     }
 
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let resp = crate::win_http::http_request("POST", url, &headers, Some(&body_bytes), 22_000)?;
+    if (200..300).contains(&resp.status) && !resp.body.is_empty() {
+        Ok(resp.body)
+    } else {
+        Err((resp.status, resp.body))
     }
-
-    let mut child = cmd.spawn().map_err(|e| (0, e.to_string()))?;
-    let deadline = Instant::now() + Duration::from_secs(26);
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err((408, "TIMEOUT".into()));
-                }
-                std::thread::sleep(Duration::from_millis(40));
-            }
-            Err(e) => return Err((0, e.to_string())),
-        }
-    }
-
-    let out = child.wait_with_output().map_err(|e| (0, e.to_string()))?;
-    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-
-    if !out.status.success() || stdout.is_empty() {
-        let (code, detail) = parse_http_stderr(&stderr);
-        return Err((code, detail));
-    }
-    Ok(stdout)
-}
-
-fn parse_http_stderr(stderr: &str) -> (u16, String) {
-    if let Some(rest) = stderr.strip_prefix("HTTP_")
-        && let Some((code_s, detail)) = rest.split_once('|')
-    {
-        let code = code_s.trim().parse::<u16>().unwrap_or(0);
-        return (code, detail.trim().to_string());
-    }
-    (0, stderr.trim().to_string())
 }
 
 fn extract_provider_error_detail(raw: &str, api_key: &str) -> String {

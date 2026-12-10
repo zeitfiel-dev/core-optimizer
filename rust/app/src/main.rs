@@ -24,6 +24,7 @@ mod state;
 mod storage_radar;
 mod stutter_audit;
 mod win_helpers;
+mod win_http;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

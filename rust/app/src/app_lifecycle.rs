@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 
 use crate::i18n::{tr_en, tr_en_string};
 use crate::settings_store::{load_settings, save_setting};
-use crate::win_helpers::run_hidden_output;
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const RUN_VALUE_NAME: &str = "CoreOptimizer";
@@ -309,53 +308,61 @@ pub fn check_for_updates(override_repo: Option<&str>) -> UpdateCheckResult {
     }
 
     let api_url = format!("https://api.github.com/repos/{repo_raw}/releases/latest");
-    let ps = format!(
-        "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8; \
-         $hdr = @{{ 'User-Agent' = 'CoreOptimizer/{APP_VERSION}'; 'Accept' = 'application/vnd.github+json' }}; \
-         try {{ \
-           $r = Invoke-RestMethod -Uri '{api_url}' -Headers $hdr -TimeoutSec 8 -ErrorAction Stop; \
-           [PSCustomObject]@{{ tag_name = [string]$r.tag_name; html_url = [string]$r.html_url; body = [string]$r.body }} | ConvertTo-Json -Compress \
-         }} catch {{ \
-           Write-Error $_.Exception.Message; exit 1 \
-         }}"
-    );
-
-    let (ok, stdout, stderr) = run_hidden_output(
-        &[
-            "powershell",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            &ps,
-        ],
-        12.0,
-    );
-    if !ok || stdout.trim().is_empty() {
-        let detail = stderr.lines().next().unwrap_or("").trim();
-        return UpdateCheckResult {
-            ok: false,
-            status: "error".into(),
-            current_version: APP_VERSION.into(),
-            latest_version: String::new(),
-            repo: repo_raw,
-            release_url: String::new(),
-            release_notes: String::new(),
-            checked_at,
-            message: if detail.is_empty() {
-                tr_en(
-                    "GitHub sürüm bilgisine ulaşılamadı (internet bağlantısı veya depo adını kontrol edin).",
-                    "Could not reach GitHub releases (check internet connection or repo name).",
-                )
-                .into()
-            } else {
-                tr_en_string(
-                    format!("Sürüm kontrolü başarısız: {detail}"),
-                    format!("Update check failed: {detail}"),
-                )
-            },
-        };
-    }
+    let ua = format!("CoreOptimizer/{APP_VERSION}");
+    let headers = [
+        ("User-Agent", ua.as_str()),
+        ("Accept", "application/vnd.github+json"),
+    ];
+    let http_res = crate::win_http::http_request("GET", &api_url, &headers, None, 10_000);
+    let stdout = match http_res {
+        Ok(resp) if (200..300).contains(&resp.status) && !resp.body.is_empty() => resp.body,
+        Ok(resp) => {
+            return UpdateCheckResult {
+                ok: false,
+                status: "error".into(),
+                current_version: APP_VERSION.into(),
+                latest_version: String::new(),
+                repo: repo_raw,
+                release_url: String::new(),
+                release_notes: String::new(),
+                checked_at,
+                message: tr_en_string(
+                    format!(
+                        "GitHub sürüm bilgisine ulaşılamadı (HTTP {}) — depo adını veya sürüm yayınını kontrol edin.",
+                        resp.status
+                    ),
+                    format!(
+                        "Could not reach GitHub releases (HTTP {}) — check repository name or published release.",
+                        resp.status
+                    ),
+                ),
+            };
+        }
+        Err((_, detail)) => {
+            return UpdateCheckResult {
+                ok: false,
+                status: "error".into(),
+                current_version: APP_VERSION.into(),
+                latest_version: String::new(),
+                repo: repo_raw,
+                release_url: String::new(),
+                release_notes: String::new(),
+                checked_at,
+                message: if detail.is_empty() {
+                    tr_en(
+                        "GitHub sürüm bilgisine ulaşılamadı (internet bağlantısı veya depo adını kontrol edin).",
+                        "Could not reach GitHub releases (check internet connection or repo name).",
+                    )
+                    .into()
+                } else {
+                    tr_en_string(
+                        format!("Sürüm kontrolü başarısız: {detail}"),
+                        format!("Update check failed: {detail}"),
+                    )
+                },
+            };
+        }
+    };
 
     let parsed: Result<GhReleasePayload, _> = serde_json::from_str(stdout.trim());
     let Ok(rel) = parsed else {
@@ -453,8 +460,27 @@ pub fn open_github_release_url(url: &str) -> (bool, String) {
     }
     #[cfg(windows)]
     {
-        let (ok, _, err) = run_hidden_output(&["cmd", "/C", "start", "", url], 5.0);
-        if ok {
+        use std::os::windows::ffi::OsStrExt;
+        let to_wide = |s: &str| -> Vec<u16> {
+            std::ffi::OsStr::new(s)
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        };
+        let verb = to_wide("open");
+        let target = to_wide(url.trim());
+        // SAFETY: Null-terminated UTF-16 strings live across ShellExecuteW.
+        let rc = unsafe {
+            windows_sys::Win32::UI::Shell::ShellExecuteW(
+                std::ptr::null_mut(),
+                verb.as_ptr(),
+                target.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                1,
+            )
+        };
+        if (rc as isize) > 32 {
             (
                 true,
                 tr_en(
@@ -464,7 +490,10 @@ pub fn open_github_release_url(url: &str) -> (bool, String) {
                 .into(),
             )
         } else {
-            (false, err)
+            (
+                false,
+                tr_en("Tarayıcı başlatılamadı.", "Could not launch browser.").into(),
+            )
         }
     }
     #[cfg(not(windows))]
