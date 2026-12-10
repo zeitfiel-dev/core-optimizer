@@ -746,7 +746,7 @@
             <div class="chat-feed" id="aiChatFeed"></div>
             <div class="ai-quick-chips" id="aiQuickChips"></div>
             <form class="chat-input-bar" id="aiChatForm">
-              <input type="text" id="aiChatInput" autocomplete="off" placeholder="Herhangi bir özellik, başlangıç uygulaması veya sorun sor (örn: 'EcoQoS işlemci ömrünü kısaltır mı?', 'AcPowerNotification nedir?', '/gaming')...">
+              <input type="text" id="aiChatInput" maxlength="600" autocomplete="off" placeholder="Herhangi bir özellik, başlangıç uygulaması veya sorun sor (örn: 'EcoQoS işlemci ömrünü kısaltır mı?', 'AcPowerNotification nedir?', '/gaming')...">
               <button type="submit" class="btn-neon-primary"><span data-i18n="btn_send">Gönder</span> <i data-ci="send"></i></button>
             </form>
           </section>
@@ -1081,6 +1081,9 @@
               <input type="checkbox" class="neon-check" id="geminiShareCtxChk" checked>
               <span id="geminiShareCtxLbl">Anonim CPU/RAM/Disk özeti paylaş (kullanıcı adı/IP gönderilmez)</span>
             </label>
+          </div>
+          <div class="muted sm" id="geminiPolicyNotice">
+            🛡 Güvenlik &amp; Politika Filtresi Her Zaman Etkin: Yalnızca PC/Windows konuları • Jailbreak &amp; zararlı içerik engelli • Maks. 600 karakter • Harici AI maks. 10 istek/dk.
           </div>
           <div class="lifecycle-update-result hidden" id="geminiTestResultBox"></div>
         </div>

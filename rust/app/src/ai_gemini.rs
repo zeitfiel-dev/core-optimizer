@@ -489,6 +489,21 @@ fn humanize_gemini_error(stderr: &str) -> String {
 }
 
 pub fn ask_gemini_for_system_question(prompt: &str, anon_context: &str) -> Result<String, String> {
+    if crate::ai_policy::evaluate_prompt_policy(prompt).is_some() {
+        return Err(tr_en(
+            "Güvenlik politikası gereği bu istek harici AI'ya iletilmedi.",
+            "This request was blocked by safety policy before reaching external AI.",
+        )
+        .into());
+    }
+    if !crate::ai_policy::allow_external_ai_rate() {
+        return Err(tr_en(
+            "Harici AI hız sınırına ulaşıldı (maks. 10 istek/dk) — lütfen biraz bekleyin.",
+            "External AI rate limit reached (max 10 req/min) — please wait a moment.",
+        )
+        .into());
+    }
+
     let cfg = load_runtime_config();
     if !cfg.enabled || cfg.api_key.is_empty() {
         return Err(tr_en(
@@ -526,6 +541,7 @@ pub fn ask_gemini_for_system_question(prompt: &str, anon_context: &str) -> Resul
     };
 
     call_gemini_rest(&cfg.api_key, &cfg.model, sys_inst, &user_msg, 850)
+        .map(|txt| crate::ai_policy::sanitize_external_ai_reply(&txt))
 }
 
 pub fn test_gemini_connection() -> Value {

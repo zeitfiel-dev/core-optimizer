@@ -5634,6 +5634,13 @@
       $('#geminiModeLbl').textContent = tr('Çalışma Modu', 'Routing Mode');
       $('#geminiEnabledLbl').textContent = tr('Gemini AI Etkin', 'Gemini AI Enabled');
       $('#geminiShareCtxLbl').textContent = tr('Anonim CPU/RAM/Disk özeti paylaş (kullanıcı adı/IP gönderilmez)', 'Share anonymized CPU/RAM/Disk summary (no username/IP)');
+      const polEl = $('#geminiPolicyNotice');
+      if (polEl) {
+        polEl.textContent = tr(
+          '🛡 Güvenlik & Politika Filtresi Her Zaman Etkin: Yalnızca PC/Windows konuları • Jailbreak & zararlı içerik engelli • Maks. 600 karakter • Harici AI maks. 10 istek/dk.',
+          '🛡 Safety & Policy Filter Always Active: PC/Windows topics only • Jailbreak & unsafe content blocked • Max 600 chars • External AI max 10 req/min.'
+        );
+      }
       $('#updateCardTitle').textContent = tr('Güncelleme Denetleyicisi (GitHub Releases)', 'Update Checker (GitHub Releases)');
       $('#updateCardDesc').innerHTML = tr(
         'İsteğe bağlı olarak GitHub deponuzu (<code>kullanici/repo</code>) tanımlayıp tek tıkla yeni sürüm kontrolü yapabilirsiniz.',

@@ -772,6 +772,11 @@ impl AppState {
 }
 
 pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
+    // 0) Global Safety, Prompt-Injection, Length & Rate-Limit Policy Guard (enforced for Offline + Gemini + future Ollama)
+    if let Some(blocked) = crate::ai_policy::enforce_chat_input_policy(prompt) {
+        return blocked;
+    }
+
     let low = prompt.trim().to_lowercase();
     let norm = crate::ai_qa_library::normalize_tr(prompt);
 
@@ -1379,7 +1384,12 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         || low.starts_with("/specs")
         || (!is_specific_error_or_compare
             && [
-                "donanım", "donanim", "specs", "hardware", "sistemim", "bilgisayarımın",
+                "donanım",
+                "donanim",
+                "specs",
+                "hardware",
+                "sistemim",
+                "bilgisayarımın",
                 "bilgisayarimin",
             ]
             .iter()

@@ -3,6 +3,7 @@
 mod ai_gemini;
 mod ai_knowledge;
 mod ai_optimizer;
+mod ai_policy;
 mod ai_qa_library;
 mod app_lifecycle;
 mod backup_manager;
