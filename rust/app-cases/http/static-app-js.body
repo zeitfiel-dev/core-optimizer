@@ -1961,13 +1961,15 @@
   // ==================== AI ASSISTANT PAGE ====================
   function renderAiCommands() {
     const cmds = [
+      [tr('Oyunlarda FPS drop neden olur, nasıl çözülür?', 'Why do FPS drops happen and how do I fix them?'), tr('FPS Drop & Stutter Rehberi', 'FPS Drop & Stutter Guide'), tr('Termal, RAM, EcoQoS, shader & sürücü kontrolü', 'Thermals, RAM, EcoQoS, shader & driver checklist')],
       [tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS reduce CPU lifespan?'), tr('EcoQoS & İşlemci Güvenliği', 'EcoQoS & CPU Lifespan'), tr('Arka plan freni nasıl çalışır, zarar verir mi?', 'How background throttling works & hardware safety')],
-      [tr('Kapsüller fan hızını değiştirir mi?', 'Do capsules change fan speed?'), tr('Kapsüller & Termal Politika', 'Capsules & Cooling Policy'), tr('Oyun/Kurgu modları neleri değiştirir, fanlar nasıl kalır?', 'What capsules touch & why fans stay BIOS-auto')],
-      [tr('AcPowerNotification kapatırsam ne olur?', 'Is it safe to disable AcPowerNotification?'), tr('Başlangıç & OEM Uygulama Rehberi', 'Startup & OEM App Lookup'), tr('Listendeki herhangi bir uygulamanın adını yazıp sorabilirsin', 'Ask about any app in your live Startup Manager')],
-      [tr('Sistem korumalı öğeler neden kapatılamaz?', 'Why are System Protected items locked?'), tr('Sistem Korumalı Kilit Mantığı', 'System Protected Lock Rules'), tr('Windows, sürücü, antivirüs & ses güvenliği', 'Windows core, drivers, antivirus & audio safety')],
-      [tr('hiberfil.sys silersem ne olur?', 'What happens if I disable hiberfil.sys?'), tr('Çok-GB Disk Alanı & Hazırda Beklet', 'Multi-GB Storage & Hibernation'), tr('C:\\ESD, C:\\TEMP, Shader Cache & geri alma garantisi', 'C:\\ESD, C:\\TEMP, Shader Cache & instant undo')],
-      [tr('Akıllı DNS ve Bufferbloat ne işe yarar?', 'What do Smart DNS & Bufferbloat do?'), tr('Ağ Gecikmesi & TCP/IP Rehberi', 'Network Latency & TCP/IP Guide'), tr('Ping/jitter testi ve geri alınabilir ağ ayarları', 'Live ping/jitter check & reversible TCP/IP tweaks')],
-      [tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'), tr('Canlı Windows Hata Merkezi', 'Live Windows Event Center'), tr('Event ID 4101 GPU TDR, 41 Kernel-Power & SSD 129/153', 'GPU TDR 4101, Kernel-Power 41 & SSD 129/153')],
+      [tr('CPU ve GPU sıcaklığı kaç derece olmalı?', 'What are safe CPU and GPU temperatures?'), tr('İdeal CPU / GPU Sıcaklıkları', 'Safe CPU & GPU Temps'), tr('Boşta, oyun, yük & hotspot sınır değerleri', 'Idle, gaming, load & hotspot thresholds')],
+      [tr('RAM neden boşta %50 dolu görünüyor?', 'Why is RAM 50% used at idle?'), tr('RAM Önbellek & XMP Rehberi', 'RAM Cache & XMP Guide'), tr('SysMain, Standby List, Dual-Channel & pagefile', 'SysMain, Standby List, Dual-Channel & pagefile')],
+      [tr("SSD'ye defrag yapılır mı? TRIM nedir?", 'Should you defrag an SSD? What is TRIM?'), tr('SSD Sağlığı, TRIM & Boş Alan', 'SSD Health, TRIM & Free Space'), tr('TBW ömrü, %15 boş alan & hiberfil.sys', 'TBW endurance, 15% free space & hiberfil.sys')],
+      [tr('AcPowerNotification kapatırsam ne olur?', 'Is it safe to disable AcPowerNotification?'), tr('Başlangıç & OEM Uygulama Sorgusu', 'Live Startup & OEM Lookup'), tr('Listendeki herhangi bir uygulamanın adını sor', 'Ask about any app in your Startup Manager')],
+      [tr('Mavi ekran MEMORY_MANAGEMENT nedir?', 'What does BSOD MEMORY_MANAGEMENT mean?'), tr('Mavi Ekran & Windows Hata Kodları', 'BSOD & Windows Error Codes'), tr('4101 TDR, 41 Kernel-Power, DDU & SFC/DISM', '4101 TDR, 41 Kernel-Power, DDU & SFC/DISM')],
+      [tr('Ping, Jitter ve Bufferbloat nasıl düşer?', 'How do I reduce Ping, Jitter and Bufferbloat?'), tr('Ağ Gecikmesi, DNS & TCP/IP', 'Network Latency, DNS & TCP/IP'), tr('Wi-Fi vs Ethernet, QoS/SQM & canlı DNS testi', 'Wi-Fi vs Ethernet, QoS/SQM & live DNS test')],
+      [tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'), tr('Canlı Windows Hata Merkezi', 'Live Windows Event Center'), tr('Son 72 saatlik gerçek GPU, SSD & çökme taraması', 'Live 72h GPU, SSD & crash log scan')],
       [tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'), tr('Kişisel Canlı Sistem Teşhisi', 'Personalized Live Diagnostics'), tr('Anlık CPU/GPU/RAM/Disk verinle özel aksiyon planı', 'Actionable plan built from your live telemetry')],
       [tr('RAM kullanımını ne tüketiyor?', 'What is using my RAM?'), tr('Canlı RAM Dedektifi', 'Live RAM Detective'), tr('En çok bellek yiyen ilk 5 süreç & çözüm', 'Top 5 RAM hogs & safe trimming')],
       [tr('Yedek ve Geri Al nasıl çalışır?', 'How do Backups & Undo work?'), tr('Yedek & Dry-Run Önizleme', 'Backups & Dry-Run Preview'), tr('Her değişikliğin tek tıkla nasıl geri alındığı', 'How every change is safely snapshotted & reverted')],
@@ -1977,12 +1979,13 @@
       .join('');
 
     const chips = [
+      tr('Oyunlarda FPS drop neden olur?', 'Why do FPS drops happen?'),
       tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS hurt CPU lifespan?'),
-      tr('Kapsüller fan hızını değiştirir mi?', 'Do capsules change fan speed?'),
-      tr('hiberfil.sys nedir, kapatırsam ne olur?', 'What is hiberfil.sys?'),
-      tr('AcPowerNotification nedir?', 'What is AcPowerNotification?'),
-      tr('Sistem korumalı öğeler neden kapatılamaz?', 'Why are System Protected items locked?'),
-      tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log'),
+      tr('RAM neden boşta %50 dolu görünüyor?', 'Why is RAM 50% used at idle?'),
+      tr("SSD'ye defrag yapılır mı?", 'Should I defrag an SSD?'),
+      tr('CPU kaç derece olmalı?', 'What are safe CPU temps?'),
+      tr('XMP profili nedir?', 'What is XMP?'),
+      tr('Mavi ekran kodları ne anlama gelir?', 'What do BSOD codes mean?'),
       tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report'),
     ];
     const chipWrap = $('#aiQuickChips');
@@ -1997,12 +2000,12 @@
       appendChatBubble(
         'Core Optimizer AI',
         tr(
-          'Merhaba! Ben Core Optimizer AI — yalnızca komut çalıştırmam; uygulamadaki her özelliğin, başlangıç/görev öğesinin ve Windows hata kodunun ne işe yaradığını, değiştirirsen ne olacağını ve nasıl geri alınacağını net biçimde açıklarım.\n\n• Özellik sor: "EcoQoS işlemci ömrünü kısaltır mı?", "Kapsüller fan hızını değiştirir mi?", "hiberfil.sys nedir?"\n• Uygulama sor: "ArmourySocketServer kapatırsam ne olur?", "ctfmon.exe nedir?"\n• Canlı teşhis iste: "Bana özel rapor çıkar", "RAM\'i ne tüketiyor?" veya /gaming, /gerial gibi komutlar yaz!',
-          "Hello! I'm Core Optimizer AI — beyond running commands, I explain every Core Optimizer feature, live startup/scheduled app on your PC, and Windows error code in plain language, including impact and undo guarantees.\n\n• Feature Q&A: 'Does EcoQoS hurt CPU lifespan?', 'Do capsules change fan speed?', 'What is hiberfil.sys?'\n• App Lookup: 'Is it safe to disable ArmourySocketServer?', 'What is ctfmon.exe?'\n• Live Diagnostics: 'Give me a personalized report', 'What is using my RAM?', or commands like /gaming, /revert!"
+          'Merhaba! Ben Core Optimizer AI — 80+ konuluk genişletilmiş çevrimdışı sistem soru-cevap kütüphanesi + canlı PC teşhis motoru ile çalışırım (internet gerektirmez).\n\n• Donanım & FPS sor: "FPS drop neden olur?", "CPU/GPU kaç derece olmalı?", "XMP nedir?", "SSD\'ye defrag yapılır mı?", "HAGS açılmalı mı?"\n• Uygulama & Özellik sor: "EcoQoS işlemci ömrünü kısaltır mı?", "AcPowerNotification kapatırsam ne olur?", "hiberfil.sys nedir?"\n• Canlı teşhis iste: "Bana özel rapor çıkar", "RAM\'i ne tüketiyor?", "Windows hata günlüğünü analiz et" veya /gaming, /gerial yaz!\n\nNot: Yalnızca bilgisayar, donanım, Windows, ağ ve sistem optimizasyonu konularına yanıt veririm.',
+          "Hello! I'm Core Optimizer AI — powered by an 80+ topic offline PC/Windows Q&A library plus live hardware diagnostics (100% local, no internet required).\n\n• Hardware & FPS Q&A: 'Why do FPS drops happen?', 'Safe CPU/GPU temps?', 'What is XMP?', 'Should I defrag an SSD?', 'What is HAGS?'\n• Features & Live Apps: 'Does EcoQoS hurt CPU lifespan?', 'Is it safe to disable AcPowerNotification?', 'What is hiberfil.sys?'\n• Live Diagnostics: 'Give me a personalized report', 'What is using my RAM?', or commands like /gaming, /revert!\n\nNote: I strictly focus on PC, Windows, hardware, networking, and system optimization."
         ),
         false,
         [
-          { label: tr('EcoQoS & İşlemci Ömrü?', 'EcoQoS & CPU Lifespan?'), icon: 'cpu', action: 'send_prompt', payload: tr('EcoQoS işlemci ömrünü kısaltır mı?', 'Does EcoQoS reduce CPU lifespan?') },
+          { label: tr('FPS Drop Neden Olur?', 'Why Do FPS Drops Happen?'), icon: 'bolt', action: 'send_prompt', payload: tr('Oyunlarda FPS drop neden olur, nasıl çözülür?', 'Why do FPS drops happen and how do I fix them?') },
           { label: tr('Kişisel AI Öneri Raporu', 'Personalized AI Report'), icon: 'sparkle', action: 'send_prompt', payload: tr('Bana özel AI öneri raporu çıkar', 'Give me a personalized AI report') },
           { label: tr('Windows Hata Analizi', 'Windows Error Check'), icon: 'radar', action: 'send_prompt', payload: tr('Windows hata günlüğünü analiz et', 'Analyze Windows error log') },
         ],

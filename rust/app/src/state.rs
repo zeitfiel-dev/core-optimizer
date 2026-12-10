@@ -773,10 +773,30 @@ impl AppState {
 
 pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
     let low = prompt.trim().to_lowercase();
+    let norm = crate::ai_qa_library::normalize_tr(prompt);
 
-    // 0) Context-aware Feature, App & Windows Knowledge Engine (answers "what is X?", "is it safe?", etc.)
+    if norm.is_empty() {
+        return crate::ai_qa_library::off_topic_refusal_reply();
+    }
+
+    // 0a) Friendly greeting / help overview
+    if crate::ai_qa_library::is_greeting_or_help(&norm) {
+        return crate::ai_qa_library::greeting_reply();
+    }
+
+    // 0b) Context-aware Feature, App & Windows Knowledge Engine (answers "what is X?", "is it safe?", live startup lookup)
     if let Some(kb_reply) = crate::ai_knowledge::try_answer_knowledge_question(state, prompt) {
         return kb_reply;
+    }
+
+    // 0c) Expanded Offline System Q&A Library (60+ PC/Windows/FPS/Hardware/Network/Maintenance Q&As)
+    if let Some(qa_reply) = crate::ai_qa_library::search_qa_library(prompt) {
+        return qa_reply;
+    }
+
+    // 0d) Strict System-Domain Guard: politely refuse nonsense or off-topic questions without dumping PC stats
+    if !crate::ai_qa_library::is_system_domain_query(&norm) {
+        return crate::ai_qa_library::off_topic_refusal_reply();
     }
 
     let metrics = get_live_system_metrics(true);

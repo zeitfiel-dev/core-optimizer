@@ -2817,6 +2817,34 @@ mod tests {
             let exp_json: Value = serde_json::from_str(&exp_body).expect("explain json");
             assert_eq!(exp_json["ok"], json!(true));
             assert!(exp_json["title"].as_str().unwrap_or("").contains("EcoQoS"));
+
+            // 8. Offline Q&A Library + Off-Topic Refusal contract
+            let (st_qa, qa_body) = raw_http(
+                port,
+                "POST",
+                "/api/ai/chat",
+                Some(&tok),
+                Some(r#"{"message":"SSD'ye defrag yapılır mı?"}"#),
+            );
+            assert_eq!(st_qa, 200);
+            let qa_json: Value = serde_json::from_str(&qa_body).expect("qa chat json");
+            assert!(qa_json["reply"].as_str().unwrap_or("").contains("TRIM"));
+
+            let (st_off, off_body) = raw_http(
+                port,
+                "POST",
+                "/api/ai/chat",
+                Some(&tok),
+                Some(r#"{"message":"menemen tarifi verir misin?"}"#),
+            );
+            assert_eq!(st_off, 200);
+            let off_json: Value = serde_json::from_str(&off_body).expect("off-topic chat json");
+            let off_reply = off_json["reply"].as_str().unwrap_or("");
+            assert!(
+                off_reply.contains("yalnızca bilgisayar")
+                    || off_reply.contains("only answer questions"),
+                "expected off-topic refusal, got: {off_reply}"
+            );
         })
         .await
         .expect("smoke task");
