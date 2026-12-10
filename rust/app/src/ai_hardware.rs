@@ -579,6 +579,25 @@ pub fn classify_hardware_query(prompt: &str) -> Option<HardwareQueryKind> {
         "ping",
         "bufferbloat",
         "dns",
+        "onbellek",
+        "onbelleg",
+        "onbelek",
+        "onbeleg",
+        "cache",
+        "tarayici",
+        "browser",
+        "brave",
+        "brawe",
+        "chrome",
+        "firefox",
+        "opera",
+        "edge",
+        "discord",
+        "spotify",
+        "yuklu uygulama",
+        "kurulu uygulama",
+        "kurulu mu",
+        "yuklu mu",
     ];
     if exclude_terms.iter().any(|k| norm.contains(k)) {
         return None;
@@ -683,12 +702,23 @@ pub fn classify_hardware_query(prompt: &str) -> Option<HardwareQueryKind> {
     let has_gpu = ["ekran kart", "gpu", "vram", "grafik kart"]
         .iter()
         .any(|k| norm.contains(k));
-    let has_ram = ["bellek", "bellegim", "ddr", "dimm", "mhz", "slot"]
+    let has_ram = ["ddr", "dimm", "mhz", "slot"]
         .iter()
         .any(|k| norm.contains(k))
-        || norm
-            .split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|w| matches!(w, "ram" | "ramim" | "rami" | "ramlerim" | "ramin"));
+        || norm.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
+            matches!(
+                w,
+                "ram"
+                    | "ramim"
+                    | "rami"
+                    | "ramlerim"
+                    | "ramin"
+                    | "bellek"
+                    | "bellegim"
+                    | "bellegi"
+                    | "bellegin"
+            )
+        });
     let has_cpu = ["islemci", "cpu", "cekirdek", "thread", "soket", "socket"]
         .iter()
         .any(|k| norm.contains(k));
@@ -1380,6 +1410,14 @@ mod tests {
         );
         assert_eq!(classify_hardware_query("SSD'ye defrag yapılır mı?"), None);
         assert_eq!(classify_hardware_query("XMP nedir?"), None);
+        assert_eq!(
+            classify_hardware_query("brawe tarayıcı önbelleğimin ne kadar"),
+            None
+        );
+        assert_eq!(
+            classify_hardware_query("brave tarayıcı önbeleğim ne kadar"),
+            None
+        );
     }
 
     #[test]

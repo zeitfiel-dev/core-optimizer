@@ -1025,6 +1025,12 @@ body.win-inactive *::after {
 }
 .chat-sender { font-size: 10.5px; font-weight: 800; color: var(--accent-bright); margin-bottom: 4px; }
 .chat-bubble.user .chat-sender { color: var(--accent-soft); }
+.chat-code {
+  display: inline-block; padding: 1px 6px; border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+  background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.28);
+  color: var(--accent-bright);
+}
 .chat-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
 
 .chat-input-bar {

@@ -262,7 +262,7 @@ fn system_drive() -> String {
         .to_ascii_uppercase()
 }
 
-fn env_path(key: &str) -> Option<PathBuf> {
+pub(crate) fn env_path(key: &str) -> Option<PathBuf> {
     std::env::var_os(key)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)

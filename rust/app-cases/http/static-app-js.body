@@ -554,6 +554,9 @@
     }
     updateGreeting();
     renderAll();
+    if (state.geminiConfig && typeof syncAiEngineBadge === 'function') {
+      syncAiEngineBadge(state.geminiConfig);
+    }
   }
 
   // ==================== UNIFIED GLOBAL SYSTEM-HEALTH THEME ====================
@@ -2098,6 +2101,12 @@
     }
   }
 
+  function formatChatTextSafe(raw) {
+    return escHtml(raw || '')
+      .replace(/`([^`\n]+)`/g, '<code class="chat-code">$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  }
+
   function appendChatBubble(sender, text, isUser = false, actions = [], typewriter = false) {
     const feed = $('#aiChatFeed');
     const div = document.createElement('div');
@@ -2118,17 +2127,22 @@
       feed.scrollTop = feed.scrollHeight;
     };
 
-    if (!typewriter || state.motionPaused) {
-      txtEl.textContent = text;
+    if (isUser || !typewriter || state.motionPaused) {
+      if (isUser) txtEl.textContent = text;
+      else txtEl.innerHTML = formatChatTextSafe(text);
       addActions();
     } else {
       let i = 0;
       const tick = () => {
-        i = Math.min(text.length, i + 12);
-        txtEl.textContent = text.slice(0, i);
-        feed.scrollTop = feed.scrollHeight;
-        if (i < text.length) setTimeout(tick, 14);
-        else addActions();
+        i = Math.min(text.length, i + 16);
+        if (i < text.length) {
+          txtEl.textContent = text.slice(0, i);
+          feed.scrollTop = feed.scrollHeight;
+          setTimeout(tick, 12);
+        } else {
+          txtEl.innerHTML = formatChatTextSafe(text);
+          addActions();
+        }
       };
       tick();
     }

@@ -792,13 +792,20 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         return crate::ai_qa_library::greeting_reply();
     }
 
-    // 0a2) Live Local Hardware Inventory Engine (RAM brand/model/DDR/MHz/slots, CPU, GPU/VRAM/driver,
+    // 0a2) Live Browser/App Cache Sizes & Installed Windows Apps Inspector (typo-tolerant, 100% consistent)
+    if let Some(app_reply) = crate::ai_apps::try_answer_apps_or_cache_query(prompt) {
+        return app_reply;
+    }
+
+    // 0a3) Live Local Hardware Inventory Engine (RAM brand/model/DDR/MHz/slots, CPU, GPU/VRAM/driver,
     // Motherboard/BIOS, SSD/NVMe models, Monitor/Hz, OS, Network, Audio, Full Specs)
     if let Some(hw_reply) = crate::ai_hardware::try_answer_hardware_query(prompt) {
         return hw_reply;
     }
 
-    // 0b) If user opted into Gemini "Always" mode (for non-slash, non-live-telemetry system questions)
+    // 0b) If user has an External AI API connected (Gemini / Grok / DeepSeek / OpenAI / Ollama / ...):
+    // In "always" mode, route every non-slash, non-live-telemetry system question straight to External AI
+    // with rich anonymized hardware + relevant installed-app/cache context for maximum consistency!
     let is_live_diag_prompt = low.starts_with('/')
         || [
             "bana özel",
@@ -812,6 +819,7 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
             "olay gunlugu",
             "ram kullanımını ne",
             "ram kullanimini ne",
+            "ramimi ne",
             "sıcaklık ve fan analizi",
             "sicaklik ve fan analizi",
             "c: diskinde",
@@ -823,6 +831,29 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         ]
         .iter()
         .any(|k| low.contains(k));
+
+    let build_rich_anon_context = |cpu_s: &str, ram_s: &str, c_free: Option<&str>| -> String {
+        if !crate::ai_provider::should_share_anon_context() {
+            return String::new();
+        }
+        let mut chunks = Vec::new();
+        let hw_s = crate::ai_hardware::format_anonymized_hw_summary();
+        if !hw_s.is_empty() {
+            chunks.push(hw_s);
+        }
+        if let Some(cf) = c_free {
+            chunks.push(format!(
+                "Live CPU: {cpu_s} | Live RAM: {ram_s} | C: Free: {cf}"
+            ));
+        } else {
+            chunks.push(format!("Live CPU: {cpu_s} | Live RAM: {ram_s}"));
+        }
+        let app_s = crate::ai_apps::format_relevant_app_context(prompt);
+        if !app_s.is_empty() {
+            chunks.push(app_s);
+        }
+        chunks.join(" | ")
+    };
 
     if !is_live_diag_prompt
         && crate::ai_qa_library::is_system_domain_query(&norm)
@@ -841,8 +872,7 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
                 .find(|x| x.key == "RAM")
                 .map(|x| x.value.as_str())
                 .unwrap_or("—");
-            let hw_s = crate::ai_hardware::format_anonymized_hw_summary();
-            format!("{hw_s} | Live CPU: {cpu_s} | Live RAM: {ram_s}")
+            build_rich_anon_context(cpu_s, ram_s, None)
         } else {
             String::new()
         };
@@ -939,7 +969,7 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 1b) Windows Error Center / Event Log Stutter Detective
+    // 1b) Windows Error Center / Event Log Stutter Detective (explicit live log analysis only)
     if low.starts_with("/kasma")
         || low.starts_with("/hata")
         || low.starts_with("/stutter")
@@ -952,21 +982,15 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
             "hata merkezi",
             "error log",
             "error center",
-            "kasma",
-            "kasıyor",
-            "kasiyor",
-            "takılıyor",
-            "takiliyor",
-            "donuyor",
-            "stutter",
-            "çöküyor",
-            "cokuyor",
-            "crash",
-            "mavi ekran",
-            "bsod",
-            "event log",
             "olay günlüğü",
             "olay gunlugu",
+            "event log",
+            "bilgisayarım kasıyor",
+            "bilgisayarim kasiyor",
+            "bilgisayarım donuyor",
+            "bilgisayarim donuyor",
+            "sistemim kasıyor",
+            "sistemim kasiyor",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1036,22 +1060,27 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 1) Thermal / Fan
+    // 1) Thermal / Fan (explicit live temperature or fan check only)
     if low.starts_with("/fan")
         || [
-            "ısın",
-            "isin",
-            "sıcak",
-            "sicak",
-            "derece",
-            "fan",
-            "termal",
-            "ses çıkar",
-            "gürültü",
-            "thermal",
-            "temp",
-            "hot",
-            "cool",
+            "sıcaklık analizi",
+            "sicaklik analizi",
+            "sıcaklık ve fan",
+            "sicaklik ve fan",
+            "sıcaklığım",
+            "sicakligim",
+            "kaç derece",
+            "kac derece",
+            "fan profil",
+            "fan hız",
+            "fan hiz",
+            "çok ısınıyor",
+            "cok isiniyor",
+            "bilgisayarım ısınıyor",
+            "bilgisayarim isiniyor",
+            "live thermal",
+            "check temp",
+            "my temps",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1107,10 +1136,37 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 2) RAM
-    if ["ram", "bellek", "memory", "tüketiyor", "tuketiyor"]
-        .iter()
-        .any(|k| low.contains(k))
+    // 2) Live RAM Process Breakdown (only when explicitly asking about live RAM consumption / freeing)
+    let mentions_cache_word = norm.contains("onbellek")
+        || norm.contains("onbelleg")
+        || norm.contains("onbelek")
+        || norm.contains("onbeleg")
+        || norm.contains("cache");
+    if !mentions_cache_word
+        && (low.starts_with("/ram")
+            || [
+                "ram kullanım",
+                "ram kullanim",
+                "bellek kullanım",
+                "bellek kullanim",
+                "ram'i ne",
+                "rami ne",
+                "ramimi ne",
+                "belleği ne",
+                "bellegi ne",
+                "tüketiyor",
+                "tuketiyor",
+                "ram boşalt",
+                "ram bosalt",
+                "ram sıkıştır",
+                "ram sikistir",
+                "ram temizle",
+                "what is using my ram",
+                "ram usage",
+                "memory usage",
+            ]
+            .iter()
+            .any(|k| low.contains(k)))
     {
         let top_lines = top_ram
             .iter()
@@ -1161,7 +1217,14 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
     if low.starts_with("/gaming")
         || (!is_specific_error_or_compare
             && [
-                "gaming", "oyun", "fps", "valorant", "cs2", "gta", "drop", "stutter",
+                "gaming kaps",
+                "oyun kaps",
+                "oyun modu aç",
+                "oyun modu ac",
+                "oyun için optimize",
+                "oyun icin optimize",
+                "fps optimizasyon plan",
+                "gaming capsule",
             ]
             .iter()
             .any(|k| low.contains(k)))
@@ -1178,24 +1241,18 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 5b) Balanced
+    // 5b) Balanced (explicit capsule/mode request only — never hijack browser/app questions!)
     if low.starts_with("/dengeli")
         || low.starts_with("/gunluk")
         || low.starts_with("/daily")
         || low.starts_with("/balanced")
         || [
-            "dengeli",
-            "günlük",
-            "gunluk",
-            "film",
-            "dizi",
-            "sosyal medya",
-            "tarayıcı",
-            "youtube",
-            "netflix",
-            "daily",
-            "balanced",
-            "stream",
+            "dengeli kaps",
+            "günlük kaps",
+            "gunluk kaps",
+            "dengeli mod",
+            "balanced capsule",
+            "daily capsule",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1212,17 +1269,16 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 6) Editing
+    // 6) Editing (explicit capsule/optimization request only)
     if low.starts_with("/editing")
         || [
-            "editing",
-            "kurgu",
-            "premiere",
-            "davinci",
-            "resolve",
-            "blender",
-            "photoshop",
-            "render",
+            "editing kaps",
+            "kurgu kaps",
+            "kurgu için optimize",
+            "kurgu icin optimize",
+            "render için optimize",
+            "render icin optimize",
+            "editing capsule",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1239,11 +1295,16 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 7) Workstation
+    // 7) Workstation (explicit capsule/optimization request only)
     if low.starts_with("/workstation")
-        || ["workstation", "iş istasyonu", "kodlama", "yazılım"]
-            .iter()
-            .any(|k| low.contains(k))
+        || [
+            "workstation kaps",
+            "iş istasyonu kaps",
+            "is istasyonu kaps",
+            "workstation capsule",
+        ]
+        .iter()
+        .any(|k| low.contains(k))
     {
         return json!({
             "reply": tr_en_string(
@@ -1256,26 +1317,23 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 4) Cleanup / Disk
+    // 4) Cleanup / Disk (explicit C: disk cleanup report only — never hijack specific browser cache or general disk questions!)
     if low.starts_with("/temizle")
         || low.starts_with("/cleanup")
         || low.starts_with("/disk")
         || [
-            "temizle",
-            "çerez",
-            "cerez",
-            "cookie",
-            "önbellek",
-            "onbellek",
-            "disk",
+            "disk temizl",
+            "c: diskinde",
+            "c diskinde",
             "yer aç",
             "yer ac",
-            "artık",
-            "kopya",
-            "clean",
-            "cache",
-            "space",
-            "storage",
+            "çerez temizl",
+            "cerez temizl",
+            "geçici dosya",
+            "gecici dosya",
+            "clean my disk",
+            "disk cleanup",
+            "free up space",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1320,16 +1378,18 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         });
     }
 
-    // 3) Startup Apps Analysis
+    // 3) Startup Apps Analysis (explicit startup list / boot optimization request only)
     if low.starts_with("/baslangic")
         || low.starts_with("/startup")
         || [
-            "başlangıç",
-            "baslangic",
-            "açılış",
-            "acilis",
-            "startup",
-            "boot",
+            "başlangıç uygulamalarım",
+            "baslangic uygulamalarim",
+            "başlangıç analiz",
+            "baslangic analiz",
+            "açılış uygulamalarım",
+            "acilis uygulamalarim",
+            "startup apps",
+            "my startup",
         ]
         .iter()
         .any(|k| low.contains(k))
@@ -1460,14 +1520,7 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
 
     if !wants_live_report {
         if crate::ai_provider::is_external_ai_active() {
-            let anon_ctx = if crate::ai_provider::should_share_anon_context() {
-                let hw_s = crate::ai_hardware::format_anonymized_hw_summary();
-                format!(
-                    "{hw_s} | Live CPU: {cpu_val} | Live RAM: {ram_val} | C: Free: {c_free_str}"
-                )
-            } else {
-                String::new()
-            };
+            let anon_ctx = build_rich_anon_context(cpu_val, ram_val, Some(&c_free_str));
             return match crate::ai_provider::ask_ai_for_system_question(prompt, &anon_ctx) {
                 Ok(answer) => {
                     let prov_label = crate::ai_provider::get_active_provider_label();

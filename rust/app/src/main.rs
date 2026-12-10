@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod ai_apps;
 mod ai_hardware;
 mod ai_knowledge;
 mod ai_optimizer;
