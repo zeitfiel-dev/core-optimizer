@@ -158,6 +158,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/storage-action", post(api_tools_storage_action))
         .route("/api/tools/startup", get(api_tools_startup))
         .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
+        .route(
+            "/api/tools/diagnostic-report",
+            get(api_tools_diagnostic_report),
+        )
+        .route(
+            "/api/tools/diagnostic-report/save",
+            post(api_tools_diagnostic_report_save),
+        )
         .route("/api/app/lifecycle", get(api_app_lifecycle))
         .route("/api/app/autostart", post(api_app_autostart))
         .route("/api/app/update-check", post(api_app_update_check))
@@ -2558,4 +2566,66 @@ async fn api_app_open_release(
             .await
             .expect("open release url");
     json_response(StatusCode::OK, json!({ "ok": ok, "message": message }))
+}
+
+async fn api_tools_diagnostic_report(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let (cached_specs, active_cap) = state
+        .inner
+        .lock()
+        .map(|g| (g.system_specs.clone(), g.active_capsule_id.clone()))
+        .unwrap_or((None, String::new()));
+
+    let rep = tokio::task::spawn_blocking(move || {
+        crate::diag_report::generate_diagnostic_report(cached_specs, &active_cap)
+    })
+    .await
+    .expect("diagnostic report");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_tools_diagnostic_report_save(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let md = body
+        .get("markdown")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if md.trim().is_empty() {
+        return json_response(
+            StatusCode::OK,
+            json!({
+                "ok": false,
+                "path": "",
+                "message": tr_en("Kaydedilecek rapor içeriği boş.", "Report content is empty."),
+            }),
+        );
+    }
+    let (ok, path, message) =
+        tokio::task::spawn_blocking(move || crate::diag_report::save_diagnostic_report_file(&md))
+            .await
+            .expect("save diagnostic report");
+    json_response(
+        StatusCode::OK,
+        json!({ "ok": ok, "path": path, "message": message }),
+    )
 }

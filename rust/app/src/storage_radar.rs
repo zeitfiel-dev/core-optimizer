@@ -159,7 +159,7 @@ fn decode_health_status(raw: &str) -> (String, String) {
     }
 }
 
-fn read_physical_disks_health(admin: bool) -> Vec<PhysicalDiskHealth> {
+pub(crate) fn read_physical_disks_health(admin: bool) -> Vec<PhysicalDiskHealth> {
     if !cfg!(windows) {
         return Vec::new();
     }

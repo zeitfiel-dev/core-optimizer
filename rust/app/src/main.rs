@@ -5,6 +5,7 @@ mod app_lifecycle;
 mod backup_manager;
 mod capsules;
 mod desktop;
+mod diag_report;
 mod ecoqos;
 mod i18n;
 mod network_quality;

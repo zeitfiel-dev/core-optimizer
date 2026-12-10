@@ -927,6 +927,39 @@
     </div>
   </dialog>
 
+  <!-- Native Modal Dialog: Privacy-Redacted Diagnostic Report Export -->
+  <dialog id="diagReportModal" class="cosmic-dialog" closedby="any" aria-labelledby="diagReportTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div class="dialog-orb-badge" aria-hidden="true"><i data-ci="shield-check"></i></div>
+        <div class="dialog-head-copy">
+          <h1 id="diagReportTitle">Paylaşılabilir Sistem & Hata Teşhis Raporu</h1>
+          <div class="dialog-sub" id="diagReportSub">Forum veya teknik destek için hazır Markdown özeti (kişisel veriler otomatik maskelenir)</div>
+        </div>
+        <span class="dialog-score-pill" id="diagReportMeta">—</span>
+      </div>
+
+      <div class="dialog-stream">
+        <div class="diag-privacy-banner" id="diagPrivacyBanner">
+          <i data-ci="shield-check"></i>
+          <span id="diagPrivacyText">Kullanıcı adı, PC adı, yerel IP, e-posta ve Windows SID otomatik olarak maskelendi.</span>
+        </div>
+        <pre class="diag-md-preview" id="diagReportPreview">Rapor hazırlanıyor...</pre>
+        <div class="lifecycle-update-result hidden" id="diagSaveResultBox"></div>
+      </div>
+
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" value="cancel" class="btn-glass-pill" autofocus data-i18n="btn_close">Kapat</button>
+        </form>
+        <div class="hero-btn-group">
+          <button type="button" class="btn-glass-pill violet" id="diagSaveFileBtn" disabled><i data-ci="download"></i> <span id="diagSaveFileTxt">.md Olarak Kaydet</span></button>
+          <button type="button" class="btn-neon-primary" id="diagCopyBtn" disabled><i data-ci="copy"></i> <span id="diagCopyTxt">Panoya Kopyala (Markdown)</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Native Modal Dialog: App Lifecycle (Start with Windows + Update Checker) -->
   <dialog id="appLifecycleModal" class="cosmic-dialog sm" closedby="any" aria-labelledby="appLifecycleTitle">
     <div class="dialog-inner">

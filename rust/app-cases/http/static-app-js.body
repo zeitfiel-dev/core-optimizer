@@ -2360,10 +2360,14 @@
       stage.innerHTML = `
         <div class="card-head">
           <h3 class="title-with-ico">${ci('cpu')} <span>${tr('Sistem Donanım Profili', 'System Hardware Profile')}</span></h3>
-          <button type="button" class="btn-neon-primary" id="toolOpenAiHealthBtn">${ci('sparkle')} ${tr('AI Sağlık Çözüm Planı', 'AI Health Fix Plan')}</button>
+          <div class="hero-btn-group">
+            <button type="button" class="btn-glass-pill violet" id="toolExportDiagBtn">${ci('copy')} ${tr('Teşhis Raporu Dışa Aktar', 'Export Diagnostic Report')}</button>
+            <button type="button" class="btn-neon-primary" id="toolOpenAiHealthBtn">${ci('sparkle')} ${tr('AI Sağlık Çözüm Planı', 'AI Health Fix Plan')}</button>
+          </div>
         </div>
         <div class="specs-grid">${rows.map(([k, v]) => `<div class="spec-tile"><div class="spec-k">${escHtml(k)}</div><div class="spec-v">${escHtml(v)}</div></div>`).join('')}</div>`;
       $('#toolOpenAiHealthBtn')?.addEventListener('click', () => openAiSolutionModal(null));
+      $('#toolExportDiagBtn')?.addEventListener('click', () => openDiagnosticReportModal());
       return;
     }
 
@@ -2778,6 +2782,7 @@
             [72, tr('3 Gün', '3 Days')],
             [168, tr('7 Gün', '7 Days')],
           ].map(([h, lbl]) => `<button type="button" class="${hours === h ? 'btn-neon-primary' : 'btn-glass-pill'} sm-pill" data-stutter-hours="${h}">${lbl}</button>`).join('')}
+          <button type="button" class="btn-glass-pill violet sm-pill" id="stutterExportDiagBtn">${ci('copy')} ${tr('Raporu Dışa Aktar', 'Export Report')}</button>
           <button type="button" class="btn-glass-pill sm-pill" id="rescanStutterBtn">${ci('refresh')} ${tr('Yeniden Tara', 'Rescan')}</button>
         </div>
       </div>
@@ -2810,6 +2815,7 @@
     `;
 
     $('#rescanStutterBtn')?.addEventListener('click', () => loadActiveTool());
+    $('#stutterExportDiagBtn')?.addEventListener('click', () => openDiagnosticReportModal());
     stage.querySelectorAll('[data-stutter-hours]').forEach((b) => {
       b.addEventListener('click', () => {
         state.stutterHours = Number(b.dataset.stutterHours || 168);
@@ -3218,6 +3224,103 @@
       }
       toast(tr('AI hata çözüm adımları tamamlandı.', 'AI error solution steps completed.'), 'ok');
     };
+  }
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+
+  async function openDiagnosticReportModal() {
+    const dlg = $('#diagReportModal');
+    if (!dlg) return;
+    const pre = $('#diagReportPreview');
+    const metaEl = $('#diagReportMeta');
+    const copyBtn = $('#diagCopyBtn');
+    const saveBtn = $('#diagSaveFileBtn');
+    const saveBox = $('#diagSaveResultBox');
+
+    $('#diagReportTitle').textContent = tr('Paylaşılabilir Sistem & Hata Teşhis Raporu', 'Shareable System & Diagnostics Report');
+    $('#diagReportSub').textContent = tr(
+      'Forum veya teknik destek için hazır Markdown özeti (kişisel veriler otomatik maskelenir)',
+      'Forum & tech-support ready Markdown summary (personal identifiers automatically redacted)'
+    );
+    $('#diagPrivacyText').textContent = tr(
+      'Kullanıcı adı, PC adı, yerel IP, e-posta ve Windows SID otomatik olarak maskelendi.',
+      'Windows username, hostname, private LAN IP, email & SID are automatically redacted.'
+    );
+    $('#diagCopyTxt').textContent = tr('Panoya Kopyala (Markdown)', 'Copy Markdown');
+    $('#diagSaveFileTxt').textContent = tr('.md Olarak Kaydet', 'Save as .md');
+
+    if (pre) pre.textContent = tr('Donanım, SSD S.M.A.R.T., başlangıç ve son 7 günlük olay günlüğü derleniyor...', 'Collecting hardware, SSD S.M.A.R.T., startup & last 7-day event log...');
+    if (metaEl) metaEl.textContent = tr('Hazırlanıyor...', 'Building...');
+    if (copyBtn) copyBtn.disabled = true;
+    if (saveBtn) saveBtn.disabled = true;
+    if (saveBox) {
+      saveBox.classList.add('hidden');
+      saveBox.innerHTML = '';
+    }
+    if (!dlg.open) dlg.showModal();
+
+    try {
+      const rep = await apiGet('/api/tools/diagnostic-report');
+      if (!rep || !rep.ok) throw new Error(tr('Teşhis raporu oluşturulamadı.', 'Could not generate diagnostic report.'));
+      state.lastDiagMarkdown = rep.markdown || '';
+      if (pre) pre.textContent = state.lastDiagMarkdown;
+      if (metaEl) metaEl.textContent = `${rep.line_count || 0} ${tr('satır', 'lines')}`;
+      if (copyBtn) {
+        copyBtn.disabled = false;
+        copyBtn.onclick = async () => {
+          try {
+            await copyTextSafe(state.lastDiagMarkdown);
+            toast(tr('✓ Kişisel veri maskeli teşhis raporu panoya kopyalandı!', '✓ Privacy-redacted diagnostic report copied to clipboard!'), 'ok');
+          } catch (err) {
+            toast(err.message, 'warn');
+          }
+        };
+      }
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.onclick = async () => {
+          saveBtn.disabled = true;
+          try {
+            const r = await apiPost('/api/tools/diagnostic-report/save', { markdown: state.lastDiagMarkdown });
+            if (r.ok && saveBox) {
+              saveBox.innerHTML = `
+                <div class="task-title"><span class="badge-pill ok">${ci('check')} ${tr('Kaydedildi', 'Saved')}</span> <span>${escHtml(r.path || '')}</span></div>
+                <div><button type="button" class="btn-glass-pill sm-pill" id="diagOpenSavedFolderBtn">${ci('external')} ${tr('Rapor Klasörünü Aç', 'Open Reports Folder')}</button></div>`;
+              saveBox.classList.remove('hidden');
+              $('#diagOpenSavedFolderBtn')?.addEventListener('click', async () => {
+                const folder = String(r.path || '').replace(/[\\/][^\\/]+$/, '');
+                if (folder) {
+                  await apiPost('/api/tools/open-path', { path: folder });
+                }
+              });
+              toast(r.message || tr('✓ Rapor kaydedildi.', '✓ Report saved.'), 'ok');
+            } else {
+              toast(r.message || tr('Dosya kaydedilemedi.', 'Could not save file.'), 'warn');
+            }
+          } catch (err) {
+            toast(err.message, 'warn');
+          } finally {
+            saveBtn.disabled = false;
+          }
+        };
+      }
+    } catch (err) {
+      if (pre) pre.textContent = err.message;
+      if (metaEl) metaEl.textContent = tr('Hata', 'Error');
+    }
   }
 
   function renderStartupManagerStage(stage, rep) {

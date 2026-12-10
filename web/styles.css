@@ -269,6 +269,40 @@ body.win-inactive *::after {
   flex-direction: column;
   gap: 8px;
 }
+.diag-privacy-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  color: #a7f3d0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.diag-privacy-banner .ci {
+  width: 15px;
+  height: 15px;
+  color: #34d399;
+  flex-shrink: 0;
+}
+.diag-md-preview {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(3, 8, 16, 0.72);
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  color: var(--text-main);
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 330px;
+  overflow-y: auto;
+  user-select: text;
+}
 .icon-pill-btn:hover { color: #fff; border-color: var(--accent-bright); }
 
 /* Neon Oval Buttons */
