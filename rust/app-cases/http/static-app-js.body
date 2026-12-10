@@ -3417,7 +3417,7 @@
                   <span class="badge-pill ${impCls}">${escHtml(it.impact_label)}</span>
                 </div>
                 <div class="task-meta">${escHtml(it.hint)}</div>
-                <div class="startup-cmd-line">${escHtml(it.command)}</div>
+                <div class="startup-cmd-line" title="${escHtml(it.command)}">${escHtml(it.command)}</div>
               </div>
               <div class="capsule-row-actions">
                 ${actionHtml}
@@ -3568,7 +3568,7 @@
       <div class="task-row">
         <div class="task-copy">
           <div class="task-title">${escHtml(d.name)} <span class="badge-pill ${d.exists || d.installed ? 'cyan' : ''}">${escHtml(d.size_human)}</span></div>
-          <div class="task-meta">${escHtml(d.path)} — ${escHtml(d.hint)}</div>
+          <div class="task-meta" title="${escHtml(d.path)}">${escHtml(d.path)} — ${escHtml(d.hint)}</div>
         </div>
         ${(d.exists || d.installed) && d.path ? `<button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(d.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>` : ''}
       </div>`).join('');
@@ -5636,7 +5636,7 @@
     $('#previewSelectedCapsuleBtn')?.addEventListener('click', () =>
       openDryRunModal('capsule', { capsule_id: state.selectedLauncherCapsule })
     );
-    $('#railCustomBtn').addEventListener('click', openCustomAppsModal);
+    $('#railCustomBtn')?.addEventListener('click', openCustomAppsModal);
 
     // Cleanup sub-tabs & buttons
     $$('[data-clean-tab]').forEach((b) =>

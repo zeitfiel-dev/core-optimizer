@@ -428,7 +428,7 @@ body.win-inactive *::after {
 /* Hero Section */
 .hero-grid {
   display: grid;
-  grid-template-columns: 0.94fr 1.46fr auto;
+  grid-template-columns: 1fr 1.38fr;
   gap: 14px;
   align-items: stretch;
   padding: 2px 2px;
@@ -759,17 +759,23 @@ body.win-inactive *::after {
 .task-row {
   display: flex; align-items: center; gap: 11px;
   padding: 10px 13px; border-radius: 14px;
-  background: var(--surface-row); border: 1px solid rgba(var(--accent-rgb), 0.16);
-  transition: border-color 0.25s ease, background 0.25s ease;
+  background: var(--surface-row); border: 1px solid var(--glass-border);
+  transition: border-color 0.22s ease, background 0.22s ease;
 }
-.task-row:hover { border-color: rgba(var(--accent-rgb), 0.48); background: rgba(var(--accent-rgb), 0.08); }
+.task-row:hover { border-color: rgba(var(--accent-rgb), 0.42); background: rgba(var(--accent-rgb), 0.06); }
 
 .neon-check {
   width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
 }
 .task-copy { flex: 1; min-width: 0; }
-.task-title { font-size: 13px; font-weight: 600; color: var(--text-main); }
-.task-meta { font-size: 11px; color: var(--text-sec); margin-top: 2px; word-break: break-word; }
+.task-title {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; font-weight: 600; color: var(--text-main);
+}
+.task-meta {
+  font-size: 11.5px; color: var(--text-sec); margin-top: 3px; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis;
+}
 
 .badge-pill {
   padding: 3px 9px; border-radius: var(--radius-pill); font-size: 10.5px; font-weight: 700; white-space: nowrap;
@@ -1068,10 +1074,12 @@ body.win-inactive *::after {
 .startup-cmd-line {
   font-family: Consolas, monospace;
   font-size: 11px;
-  color: var(--text-sec);
-  opacity: 0.82;
-  word-break: break-all;
-  margin-top: 2px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  margin-top: 3px;
 }
 @media (max-width: 980px) {
   .startup-summary-grid { grid-template-columns: repeat(2, 1fr); }
