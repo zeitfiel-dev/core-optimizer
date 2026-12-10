@@ -3484,11 +3484,60 @@
       return true;
     });
 
+    const fmtBootSec = (ms) => `${(Number(ms || 0) / 1000).toFixed(1)} ${tr('sn', 's')}`;
+    const boot = rep.boot_estimate || null;
+    const bootBeforeMs = boot ? Number(boot.before_total_ms || 0) : 0;
+    const bootAfterMs = boot ? Number(boot.after_total_ms || 0) : 0;
+    const bootSavedMs = boot ? Number(boot.saved_ms || 0) : 0;
+    const bootExtraMs = boot ? Number(boot.potential_extra_ms || 0) : 0;
+    const afterPctWidth = bootBeforeMs > 0
+      ? Math.max(12, Math.min(100, Math.round((bootAfterMs / bootBeforeMs) * 100)))
+      : 100;
+
+    const bootCompareHtml = boot ? `
+      <div class="boot-compare-card" aria-label="${escHtml(tr('Açılış Süresi Karşılaştırması', 'Boot Time Comparison'))}">
+        <div class="boot-compare-head">
+          <div class="boot-compare-title">${ci('bolt')} <span>${tr('Tahmini Açılış Süresi (Önce → Sonra)', 'Estimated Boot Time (Before → After)')}</span></div>
+          ${bootSavedMs > 0
+            ? `<span class="boot-delta-pill">-${escHtml(fmtBootSec(bootSavedMs))} ${tr('daha hızlı', 'faster')} (%${boot.saved_pct || 0})</span>`
+            : `<span class="boot-delta-pill idle">${tr('Henüz kazanç yok — yüksek etkili öğeleri kapatarak farkı görün', 'No savings yet — disable high-impact items below to see gains')}</span>`}
+        </div>
+        <div class="boot-bars-wrap">
+          <div class="boot-bar-row">
+            <span class="boot-bar-lbl">${tr('Önce (Tümü Açık)', 'Before (All Enabled)')}</span>
+            <div class="boot-bar-track"><div class="boot-bar-fill before" style="width:100%"></div></div>
+            <span class="boot-bar-val">~${escHtml(fmtBootSec(bootBeforeMs))}</span>
+          </div>
+          <div class="boot-bar-row">
+            <span class="boot-bar-lbl">${tr('Sonra (Şu Anki Ayar)', 'After (Current Setup)')}</span>
+            <div class="boot-bar-track"><div class="boot-bar-fill after" style="width:${afterPctWidth}%"></div></div>
+            <span class="boot-bar-val after">~${escHtml(fmtBootSec(bootAfterMs))}</span>
+          </div>
+        </div>
+        <div class="boot-compare-foot">
+          <span>
+            ${boot.bios_post_ms
+              ? `${tr('Gerçek Son BIOS Zamanı:', 'Real Last BIOS Time:')} <strong>${escHtml(fmtBootSec(boot.bios_post_ms))}</strong>`
+              : tr('Windows çekirdek tabanı + başlangıç yükü', 'Windows OS base + startup load')}
+            ${bootExtraMs > 0
+              ? ` • ${tr(`Kalan yüksek etkili öğelerle ek ~${fmtBootSec(bootExtraMs)} daha kazanılabilir`, `Up to ~${fmtBootSec(bootExtraMs)} more saveable from remaining high-impact items`)}`
+              : ` • ${tr('Tüm yüksek etkili başlangıç yükleri optimize edildi!', 'All high-impact startup loads are optimized!')}`}
+          </span>
+          <span class="muted">${tr("BIOS süresi Windows'tan gerçek okunur; uygulama farkları tahmini açılış yüküdür.", 'BIOS time is read live from Windows; per-app deltas are estimated boot overhead.')}</span>
+        </div>
+      </div>` : '';
+
     const rowsHtml = filtered.length
       ? filtered.map((it) => {
           const impCls = it.protected ? 'ok' : (it.impact === 'high' ? 'warn' : (it.impact === 'medium' ? 'cyan' : ''));
           const statusCls = it.enabled ? 'ok' : '';
           const statusTxt = it.enabled ? tr('Etkin', 'Enabled') : tr('Devre Dışı', 'Disabled');
+          const estMs = Number(it.estimated_boot_ms || 0);
+          const bootPillHtml = (!it.protected && estMs > 0)
+            ? (it.enabled
+              ? `<span class="badge-pill" title="${escHtml(tr('Tahmini açılış yükü', 'Estimated boot overhead'))}">+${escHtml(fmtBootSec(estMs))}</span>`
+              : `<span class="badge-pill ok" title="${escHtml(tr('Bu öğeyi kapatarak kazanılan tahmini süre', 'Estimated boot time saved by disabling'))}">-${escHtml(fmtBootSec(estMs))} ${tr('kazanıldı', 'saved')}</span>`)
+            : '';
           const actionHtml = it.protected
             ? `<span class="badge-pill ok" title="${escHtml(tr('Sistem kararlılığı ve güvenliği için kapatma devre dışıdır.', 'Disabling is locked for system stability and security.'))}">${ci('shield-check')} ${tr('Sistem Korumalı (Kapatılamaz)', 'System Protected (Locked)')}</span>`
             : (it.enabled
@@ -3502,6 +3551,7 @@
                   <span class="badge-pill ${statusCls}">${escHtml(statusTxt)}</span>
                   <span class="badge-pill cyan">${escHtml(it.source_label)}</span>
                   <span class="badge-pill ${impCls}">${escHtml(it.impact_label)}</span>
+                  ${bootPillHtml}
                 </div>
                 <div class="task-meta">${escHtml(it.hint)}</div>
                 <div class="startup-cmd-line" title="${escHtml(it.command)}">${escHtml(it.command)}</div>
@@ -3544,6 +3594,8 @@
           <div class="spec-v">${rep.task_count}</div>
         </div>
       </div>
+
+      ${bootCompareHtml}
 
       <div class="startup-toolbar">
         <div class="pill-tabs mini">

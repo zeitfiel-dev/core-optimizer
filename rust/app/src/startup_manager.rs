@@ -27,9 +27,22 @@ pub struct StartupEntry {
     pub enabled: bool,
     pub impact: String, // "high" | "medium" | "low"
     pub impact_label: String,
+    pub estimated_boot_ms: u32,
     pub protected: bool,
     pub requires_admin: bool,
     pub hint: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BootTimeEstimate {
+    pub bios_post_ms: Option<u64>,
+    pub base_windows_ms: u64,
+    pub before_total_ms: u64,
+    pub after_total_ms: u64,
+    pub saved_ms: u64,
+    pub potential_extra_ms: u64,
+    pub active_apps_ms: u64,
+    pub saved_pct: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +56,7 @@ pub struct StartupManagerReport {
     pub high_impact_count: usize,
     pub startup_count: usize,
     pub task_count: usize,
+    pub boot_estimate: BootTimeEstimate,
     pub items: Vec<StartupEntry>,
 }
 
@@ -285,6 +299,115 @@ fn classify_entry(
     )
 }
 
+fn estimate_entry_boot_ms(
+    name: &str,
+    command: &str,
+    kind: &str,
+    impact: &str,
+    protected: bool,
+) -> u32 {
+    if protected {
+        return 0;
+    }
+    let hay = format!("{} {}", name, command).to_ascii_lowercase();
+    let weighted: &[(&str, u32)] = &[
+        ("discord", 1900),
+        ("teams", 2100),
+        ("adobe", 1800),
+        ("overwolf", 1700),
+        ("icue", 1700),
+        ("armourysocket", 1500),
+        ("armoury", 1400),
+        ("razer", 1500),
+        ("lghub", 1450),
+        ("steelseries", 1350),
+        ("steam", 1450),
+        ("epicgames", 1400),
+        ("onedrive", 1150),
+        ("spotify", 1150),
+        ("chrome", 1050),
+        ("msedge", 1000),
+        ("opera", 900),
+        ("noisecancel", 850),
+        ("acpower", 750),
+        ("p508", 650),
+        ("googleupdater", 600),
+    ];
+    for (pat, ms) in weighted {
+        if hay.contains(pat) {
+            return *ms;
+        }
+    }
+    match (impact, kind) {
+        ("high", _) => 1300,
+        ("medium", "scheduled_task") => 550,
+        ("medium", _) => 650,
+        (_, "scheduled_task") => 300,
+        _ => 250,
+    }
+}
+
+#[cfg(windows)]
+fn read_bios_post_time_ms() -> Option<u64> {
+    use winreg::RegKey;
+    use winreg::enums::HKEY_LOCAL_MACHINE;
+
+    let key = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(r"SYSTEM\CurrentControlSet\Control\Session Manager\Power")
+        .ok()?;
+    let ms: u32 = key.get_value("FwPOSTTime").ok()?;
+    if (500..=120_000).contains(&ms) {
+        Some(u64::from(ms))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+fn read_bios_post_time_ms() -> Option<u64> {
+    None
+}
+
+fn compute_boot_estimate(items: &[StartupEntry], bios_post_ms: Option<u64>) -> BootTimeEstimate {
+    const BASE_WINDOWS_MS: u64 = 6_500;
+    let mut all_apps_ms = 0u64;
+    let mut active_apps_ms = 0u64;
+    let mut potential_extra_ms = 0u64;
+
+    for it in items {
+        if it.protected || it.estimated_boot_ms == 0 {
+            continue;
+        }
+        let ms = u64::from(it.estimated_boot_ms);
+        all_apps_ms += ms;
+        if it.enabled {
+            active_apps_ms += ms;
+            if it.impact == "high" {
+                potential_extra_ms += ms;
+            }
+        }
+    }
+
+    let base_plus_bios = BASE_WINDOWS_MS + bios_post_ms.unwrap_or(0);
+    let before_total_ms = base_plus_bios + all_apps_ms;
+    let after_total_ms = base_plus_bios + active_apps_ms;
+    let saved_ms = before_total_ms.saturating_sub(after_total_ms);
+    let saved_pct = (saved_ms * 100 + before_total_ms / 2)
+        .checked_div(before_total_ms)
+        .unwrap_or(0) as u32;
+
+    BootTimeEstimate {
+        bios_post_ms,
+        base_windows_ms: BASE_WINDOWS_MS,
+        before_total_ms,
+        after_total_ms,
+        saved_ms,
+        potential_extra_ms,
+        active_apps_ms,
+        saved_pct,
+    }
+}
+
 fn make_item_id(kind: &str, key: &str) -> String {
     let mut slug = String::with_capacity(kind.len() + key.len() + 2);
     slug.push_str(kind);
@@ -370,6 +493,7 @@ fn scan_registry_startup_entries(is_admin: bool) -> Vec<StartupEntry> {
                 .unwrap_or(true);
             let protected = is_protected_entry(trimmed, &cmd, "");
             let (impact, impact_label, hint) = classify_entry(trimmed, &cmd, kind, protected);
+            let estimated_boot_ms = estimate_entry_boot_ms(trimmed, &cmd, kind, impact, protected);
             out.push(StartupEntry {
                 item_id: make_item_id(kind, trimmed),
                 name: trimmed.to_string(),
@@ -380,6 +504,7 @@ fn scan_registry_startup_entries(is_admin: bool) -> Vec<StartupEntry> {
                 enabled,
                 impact: impact.to_string(),
                 impact_label,
+                estimated_boot_ms,
                 protected,
                 requires_admin: *is_hklm && !is_admin,
                 hint,
@@ -432,6 +557,8 @@ fn scan_startup_folder_entries() -> Vec<StartupEntry> {
             let protected = is_protected_entry(&fname, &full_path, "");
             let (impact, impact_label, hint) =
                 classify_entry(&fname, &full_path, "startup_folder", protected);
+            let estimated_boot_ms =
+                estimate_entry_boot_ms(&fname, &full_path, "startup_folder", impact, protected);
             out.push(StartupEntry {
                 item_id: make_item_id("startup_folder", &fname),
                 name: fname,
@@ -442,6 +569,7 @@ fn scan_startup_folder_entries() -> Vec<StartupEntry> {
                 enabled,
                 impact: impact.to_string(),
                 impact_label,
+                estimated_boot_ms,
                 protected,
                 requires_admin: false,
                 hint,
@@ -567,6 +695,8 @@ if ($tasks) { $tasks | ConvertTo-Json -Compress -Depth 2 } else { '[]' }"#;
         let protected = is_protected_entry(&name, &r.execute, &full_tn);
         let (impact, impact_label, hint) =
             classify_entry(&name, &r.execute, "scheduled_task", protected);
+        let estimated_boot_ms =
+            estimate_entry_boot_ms(&name, &r.execute, "scheduled_task", impact, protected);
         out.push(StartupEntry {
             item_id: make_item_id("scheduled_task", &full_tn),
             name,
@@ -581,6 +711,7 @@ if ($tasks) { $tasks | ConvertTo-Json -Compress -Depth 2 } else { '[]' }"#;
             enabled,
             impact: impact.to_string(),
             impact_label,
+            estimated_boot_ms,
             protected,
             requires_admin: !is_admin,
             hint,
@@ -628,6 +759,7 @@ pub fn scan_startup_manager() -> StartupManagerReport {
         .iter()
         .filter(|i| i.enabled && !i.protected && i.impact == "high")
         .count();
+    let boot_estimate = compute_boot_estimate(&items, read_bios_post_time_ms());
 
     StartupManagerReport {
         ok: true,
@@ -639,6 +771,7 @@ pub fn scan_startup_manager() -> StartupManagerReport {
         high_impact_count,
         startup_count,
         task_count,
+        boot_estimate,
         items,
     }
 }
@@ -1112,5 +1245,36 @@ mod tests {
             split_task_path(r"\OneDrive Startup Task"),
             (r"\".to_string(), "OneDrive Startup Task".to_string())
         );
+    }
+
+    #[test]
+    fn computes_before_and_after_boot_savings_accurately() {
+        let mk = |name: &str, enabled: bool, impact: &str, protected: bool, ms: u32| StartupEntry {
+            item_id: format!("hkcu_run:{name}"),
+            name: name.into(),
+            kind: "hkcu_run".into(),
+            source_label: "HKCU Run".into(),
+            command: name.into(),
+            task_path: String::new(),
+            enabled,
+            impact: impact.into(),
+            impact_label: impact.into(),
+            estimated_boot_ms: ms,
+            protected,
+            requires_admin: false,
+            hint: String::new(),
+        };
+        let items = vec![
+            mk("Discord", false, "high", false, 1900),
+            mk("OneDrive", true, "high", false, 1150),
+            mk("SecurityHealth", true, "low", true, 0),
+        ];
+        let est = compute_boot_estimate(&items, Some(8_500));
+        assert_eq!(est.bios_post_ms, Some(8_500));
+        assert_eq!(est.before_total_ms, 6_500 + 8_500 + 1900 + 1150);
+        assert_eq!(est.after_total_ms, 6_500 + 8_500 + 1150);
+        assert_eq!(est.saved_ms, 1900);
+        assert_eq!(est.potential_extra_ms, 1150);
+        assert!(est.saved_pct >= 10 && est.saved_pct <= 12);
     }
 }
