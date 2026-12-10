@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: CoreOptimizer.CoreOptimizer
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Core Optimizer
+PackageName: Core Optimizer
+License: MIT
+ShortDescription: Lightweight (~6 MB) Rust Windows performance, startup, storage & diagnostics cockpit with 100% 1-click undo.
+Description: >-
+  Core Optimizer is a standalone native Rust desktop utility for Windows 10/11 featuring
+  1-click reversible performance capsules, EcoQoS background throttling, native Win32 DNS & Bufferbloat testing,
+  Windows Event Log Error Center, SSD S.M.A.R.T. & visual Treemap cleanup, and reversible Startup & Scheduled Tasks management.
+Tags:
+  - windows
+  - performance
+  - optimizer
+  - diagnostics
+  - rust
+  - startup-manager
+  - disk-cleanup
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

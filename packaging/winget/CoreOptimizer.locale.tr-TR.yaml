@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
+PackageIdentifier: CoreOptimizer.CoreOptimizer
+PackageVersion: 0.1.0
+PackageLocale: tr-TR
+Publisher: Core Optimizer
+PackageName: Core Optimizer
+ShortDescription: 6 MB saf Rust Windows performans, başlangıç, depolama ve hata teşhis kokpiti (%100 tek tıkla geri alınabilir).
+Description: >-
+  Core Optimizer; tek tıkla geri alınabilir performans kapsülleri, EcoQoS arka plan önceliklendirme,
+  yerel Win32 DNS ve Bufferbloat testi, Windows Hata Merkezi, SSD S.M.A.R.T. + görsel disk haritası
+  ve geri alınabilir Başlangıç & Zamanlanmış Görev yöneticisi sunan hafif bir Windows aracıdır.
+ManifestType: locale
+ManifestVersion: 1.6.0
