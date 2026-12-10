@@ -259,6 +259,15 @@ body.win-inactive *::after {
   gap: 8px;
   flex-wrap: wrap;
 }
+.settings-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+}
 .lifecycle-update-result {
   padding: 10px 12px;
   border-radius: 12px;
@@ -432,8 +441,9 @@ body.win-inactive *::after {
 }
 .hero-greeting {
   margin: 0 0 8px;
-  font-size: 32px; line-height: 1.15; font-weight: 400;
-  font-family: Georgia, "Segoe UI", serif; color: #f8fafc;
+  font-size: 32px; line-height: 1.12; font-weight: 600;
+  letter-spacing: -0.025em;
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #f8fafc;
 }
 .hero-accent-name {
   font-weight: 700;

@@ -13,7 +13,17 @@
       guard_off: 'Koruma Kapalı',
       theme_auto: 'Oto',
       btn_scan: 'Hızlı Bakım Tara',
-      hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
+      hero_kicker: 'OPTİMİZE ET • KORU • HIZLANDIR • GERİ AL',
+      rail_gaming: 'OYUN',
+      rail_balanced: 'GÜNLÜK',
+      rail_editing: 'KURGU',
+      rail_work: 'İŞ',
+      rail_apps: 'ÖZEL',
+      settings_ui_title: 'Görünüm & Test Araçları',
+      settings_theme_lbl: 'Durum Teması Önizlemesi',
+      settings_motion_lbl: 'Canlı Animasyon & Uyarı Testi',
+      settings_motion_pause: 'Duraklat',
+      settings_test_btn: 'Test Uyarısı',
       hero_quote: '"Tek kapsül. Sıfır tereddüt. Her değişiklik öncesi otomatik yedekle %100 geri alınabilir PC optimizasyonu."',
       focus_title: 'Sistem Durumu',
       focus_open_hint: 'İncele ›',
@@ -154,6 +164,16 @@
       theme_auto: 'Auto',
       btn_scan: 'Quick Health Scan',
       hero_kicker: 'OPTIMIZE • PROTECT • ACCELERATE • REVERT',
+      rail_gaming: 'GAME',
+      rail_balanced: 'DAILY',
+      rail_editing: 'EDIT',
+      rail_work: 'WORK',
+      rail_apps: 'APPS',
+      settings_ui_title: 'Appearance & Diagnostic Controls',
+      settings_theme_lbl: 'Health Theme Preview',
+      settings_motion_lbl: 'Live Animations & Alert Test',
+      settings_motion_pause: 'Pause',
+      settings_test_btn: 'Test Alert',
       hero_quote: '"One capsule. Zero guesswork. 100% reversible PC optimization with automatic snapshots before every change."',
       focus_title: 'System Status',
       focus_open_hint: 'Inspect ›',
@@ -497,6 +517,12 @@
       if (dict[k]) el.textContent = dict[k];
     });
     $$('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+    updateGreeting();
+    syncGuardButton();
+    const mTxt = $('#motionToggleTxt');
+    if (mTxt) {
+      mTxt.textContent = state.motionPaused ? tr('Devam Et', 'Resume') : tr('Duraklat', 'Pause');
+    }
     $('#aiChatInput').placeholder = tr(
       "Komut yaz veya sor (örn: /gaming, /temizle, /gerial, 'bilgisayarım yavaş')...",
       "Type a command or ask (e.g. /gaming, /cleanup, /revert, 'why is my PC slow?')..."
@@ -5290,6 +5316,10 @@
     $('#motionToggleBtn').addEventListener('click', () => {
       state.motionPaused = !state.motionPaused;
       $('#motionToggleIcon').innerHTML = ci(state.motionPaused ? 'play' : 'pause');
+      const mTxt = $('#motionToggleTxt');
+      if (mTxt) {
+        mTxt.textContent = state.motionPaused ? tr('Devam Et', 'Resume') : tr('Duraklat', 'Pause');
+      }
     });
 
     // App Settings & Update Checker Modal

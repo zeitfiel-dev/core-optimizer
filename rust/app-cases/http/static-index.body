@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="good">
+<html lang="tr" data-theme="good">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,7 +29,7 @@
 
         <div class="scan-mini-track" id="scanMiniWrap" aria-live="polite">
           <div class="scan-mini-meta">
-            <span id="scanMiniMsg">Ready</span>
+            <span id="scanMiniMsg">Hazır</span>
             <span id="scanMiniPct">0%</span>
           </div>
           <div class="neon-bar-track"><div class="neon-bar-fill" id="scanMiniBar"></div></div>
@@ -37,34 +37,22 @@
       </div>
 
       <div class="top-actions">
-        <button type="button" id="guardToggleBtn" class="guard-pill-btn active" title="Toggle Live Anomaly Guard">
+        <button type="button" id="guardToggleBtn" class="guard-pill-btn active" title="Canlı Anomali Koruması">
           <span class="guard-dot" aria-hidden="true"></span>
-          <span id="guardToggleText" data-i18n="guard_on">Live Guard</span>
-        </button>
-        <div class="theme-preview-switch" id="themePreviewSwitch" role="group" aria-label="Theme Preview" title="Theme Preview (Auto / Good / Moderate / Critical)">
-          <button type="button" class="tp-btn active" data-theme-preview="auto" data-i18n="theme_auto" title="Live System State (Auto)">Auto</button>
-          <button type="button" class="tp-dot good" data-theme-preview="good" title="Optimal State Preview (Green Theme)" aria-label="Preview Green Theme"></button>
-          <button type="button" class="tp-dot medium" data-theme-preview="medium" title="Moderate State Preview (Orange Theme)" aria-label="Preview Orange Theme"></button>
-          <button type="button" class="tp-dot bad" data-theme-preview="bad" title="Critical State Preview (Red Theme)" aria-label="Preview Red Theme"></button>
-        </div>
-        <button type="button" id="guardTestBtn" class="icon-pill-btn" title="Test Bottom-Right Anomaly Alert">
-          <i data-ci="bell"></i>
-        </button>
-        <button type="button" id="motionToggleBtn" class="icon-pill-btn" title="Pause / Play Animations">
-          <span id="motionToggleIcon"><i data-ci="pause"></i></span>
-        </button>
-        <button type="button" id="appSettingsBtn" class="icon-pill-btn" title="Uygulama Ayarları & Güncelleme" aria-label="Uygulama Ayarları & Güncelleme">
-          <i data-ci="sliders"></i>
-          <span class="update-dot hidden" id="appUpdateDot" aria-hidden="true"></span>
+          <span id="guardToggleText" data-i18n="guard_on">Canlı Koruma</span>
         </button>
         <button type="button" id="quickScanBtn" class="btn-neon-primary">
           <span class="btn-ico"><i data-ci="refresh"></i></span>
           <span data-i18n="btn_scan">Hızlı Bakım Tara</span>
         </button>
         <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" class="lang-btn" data-lang="tr">TR</button>
-          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn active" data-lang="tr">TR</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
+        <button type="button" id="appSettingsBtn" class="icon-pill-btn" title="Uygulama Ayarları, Görünüm & Güncelleme" aria-label="Uygulama Ayarları, Görünüm & Güncelleme">
+          <i data-ci="sliders"></i>
+          <span class="update-dot hidden" id="appUpdateDot" aria-hidden="true"></span>
+        </button>
       </div>
     </header>
 
@@ -75,9 +63,9 @@
         <!-- Hero Row: Greeting + Focus Card | 3D Neural Energy Orb | Vertical Capsule Rail -->
         <div class="hero-grid">
           <div class="hero-left">
-            <div class="hero-kicker" data-i18n="hero_kicker">OPTIMIZE • PROTECT • ACCELERATE • REVERT</div>
+            <div class="hero-kicker" data-i18n="hero_kicker">OPTİMİZE ET • KORU • HIZLANDIR • GERİ AL</div>
             <h1 class="hero-greeting">
-              <span id="greetingLine">Good Evening,</span><br>
+              <span id="greetingLine">İyi Günler,</span><br>
               <span class="hero-accent-name">Core Optimizer</span> <span class="sparkle-star" aria-hidden="true"><i data-ci="sparkle"></i></span>
             </h1>
             <p class="hero-quote" data-i18n="hero_quote">
@@ -142,7 +130,7 @@
                 <span class="flow-ico"><i data-ci="shield-check"></i></span>
                 <div class="flow-m-copy">
                   <span class="flow-m-lbl" data-i18n="flow_guard">CANLI KORUMA</span>
-                  <span class="flow-m-val" id="flowGuardVal">ACTIVE</span>
+                  <span class="flow-m-val" id="flowGuardVal">AKTİF</span>
                 </div>
               </div>
             </div>
@@ -153,32 +141,32 @@
               <span class="flow-ring-score" id="flowHealthPct">—</span>
               <span class="flow-ring-status" id="flowHealthStatus">
                 <span class="flow-status-dot" aria-hidden="true"></span>
-                <span id="flowHealthStateTxt">OPTIMAL</span>
+                <span id="flowHealthStateTxt">İYİ</span>
               </span>
             </div>
           </div>
 
           <!-- Vertical Quick-Capsule Rail -->
-          <aside class="capsule-rail glass-panel" aria-label="Quick Capsules">
-            <button type="button" class="rail-item" data-run-capsule="gaming" title="Gaming Capsule (FPS & Low Latency)">
+          <aside class="capsule-rail glass-panel" aria-label="Hızlı Kapsüller">
+            <button type="button" class="rail-item" data-run-capsule="gaming" title="Oyun Kapsülü (FPS & Düşük Gecikme)">
               <span class="rail-ico"><i data-ci="gamepad"></i></span>
-              <span class="rail-lbl">GAME</span>
+              <span class="rail-lbl" data-i18n="rail_gaming">OYUN</span>
             </button>
-            <button type="button" class="rail-item" data-run-capsule="balanced" title="Balanced / Daily Use (Movies, Browsing, Social Media)">
+            <button type="button" class="rail-item" data-run-capsule="balanced" title="Dengeli / Günlük Kullanım">
               <span class="rail-ico"><i data-ci="leaf"></i></span>
-              <span class="rail-lbl">DAILY</span>
+              <span class="rail-lbl" data-i18n="rail_balanced">GÜNLÜK</span>
             </button>
-            <button type="button" class="rail-item" data-run-capsule="editing" title="Editing & Design Capsule">
+            <button type="button" class="rail-item" data-run-capsule="editing" title="Kurgu & Tasarım Kapsülü">
               <span class="rail-ico"><i data-ci="film"></i></span>
-              <span class="rail-lbl">EDIT</span>
+              <span class="rail-lbl" data-i18n="rail_editing">KURGU</span>
             </button>
-            <button type="button" class="rail-item" data-run-capsule="workstation" title="Workstation Capsule">
+            <button type="button" class="rail-item" data-run-capsule="workstation" title="İş İstasyonu Kapsülü">
               <span class="rail-ico"><i data-ci="laptop"></i></span>
-              <span class="rail-lbl">WORK</span>
+              <span class="rail-lbl" data-i18n="rail_work">İŞ</span>
             </button>
-            <button type="button" class="rail-item" id="railCustomBtn" title="Custom Apps Capsule">
+            <button type="button" class="rail-item" id="railCustomBtn" title="Özel Uygulamalar Kapsülü">
               <span class="rail-ico"><i data-ci="puzzle"></i></span>
-              <span class="rail-lbl">APPS</span>
+              <span class="rail-lbl" data-i18n="rail_apps">ÖZEL</span>
             </button>
           </aside>
         </div>
@@ -269,7 +257,7 @@
               <div class="auto-capsule-bar" id="autoCapsuleBar">
                 <div class="auto-cap-top">
                   <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span></span>
-                  <span class="badge-pill cyan" id="autoCapStatusPill">Watching</span>
+                  <span class="badge-pill cyan" id="autoCapStatusPill">İzleniyor</span>
                   <button type="button" class="btn-glass-pill sm-pill" id="autoCapEnableBtn">Açık</button>
                 </div>
                 <div class="auto-cap-controls">
@@ -1015,6 +1003,34 @@
             <button type="button" class="btn-glass-pill violet" id="checkUpdateBtn"><i data-ci="refresh"></i> <span id="checkUpdateBtnTxt">Denetle</span></button>
           </div>
           <div class="lifecycle-update-result hidden" id="updateResultBox"></div>
+        </div>
+
+        <div class="lifecycle-card">
+          <div class="task-title">
+            <i data-ci="sparkle"></i>
+            <span id="uiPrefsTitle" data-i18n="settings_ui_title">Görünüm & Test Araçları</span>
+          </div>
+          <div class="settings-pref-row">
+            <span class="muted sm" data-i18n="settings_theme_lbl">Durum Teması Önizlemesi</span>
+            <div class="theme-preview-switch" id="themePreviewSwitch" role="group" aria-label="Tema Önizleme">
+              <button type="button" class="tp-btn active" data-theme-preview="auto" data-i18n="theme_auto" title="Canlı Sistem Durumu (Oto)">Oto</button>
+              <button type="button" class="tp-dot good" data-theme-preview="good" title="İyi Durum (Yeşil Tema)" aria-label="Yeşil Tema"></button>
+              <button type="button" class="tp-dot medium" data-theme-preview="medium" title="Orta Durum (Turuncu Tema)" aria-label="Turuncu Tema"></button>
+              <button type="button" class="tp-dot bad" data-theme-preview="bad" title="Kritik Durum (Kırmızı Tema)" aria-label="Kırmızı Tema"></button>
+            </div>
+          </div>
+          <div class="settings-pref-row">
+            <span class="muted sm" data-i18n="settings_motion_lbl">Canlı Animasyon & Uyarı Testi</span>
+            <div class="hero-btn-group">
+              <button type="button" id="motionToggleBtn" class="btn-glass-pill sm-pill" title="Animasyonları Duraklat / Başlat">
+                <span id="motionToggleIcon"><i data-ci="pause"></i></span>
+                <span id="motionToggleTxt" data-i18n="settings_motion_pause">Duraklat</span>
+              </button>
+              <button type="button" id="guardTestBtn" class="btn-glass-pill sm-pill" title="Sağ Alt Anomali Uyarısını Test Et">
+                <i data-ci="bell"></i> <span data-i18n="settings_test_btn">Test Uyarısı</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
