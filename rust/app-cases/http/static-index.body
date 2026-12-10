@@ -740,7 +740,7 @@
               </div>
               <div class="hero-btn-group">
                 <span class="live-pill" id="aiModeLivePill">● <span id="aiModeBadgeTxt" data-i18n="ai_local_badge">YEREL NÖRAL MOTOR</span></span>
-                <button type="button" class="btn-glass-pill sm-pill" id="aiOpenGeminiSettingsBtn"><i data-ci="sparkle"></i> <span id="aiGeminiBtnTxt">Gemini API</span></button>
+                <button type="button" class="btn-glass-pill sm-pill" id="aiOpenGeminiSettingsBtn"><i data-ci="sparkle"></i> <span id="aiGeminiBtnTxt">AI API</span></button>
               </div>
             </div>
             <div class="chat-feed" id="aiChatFeed"></div>
@@ -1038,44 +1038,62 @@
             <div>
               <div class="task-title">
                 <i data-ci="sparkle"></i>
-                <span id="geminiCardTitle">Google Gemini AI Bağlantısı (Opsiyonel)</span>
+                <span id="geminiCardTitle">Harici AI API Bağlantısı (Opsiyonel)</span>
                 <span class="badge-pill" id="geminiStatusBadge">Çevrimdışı</span>
               </div>
               <div class="task-meta" id="geminiCardDesc">
-                Ücretsiz Google AI Studio API anahtarınızı bağlayarak çevrimdışı kütüphanede olmayan karmaşık PC/Windows sorularını doğrudan sohbet içinde yanıtlatın. Anahtar yalnızca bu bilgisayarda saklanır.
+                Gemini, xAI Grok, DeepSeek, OpenAI, Groq, Claude, OpenRouter, yerel Ollama veya herhangi bir OpenAI-uyumlu API anahtarınızı bağlayın. Anahtar yalnızca bu bilgisayarda saklanır.
               </div>
             </div>
-            <button type="button" class="btn-glass-pill sm-pill" id="geminiGetKeyBtn"><i data-ci="external"></i> <span id="geminiGetKeyTxt">Ücretsiz Anahtar Al</span></button>
+            <button type="button" class="btn-glass-pill sm-pill" id="geminiGetKeyBtn"><i data-ci="external"></i> <span id="geminiGetKeyTxt">Anahtar Al</span></button>
+          </div>
+          <div class="gemini-opts-grid">
+            <label class="gemini-field">
+              <span class="muted sm" id="aiProviderLbl">AI Sağlayıcı</span>
+              <select id="aiProviderSel" class="auto-cap-select">
+                <option value="gemini">Google Gemini (AI Studio / Vertex)</option>
+                <option value="grok">xAI Grok</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="openai">OpenAI (ChatGPT)</option>
+                <option value="groq">Groq (Ücretsiz &amp; Hızlı)</option>
+                <option value="openrouter">OpenRouter (100+ Model)</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="ollama">Ollama (Yerel PC • Anahtar Gereksiz)</option>
+                <option value="custom">Özel OpenAI-Uyumlu API (LM Studio, Mistral, vb.)</option>
+              </select>
+            </label>
+            <label class="gemini-field">
+              <span class="muted sm" id="geminiModelLbl">Model Adı (Öneri seç veya serbest yaz)</span>
+              <input type="text" id="aiModelInput" list="aiModelSuggestions" class="startup-search-input" autocomplete="off" placeholder="gemini-3.5-flash-lite" style="width:100%;">
+              <datalist id="aiModelSuggestions">
+                <option value="gemini-3.5-flash-lite"></option>
+                <option value="gemini-4-hydrogen"></option>
+                <option value="gemini-3.6-flash"></option>
+                <option value="gemini-3.8-flash"></option>
+              </datalist>
+            </label>
+          </div>
+          <div class="gemini-field hidden" id="aiBaseUrlRow">
+            <span class="muted sm" id="aiBaseUrlLbl">API Base URL (OpenAI-Uyumlu)</span>
+            <input type="url" id="aiBaseUrlInput" class="startup-search-input" autocomplete="off" placeholder="https://api.example.com/v1 veya http://127.0.0.1:11434/v1" style="width:100%;">
           </div>
           <div class="lifecycle-repo-row">
-            <input type="password" class="startup-search-input" id="geminiApiKeyInput" autocomplete="off" placeholder="AIza... (Google AI Studio API Anahtarı)" style="flex:1;min-width:170px;">
+            <input type="password" class="startup-search-input" id="geminiApiKeyInput" autocomplete="off" placeholder="AIza... veya AQ.... (API Anahtarı)" style="flex:1;min-width:170px;">
             <button type="button" class="btn-neon-primary sm-pill" id="geminiSaveBtn"><i data-ci="check"></i> <span id="geminiSaveTxt">Kaydet</span></button>
             <button type="button" class="btn-glass-pill violet sm-pill" id="geminiTestBtn"><i data-ci="bolt"></i> <span id="geminiTestTxt">Test Et</span></button>
             <button type="button" class="btn-glass-pill sm-pill hidden" id="geminiClearBtn"><span id="geminiClearTxt">Anahtarı Sil</span></button>
           </div>
-          <div class="gemini-opts-grid">
-            <label class="gemini-field">
-              <span class="muted sm" id="geminiModelLbl">Model</span>
-              <select id="geminiModelSel" class="auto-cap-select">
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Önerilen)</option>
-                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (En Hızlı)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
-              </select>
-            </label>
-            <label class="gemini-field">
-              <span class="muted sm" id="geminiModeLbl">Çalışma Modu</span>
-              <select id="geminiModeSel" class="auto-cap-select">
-                <option value="hybrid">Hibrit: Önce Çevrimdışı, Bulamazsa Gemini (Önerilen)</option>
-                <option value="always">Her Sistem Sorusunda Gemini AI</option>
-              </select>
-            </label>
+          <div class="gemini-field">
+            <span class="muted sm" id="geminiModeLbl">Çalışma Modu</span>
+            <select id="geminiModeSel" class="auto-cap-select">
+              <option value="hybrid">Hibrit: Önce Çevrimdışı, Bulamazsa Harici AI (Önerilen)</option>
+              <option value="always">Her Sistem Sorusunda Harici AI</option>
+            </select>
           </div>
           <div class="gemini-checks-row">
             <label class="auto-cap-chk">
               <input type="checkbox" class="neon-check" id="geminiEnabledChk">
-              <span id="geminiEnabledLbl">Gemini AI Etkin</span>
+              <span id="geminiEnabledLbl">Harici AI Etkin</span>
             </label>
             <label class="auto-cap-chk">
               <input type="checkbox" class="neon-check" id="geminiShareCtxChk" checked>

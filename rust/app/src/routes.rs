@@ -2684,7 +2684,7 @@ async fn api_ai_config_get(
     if !check_token(&state, &headers, &qs) {
         return unauthorized();
     }
-    let cfg = crate::ai_gemini::get_gemini_config_public();
+    let cfg = crate::ai_provider::get_ai_config_public();
     json_response(
         StatusCode::OK,
         serde_json::to_value(cfg).unwrap_or(json!({ "ok": false })),
@@ -2702,6 +2702,10 @@ async fn api_ai_config_save(
         return unauthorized();
     }
     let body = parse_body(&body_bytes);
+    let provider = body
+        .get("provider")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     let api_key = body
         .get("api_key")
         .and_then(Value::as_str)
@@ -2710,6 +2714,10 @@ async fn api_ai_config_save(
         .get("clear_key")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let base_url = body
+        .get("base_url")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     let enabled = body.get("enabled").and_then(Value::as_bool);
     let model = body
         .get("model")
@@ -2719,9 +2727,11 @@ async fn api_ai_config_save(
     let share_context = body.get("share_context").and_then(Value::as_bool);
 
     let cfg = tokio::task::spawn_blocking(move || {
-        crate::ai_gemini::save_gemini_config(
+        crate::ai_provider::save_ai_config(
+            provider.as_deref(),
             api_key.as_deref(),
             clear_key,
+            base_url.as_deref(),
             enabled,
             model.as_deref(),
             mode.as_deref(),
@@ -2729,7 +2739,7 @@ async fn api_ai_config_save(
         )
     })
     .await
-    .expect("save gemini config");
+    .expect("save ai config");
 
     json_response(
         StatusCode::OK,
@@ -2746,9 +2756,9 @@ async fn api_ai_test(
     if !check_token(&state, &headers, &qs) {
         return unauthorized();
     }
-    let res = tokio::task::spawn_blocking(crate::ai_gemini::test_gemini_connection)
+    let res = tokio::task::spawn_blocking(crate::ai_provider::test_ai_connection)
         .await
-        .expect("test gemini connection");
+        .expect("test ai connection");
     json_response(StatusCode::OK, res)
 }
 
@@ -2769,7 +2779,7 @@ async fn api_ai_open_url(
         .unwrap_or("")
         .to_string();
     let (ok, message) =
-        tokio::task::spawn_blocking(move || crate::ai_gemini::open_safe_ai_url(&url))
+        tokio::task::spawn_blocking(move || crate::ai_provider::open_safe_ai_url(&url))
             .await
             .expect("open safe ai url");
     json_response(StatusCode::OK, json!({ "ok": ok, "message": message }))
@@ -2952,12 +2962,18 @@ mod tests {
                 "expected off-topic refusal, got: {off_reply}"
             );
 
-            // 9. Gemini Config, Safe External AI URL Guard & Unmatched PC Question Browser Fallback
+            // 9. Multi-Provider AI Config, Safe External AI URL Guard & Unmatched PC Question Browser Fallback
             let (st_gc, gc_body) = raw_http(port, "GET", "/api/ai/config", Some(&tok), None);
             assert_eq!(st_gc, 200);
             let gc_json: Value = serde_json::from_str(&gc_body).expect("ai config json");
             assert_eq!(gc_json["ok"], json!(true));
             assert!(gc_json["available_models"].is_array());
+            assert!(
+                gc_json["providers"]
+                    .as_array()
+                    .map(|p| p.len() >= 8)
+                    .unwrap_or(false)
+            );
             assert!(gc_json.get("api_key").is_none());
 
             let (st_ou, ou_body) = raw_http(

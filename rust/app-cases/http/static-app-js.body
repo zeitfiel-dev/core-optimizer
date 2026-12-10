@@ -5561,30 +5561,97 @@
       });
     }
 
+    function getAiProviderPreset(id) {
+      const list = state.geminiConfig?.providers || [];
+      return list.find((p) => p.id === id) || list[0] || null;
+    }
+
+    function populateAiModelSuggestions(models) {
+      const dl = $('#aiModelSuggestions');
+      if (!dl) return;
+      dl.innerHTML = '';
+      (models || []).forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        dl.appendChild(opt);
+      });
+    }
+
+    function applyProviderFieldHints(preset, cfg) {
+      if (!preset) return;
+      populateAiModelSuggestions(preset.suggested_models || []);
+      const baseRow = $('#aiBaseUrlRow');
+      const baseInp = $('#aiBaseUrlInput');
+      if (baseRow) baseRow.classList.toggle('hidden', !preset.allow_custom_url);
+      if (baseInp && preset.allow_custom_url) {
+        if (cfg && cfg.provider === preset.id && cfg.base_url) {
+          baseInp.value = cfg.base_url;
+        } else {
+          baseInp.value = preset.default_base_url || '';
+        }
+      }
+      const keyInp = $('#geminiApiKeyInput');
+      if (keyInp) {
+        if (cfg && cfg.provider === preset.id && cfg.masked_key) {
+          keyInp.placeholder = tr(
+            `Kayıtlı (${cfg.masked_key}) — değiştirmek için yeni anahtar yazın`,
+            `Saved (${cfg.masked_key}) — enter new key to replace`
+          );
+        } else {
+          keyInp.placeholder = preset.key_placeholder || tr('API Anahtarı', 'API Key');
+        }
+      }
+      const getKeyTxt = $('#geminiGetKeyTxt');
+      if (getKeyTxt) {
+        getKeyTxt.textContent = preset.id === 'ollama'
+          ? tr('Ollama İndir', 'Get Ollama')
+          : tr(`${preset.short_label} Anahtar Al`, `Get ${preset.short_label} Key`);
+      }
+    }
+
     function syncAiEngineBadge(cfg) {
       if (!cfg) return;
       state.geminiConfig = cfg;
+      const provShort = cfg.provider_short || 'AI';
       const badgeTxt = $('#aiModeBadgeTxt');
       if (badgeTxt) {
         badgeTxt.textContent = cfg.enabled
-          ? tr(`YEREL + GEMİNİ (${cfg.model})`, `LOCAL + GEMINI (${cfg.model})`)
+          ? tr(`YEREL + ${provShort.toUpperCase()} (${cfg.model})`, `LOCAL + ${provShort.toUpperCase()} (${cfg.model})`)
           : tr('ÇEVRİMDIŞI 80+ MOTOR', 'OFFLINE 80+ ENGINE');
       }
       const btnTxt = $('#aiGeminiBtnTxt');
       if (btnTxt) {
-        btnTxt.textContent = cfg.enabled ? tr('Gemini Bağlı ✓', 'Gemini Connected ✓') : tr('Gemini API', 'Gemini API');
+        btnTxt.textContent = cfg.enabled
+          ? tr(`${provShort} Bağlı ✓`, `${provShort} Connected ✓`)
+          : tr('AI API', 'AI API');
       }
       const stBadge = $('#geminiStatusBadge');
       if (stBadge) {
         stBadge.className = `badge-pill ${cfg.enabled ? 'ok' : (cfg.configured ? 'warn' : '')}`;
+        const keyTag = cfg.masked_key ? ` • ${cfg.masked_key}` : (cfg.requires_key === false ? tr(' • Yerel', ' • Local') : '');
         stBadge.textContent = cfg.enabled
-          ? tr(`Bağlı • ${cfg.masked_key}`, `Connected • ${cfg.masked_key}`)
-          : (cfg.configured ? tr(`Duraklatıldı • ${cfg.masked_key}`, `Paused • ${cfg.masked_key}`) : tr('Çevrimdışı', 'Offline'));
+          ? tr(`${provShort} Bağlı${keyTag}`, `${provShort} Connected${keyTag}`)
+          : (cfg.configured ? tr(`Duraklatıldı${keyTag}`, `Paused${keyTag}`) : tr('Çevrimdışı', 'Offline'));
       }
       const clearBtn = $('#geminiClearBtn');
-      if (clearBtn) clearBtn.classList.toggle('hidden', !cfg.configured);
-      const modelSel = $('#geminiModelSel');
-      if (modelSel && cfg.model) modelSel.value = cfg.model;
+      if (clearBtn) clearBtn.classList.toggle('hidden', !cfg.masked_key);
+
+      const provSel = $('#aiProviderSel');
+      if (provSel && Array.isArray(cfg.providers) && cfg.providers.length) {
+        provSel.innerHTML = '';
+        cfg.providers.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.label;
+          provSel.appendChild(opt);
+        });
+        if (cfg.provider) provSel.value = cfg.provider;
+      } else if (provSel && cfg.provider) {
+        provSel.value = cfg.provider;
+      }
+
+      const modelInp = $('#aiModelInput');
+      if (modelInp && cfg.model) modelInp.value = cfg.model;
       const modeSel = $('#geminiModeSel');
       if (modeSel && cfg.mode) modeSel.value = cfg.mode;
       const enChk = $('#geminiEnabledChk');
@@ -5595,12 +5662,10 @@
       const ctxChk = $('#geminiShareCtxChk');
       if (ctxChk) ctxChk.checked = cfg.share_context !== false;
       const keyInp = $('#geminiApiKeyInput');
-      if (keyInp) {
-        keyInp.value = '';
-        keyInp.placeholder = cfg.configured
-          ? tr(`Kayıtlı (${cfg.masked_key}) — değiştirmek için yeni anahtar yazın`, `Saved (${cfg.masked_key}) — enter new key to replace`)
-          : tr('AIza... (Google AI Studio API Anahtarı)', 'AIza... (Google AI Studio API Key)');
-      }
+      if (keyInp) keyInp.value = '';
+
+      const preset = getAiProviderPreset(cfg.provider);
+      applyProviderFieldHints(preset, cfg);
     }
 
     async function refreshGeminiConfig() {
@@ -5615,25 +5680,31 @@
       const dlg = $('#appLifecycleModal');
       if (!dlg) return;
       $('#appLifecycleTitle').textContent = tr('Uygulama Ayarları & Güncelleme', 'App Settings & Updates');
-      $('#appLifecycleSub').textContent = tr('Windows başlangıç tepsi modu, Gemini AI ve sürüm denetleyicisi', 'Windows silent tray startup, Gemini AI & release checker');
+      $('#appLifecycleSub').textContent = tr('Windows başlangıç tepsi modu, Harici AI API ve sürüm denetleyicisi', 'Windows silent tray startup, External AI API & release checker');
       $('#autostartCardTitle').textContent = tr('Windows ile Simge Durumunda Başlat', 'Start with Windows (Minimized to Tray)');
       $('#autostartCardDesc').textContent = tr(
         'Windows açıldığında pencere açmadan doğrudan sistem tepsisinde başlar; Canlı Koruma ve Otomatik Kapsül sessizce aktif kalır.',
         'Launches silently in the system tray at Windows boot so Live Guard and Auto-Capsule stay active with zero window clutter.'
       );
-      $('#geminiCardTitle').textContent = tr('Google Gemini AI Bağlantısı (Opsiyonel)', 'Google Gemini AI Integration (Optional)');
+      $('#geminiCardTitle').textContent = tr('Harici AI API Bağlantısı (Opsiyonel)', 'External AI API Connection (Optional)');
       $('#geminiCardDesc').textContent = tr(
-        'Ücretsiz Google AI Studio API anahtarınızı bağlayarak çevrimdışı kütüphanede olmayan karmaşık PC/Windows sorularını doğrudan sohbet içinde yanıtlatın. Anahtar yalnızca bu bilgisayarda saklanır.',
-        'Connect a free Google AI Studio API key to answer complex PC/Windows questions beyond the offline library right inside chat. Your key stays strictly local.'
+        'Gemini, xAI Grok, DeepSeek, OpenAI, Groq, Claude, OpenRouter, yerel Ollama veya herhangi bir OpenAI-uyumlu API anahtarınızı bağlayın. Anahtar yalnızca bu bilgisayarda saklanır.',
+        'Connect Gemini, xAI Grok, DeepSeek, OpenAI, Groq, Claude, OpenRouter, local Ollama, or any OpenAI-compatible API key. Your key stays strictly local.'
       );
-      $('#geminiGetKeyTxt').textContent = tr('Ücretsiz Anahtar Al', 'Get Free Key');
+      $('#aiProviderLbl').textContent = tr('AI Sağlayıcı', 'AI Provider');
+      $('#aiBaseUrlLbl').textContent = tr('API Base URL (OpenAI-Uyumlu)', 'API Base URL (OpenAI-Compatible)');
       $('#geminiSaveTxt').textContent = tr('Kaydet', 'Save');
       $('#geminiTestTxt').textContent = tr('Test Et', 'Test');
       $('#geminiClearTxt').textContent = tr('Anahtarı Sil', 'Remove Key');
-      $('#geminiModelLbl').textContent = tr('Model', 'Model');
+      $('#geminiModelLbl').textContent = tr('Model Adı (Öneri seç veya serbest yaz)', 'Model Name (Pick preset or type any)');
       $('#geminiModeLbl').textContent = tr('Çalışma Modu', 'Routing Mode');
-      $('#geminiEnabledLbl').textContent = tr('Gemini AI Etkin', 'Gemini AI Enabled');
+      $('#geminiEnabledLbl').textContent = tr('Harici AI Etkin', 'External AI Enabled');
       $('#geminiShareCtxLbl').textContent = tr('Anonim CPU/RAM/Disk özeti paylaş (kullanıcı adı/IP gönderilmez)', 'Share anonymized CPU/RAM/Disk summary (no username/IP)');
+      const modeSel = $('#geminiModeSel');
+      if (modeSel && modeSel.options.length >= 2) {
+        modeSel.options[0].textContent = tr('Hibrit: Önce Çevrimdışı, Bulamazsa Harici AI (Önerilen)', 'Hybrid: Offline First, External AI Fallback (Recommended)');
+        modeSel.options[1].textContent = tr('Her Sistem Sorusunda Harici AI', 'Use External AI for Every System Question');
+      }
       const polEl = $('#geminiPolicyNotice');
       if (polEl) {
         polEl.textContent = tr(
@@ -5671,40 +5742,91 @@
     $('#aiOpenGeminiSettingsBtn')?.addEventListener('click', () => openAppLifecycleModal('gemini'));
 
     $('#geminiGetKeyBtn')?.addEventListener('click', async () => {
+      const selectedProv = $('#aiProviderSel')?.value || state.geminiConfig?.provider || 'gemini';
+      const preset = getAiProviderPreset(selectedProv);
+      const targetUrl = preset?.key_url || state.geminiConfig?.key_url || 'https://aistudio.google.com/apikey';
       try {
-        const r = await apiPost('/api/ai/open-url', { url: 'https://aistudio.google.com/apikey' });
-        toast(r.message || (r.ok ? tr('Google AI Studio açıldı.', 'Opened Google AI Studio.') : tr('Açılamadı.', 'Failed.')), r.ok ? 'ok' : 'warn');
+        const r = await apiPost('/api/ai/open-url', { url: targetUrl });
+        toast(r.message || (r.ok ? tr('Sağlayıcı sayfası açıldı.', 'Opened provider page.') : tr('Açılamadı.', 'Failed.')), r.ok ? 'ok' : 'warn');
       } catch (err) {
         toast(err.message, 'warn');
       }
     });
 
+    function detectUnambiguousProviderFromKey(rawKey) {
+      const k = (rawKey || '').trim();
+      if (k.startsWith('xai-')) return 'grok';
+      if (k.startsWith('gsk_')) return 'groq';
+      if (k.startsWith('sk-or-')) return 'openrouter';
+      if (k.startsWith('sk-ant-')) return 'anthropic';
+      if (k.startsWith('AIza') || k.startsWith('AQ.')) return 'gemini';
+      return null;
+    }
+
+    $('#geminiApiKeyInput')?.addEventListener('input', (ev) => {
+      const detected = detectUnambiguousProviderFromKey(ev.target?.value || '');
+      const provSel = $('#aiProviderSel');
+      if (detected && provSel && provSel.value !== detected && provSel.value !== 'custom') {
+        const preset = getAiProviderPreset(detected);
+        if (preset) {
+          provSel.value = detected;
+          const modelInp = $('#aiModelInput');
+          if (modelInp) modelInp.value = preset.default_model;
+          applyProviderFieldHints(preset, null);
+          toast(tr(`${preset.short_label} anahtarı algılandı — sağlayıcı otomatik seçildi.`, `Detected ${preset.short_label} key — provider selected automatically.`), 'ok');
+        }
+      }
+    });
+
     async function saveGeminiSettingsFromUi(extra = {}) {
       const box = $('#geminiTestResultBox');
+      const provId = extra.provider || $('#aiProviderSel')?.value || 'gemini';
+      const preset = getAiProviderPreset(provId);
       const rawKey = ($('#geminiApiKeyInput')?.value || '').trim();
       const payload = {
-        model: $('#geminiModelSel')?.value || 'gemini-2.5-flash',
+        provider: provId,
+        model: ($('#aiModelInput')?.value || '').trim() || preset?.default_model || 'gemini-3.5-flash-lite',
         mode: $('#geminiModeSel')?.value || 'hybrid',
         share_context: Boolean($('#geminiShareCtxChk')?.checked),
         ...extra,
       };
+      if (preset?.allow_custom_url) {
+        const rawBase = ($('#aiBaseUrlInput')?.value || '').trim();
+        if (rawBase && !extra.base_url) payload.base_url = rawBase;
+      }
       if (rawKey && !extra.clear_key) payload.api_key = rawKey;
       try {
         const cfg = await apiPost('/api/ai/config', payload);
         syncAiEngineBadge(cfg);
         if (box && cfg.message) {
-          box.className = 'lifecycle-update-result is-ok';
+          box.className = `lifecycle-update-result ${cfg.ok === false ? 'is-warn' : 'is-ok'}`;
           box.textContent = cfg.message;
         }
-        toast(cfg.message || tr('Kaydedildi.', 'Saved.'), 'ok');
+        toast(cfg.message || tr('Kaydedildi.', 'Saved.'), cfg.ok === false ? 'warn' : 'ok');
+        return cfg;
       } catch (err) {
         toast(err.message, 'warn');
+        return null;
       }
     }
 
+    $('#aiProviderSel')?.addEventListener('change', () => {
+      const provId = $('#aiProviderSel')?.value || 'gemini';
+      const preset = getAiProviderPreset(provId);
+      const modelInp = $('#aiModelInput');
+      if (modelInp && preset) modelInp.value = preset.default_model;
+      applyProviderFieldHints(preset, null);
+      saveGeminiSettingsFromUi({
+        provider: provId,
+        model: preset?.default_model || '',
+        base_url: preset?.default_base_url || '',
+      });
+    });
+
     $('#geminiSaveBtn')?.addEventListener('click', () => saveGeminiSettingsFromUi({}));
     $('#geminiClearBtn')?.addEventListener('click', () => saveGeminiSettingsFromUi({ clear_key: true }));
-    $('#geminiModelSel')?.addEventListener('change', () => saveGeminiSettingsFromUi({}));
+    $('#aiModelInput')?.addEventListener('change', () => saveGeminiSettingsFromUi({}));
+    $('#aiBaseUrlInput')?.addEventListener('change', () => saveGeminiSettingsFromUi({}));
     $('#geminiModeSel')?.addEventListener('change', () => saveGeminiSettingsFromUi({}));
     $('#geminiShareCtxChk')?.addEventListener('change', () => saveGeminiSettingsFromUi({}));
     $('#geminiEnabledChk')?.addEventListener('change', () => {
@@ -5714,28 +5836,20 @@
     $('#geminiTestBtn')?.addEventListener('click', async () => {
       const btn = $('#geminiTestBtn');
       const box = $('#geminiTestResultBox');
-      const rawKey = ($('#geminiApiKeyInput')?.value || '').trim();
       if (btn) btn.disabled = true;
       if (box) {
         box.className = 'lifecycle-update-result';
-        box.textContent = tr('Gemini API bağlantısı test ediliyor...', 'Testing Gemini API connection...');
+        box.textContent = tr('AI API bağlantısı test ediliyor...', 'Testing AI API connection...');
       }
       try {
-        if (rawKey) {
-          const saved = await apiPost('/api/ai/config', {
-            api_key: rawKey,
-            model: $('#geminiModelSel')?.value || 'gemini-2.5-flash',
-            mode: $('#geminiModeSel')?.value || 'hybrid',
-            share_context: Boolean($('#geminiShareCtxChk')?.checked),
-          });
-          syncAiEngineBadge(saved);
-        }
+        const saved = await saveGeminiSettingsFromUi({});
+        if (saved && saved.ok === false) return;
         const r = await apiPost('/api/ai/test', {});
         if (box) {
           box.className = `lifecycle-update-result ${r.ok ? 'is-ok' : 'is-warn'}`;
           box.textContent = r.message || (r.ok ? tr('Bağlantı başarılı!', 'Connected!') : tr('Bağlantı başarısız.', 'Connection failed.'));
         }
-        toast(r.message || (r.ok ? tr('Gemini hazır!', 'Gemini ready!') : tr('Test başarısız.', 'Test failed.')), r.ok ? 'ok' : 'warn');
+        toast(r.message || (r.ok ? tr('AI bağlantısı hazır!', 'AI connection ready!') : tr('Test başarısız.', 'Test failed.')), r.ok ? 'ok' : 'warn');
       } catch (err) {
         if (box) {
           box.className = 'lifecycle-update-result is-warn';

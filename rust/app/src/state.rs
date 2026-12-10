@@ -817,10 +817,10 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
 
     if !is_live_diag_prompt
         && crate::ai_qa_library::is_system_domain_query(&norm)
-        && crate::ai_gemini::is_gemini_active()
-        && crate::ai_gemini::get_gemini_mode() == "always"
+        && crate::ai_provider::is_external_ai_active()
+        && crate::ai_provider::get_ai_mode() == "always"
     {
-        let anon_ctx = if crate::ai_gemini::should_share_anon_context() {
+        let anon_ctx = if crate::ai_provider::should_share_anon_context() {
             let m = get_live_system_metrics(false);
             let cpu_s = m
                 .iter()
@@ -836,15 +836,16 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         } else {
             String::new()
         };
-        if let Ok(answer) = crate::ai_gemini::ask_gemini_for_system_question(prompt, &anon_ctx) {
+        if let Ok(answer) = crate::ai_provider::ask_ai_for_system_question(prompt, &anon_ctx) {
+            let prov_label = crate::ai_provider::get_active_provider_label();
             return json!({
-                "source": "gemini",
-                "reply": format!("✨ Gemini AI:\n\n{answer}"),
+                "source": "external_ai",
+                "reply": format!("✨ {prov_label}:\n\n{answer}"),
                 "actions": [
                     {
                         "label": tr_en("🌐 Tarayıcıda Google'da Ara", "🌐 Search in Google"),
                         "action": "open_ai_url",
-                        "payload": crate::ai_gemini::build_google_search_url(prompt)
+                        "payload": crate::ai_provider::build_google_search_url(prompt)
                     }
                 ]
             });
@@ -1450,30 +1451,33 @@ pub fn process_ai_chat(state: &AppState, prompt: &str) -> Value {
         .any(|k| low.contains(k));
 
     if !wants_live_report {
-        if crate::ai_gemini::is_gemini_active() {
-            let anon_ctx = if crate::ai_gemini::should_share_anon_context() {
+        if crate::ai_provider::is_external_ai_active() {
+            let anon_ctx = if crate::ai_provider::should_share_anon_context() {
                 format!(
                     "OS: Windows | Live CPU: {cpu_val} | Live RAM: {ram_val} | C: Free: {c_free_str}"
                 )
             } else {
                 String::new()
             };
-            return match crate::ai_gemini::ask_gemini_for_system_question(prompt, &anon_ctx) {
-                Ok(answer) => json!({
-                    "source": "gemini",
-                    "reply": format!("✨ Gemini AI:\n\n{answer}"),
-                    "actions": [
-                        {
-                            "label": tr_en("🌐 Tarayıcıda Google'da Ara", "🌐 Search in Google"),
-                            "action": "open_ai_url",
-                            "payload": crate::ai_gemini::build_google_search_url(prompt)
-                        }
-                    ]
-                }),
-                Err(err) => crate::ai_gemini::browser_search_fallback_reply(prompt, Some(&err)),
+            return match crate::ai_provider::ask_ai_for_system_question(prompt, &anon_ctx) {
+                Ok(answer) => {
+                    let prov_label = crate::ai_provider::get_active_provider_label();
+                    json!({
+                        "source": "external_ai",
+                        "reply": format!("✨ {prov_label}:\n\n{answer}"),
+                        "actions": [
+                            {
+                                "label": tr_en("🌐 Tarayıcıda Google'da Ara", "🌐 Search in Google"),
+                                "action": "open_ai_url",
+                                "payload": crate::ai_provider::build_google_search_url(prompt)
+                            }
+                        ]
+                    })
+                }
+                Err(err) => crate::ai_provider::browser_search_fallback_reply(prompt, Some(&err)),
             };
         }
-        return crate::ai_gemini::browser_search_fallback_reply(prompt, None);
+        return crate::ai_provider::browser_search_fallback_reply(prompt, None);
     }
 
     // Explicit live status report (with actionable scan findings if available)
