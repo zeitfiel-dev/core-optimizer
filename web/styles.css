@@ -319,9 +319,9 @@ body.win-inactive *::after {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid var(--glass-border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-sec);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-bright);
   font-size: 12px;
   font-weight: 800;
   line-height: 1;
@@ -330,12 +330,14 @@ body.win-inactive *::after {
   place-items: center;
   flex-shrink: 0;
   padding: 0;
-  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
-.help-q-btn:hover {
+.help-q-btn:hover,
+.help-q-btn:focus-visible {
   border-color: var(--accent-bright);
-  color: var(--accent-bright);
-  background: rgba(var(--accent-rgb), 0.14);
+  color: #fff;
+  background: rgba(var(--accent-rgb), 0.28);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.35);
 }
 .explain-section-box {
   padding: 11px 14px;

@@ -256,7 +256,7 @@
             <div class="hub-sub active" id="hub-capsules">
               <div class="auto-capsule-bar" id="autoCapsuleBar">
                 <div class="auto-cap-top">
-                  <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span> <button type="button" class="help-q-btn" data-explain-topic="auto_capsule" title="Bu nedir?" aria-label="Akıllı Otomatik Kapsül nedir?">?</button></span>
+                  <span class="auto-cap-title"><i data-ci="bot"></i> <span data-i18n="auto_cap_title">Akıllı Otomatik Kapsül</span> <button type="button" class="help-q-btn" data-explain-topic="auto_capsule" title="AI'ya sor" aria-label="Akıllı Otomatik Kapsül nedir?">?</button></span>
                   <span class="badge-pill cyan" id="autoCapStatusPill">İzleniyor</span>
                   <button type="button" class="btn-glass-pill sm-pill" id="autoCapEnableBtn">Açık</button>
                 </div>
@@ -279,7 +279,7 @@
               </div>
               <div class="auto-capsule-bar ecoqos-bar" id="ecoQosBar">
                 <div class="auto-cap-top">
-                  <span class="auto-cap-title"><i data-ci="cpu"></i> <span data-i18n="ecoqos_title">Otomatik EcoQoS (Arka Plan Freni)</span> <button type="button" class="help-q-btn" data-explain-topic="ecoqos" title="Bu nedir?" aria-label="Otomatik EcoQoS nedir?">?</button></span>
+                  <span class="auto-cap-title"><i data-ci="cpu"></i> <span data-i18n="ecoqos_title">Otomatik EcoQoS (Arka Plan Freni)</span> <button type="button" class="help-q-btn" data-explain-topic="ecoqos" title="AI'ya sor" aria-label="Otomatik EcoQoS nedir?">?</button></span>
                   <span class="badge-pill cyan" id="ecoQosStatusPill">Hazır</span>
                   <button type="button" class="btn-glass-pill sm-pill" id="ecoQosEnableBtn">Açık ✓</button>
                 </div>
@@ -529,7 +529,7 @@
               <div class="title-with-ico">
                 <i data-ci="sliders"></i>
                 <strong data-i18n="netq_tcp_title">TCP/IP Düşük Gecikme Modu (Windows Ağ Yığını)</strong>
-                <button type="button" class="help-q-btn" data-explain-topic="smart_dns_net" title="Bu nedir?" aria-label="TCP/IP Düşük Gecikme Modu nedir?">?</button>
+                <button type="button" class="help-q-btn" data-explain-topic="smart_dns_net" title="AI'ya sor" aria-label="TCP/IP Düşük Gecikme Modu nedir?">?</button>
               </div>
               <span class="badge-pill" id="netLatencyModeBadge">—</span>
             </div>

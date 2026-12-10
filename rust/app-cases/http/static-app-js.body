@@ -2693,7 +2693,7 @@
           </div>
           <div class="thermal-policy-box">
             <div>
-              <div class="task-title">${ci('sliders')} <span>${tr('Windows Soğutma İlkesi (SYSCOOLPOL)', 'Windows Cooling Policy (SYSCOOLPOL)')}</span> <button type="button" class="help-q-btn" data-explain-topic="thermal_fan" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="SYSCOOLPOL">?</button></div>
+              <div class="task-title">${ci('sliders')} <span>${tr('Windows Soğutma İlkesi (SYSCOOLPOL)', 'Windows Cooling Policy (SYSCOOLPOL)')}</span> <button type="button" class="help-q-btn" data-explain-topic="thermal_fan" title="${escHtml(tr("AI'ya sor", 'Ask AI'))}" aria-label="SYSCOOLPOL">?</button></div>
               <div class="task-meta">${tr('Anakart PWM fan eğrileri BIOS kontrolünde kalır; kapsüller bu ayarı değiştirmez. Buradan yalnızca Windows soğutma önceliğini seçebilirsiniz.', 'Motherboard PWM fan curves stay BIOS-controlled; capsules never change this. Toggle only the Windows Active/Passive cooling policy here.')}</div>
             </div>
             <div class="hero-btn-group">
@@ -3507,7 +3507,7 @@
                 <div class="startup-cmd-line" title="${escHtml(it.command)}">${escHtml(it.command)}</div>
               </div>
               <div class="capsule-row-actions">
-                <button type="button" class="help-q-btn" data-explain-startup="${escHtml(it.item_id)}" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="${escHtml(it.name)}">?</button>
+                <button type="button" class="help-q-btn" data-explain-startup="${escHtml(it.item_id)}" title="${escHtml(tr("AI'ya sor", 'Ask AI'))}" aria-label="${escHtml(it.name)}">?</button>
                 ${actionHtml}
               </div>
             </div>`;
@@ -3803,7 +3803,7 @@
               ${it.undo_note ? `<div class="drv-official-hint">${ci('history')} ${escHtml(it.undo_note)}</div>` : ''}
             </div>
             <div class="capsule-row-actions">
-              <button type="button" class="help-q-btn" data-explain-heavy="${escHtml(it.item_id)}" title="${escHtml(tr('Bu nedir?', 'What is this?'))}" aria-label="${escHtml(it.name)}">?</button>
+              <button type="button" class="help-q-btn" data-explain-heavy="${escHtml(it.item_id)}" title="${escHtml(tr("AI'ya sor", 'Ask AI'))}" aria-label="${escHtml(it.name)}">?</button>
               ${hasAction ? `<button type="button" class="${btnCls}" data-storage-action="${escHtml(it.item_id)}">${btnIco} ${escHtml(it.action_label)}</button>` : ''}
               <button type="button" class="btn-glass-pill sm-pill" data-open-explorer="${escHtml(it.path)}">${ci('external')} ${tr('Klasörü Aç', 'Open Folder')}</button>
             </div>
