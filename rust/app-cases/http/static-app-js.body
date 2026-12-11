@@ -171,12 +171,43 @@
 
       tool_stutter: 'Error Center',
       tool_startup: 'Startup Apps',
+      tool_uninstaller: 'App Uninstaller',
       tool_specs: 'Hardware',
       tool_thermal: 'Temperatures',
       tool_drv: 'Drivers',
       tool_sys: 'System Integrity',
       tool_bloat: 'Background Load',
       tool_opt: 'Tweaks',
+
+      uninst_title: 'App Uninstaller',
+      uninst_sub: 'Uninstall apps cleanly, scan leftover files & registry keys, or force-remove stubborn entries.',
+      uninst_desktop: 'Desktop Apps',
+      uninst_store: 'Microsoft Store',
+      uninst_search_ph: 'Search application or publisher...',
+      uninst_sort_name: 'Name (A–Z)',
+      uninst_sort_size: 'Size (Largest)',
+      uninst_sort_date: 'Install Date (Newest)',
+      uninst_count_summary: '{n} apps • {size}',
+      uninst_empty: 'No matching installed applications found.',
+      uninst_btn_uninstall: 'Uninstall',
+      uninst_btn_force: 'Force Remove',
+      uninst_btn_folder: 'Folder',
+      uninst_protected_badge: 'System / Driver',
+      uninst_launching: 'Launching official uninstaller for "{name}" — waiting for it to finish...',
+      uninst_scanning_force: 'Scanning install folder, AppData, and registry for "{name}"...',
+      uninst_modal_post: 'Leftover Scan — {name}',
+      uninst_modal_force: 'Force Remove — {name}',
+      uninst_perm_notice: 'Permanent deletion: Selected folders, files, and registry keys are deleted directly (no Recycle Bin or backup).',
+      uninst_kill_procs: 'Close running processes in app folder: {procs}',
+      uninst_rescan: 'Rescan Leftovers',
+      uninst_purge_btn: 'Delete Selected Permanently',
+      uninst_purging: 'Deleting permanently...',
+      uninst_no_leftovers: 'No leftover files or registry entries found — completely clean!',
+      uninst_sel_summary: '{n} selected ({fs} file/folder, {reg} registry)',
+      uninst_none_selected: 'Select at least one leftover item to delete.',
+      uninst_kind_folder: 'Folder',
+      uninst_kind_file: 'File',
+      uninst_kind_reg: 'Registry',
 
       fix_modal_title: 'Review & Fix',
       dryrun_title: 'Confirm Mode Changes',
@@ -479,12 +510,43 @@
 
       tool_stutter: 'Hata Merkezi',
       tool_startup: 'Başlangıç Uygulamaları',
+      tool_uninstaller: 'Uygulama Kaldırıcı',
       tool_specs: 'Donanım',
       tool_thermal: 'Sıcaklıklar',
       tool_drv: 'Sürücüler',
       tool_sys: 'Sistem Bütünlüğü',
       tool_bloat: 'Arka Plan Yükü',
       tool_opt: 'İnce Ayarlar',
+
+      uninst_title: 'Uygulama Kaldırıcı',
+      uninst_sub: 'Uygulamaları kaldırın, kalan dosya ve kayıt defteri artıklarını temizleyin veya bozuk girişleri zorla silin.',
+      uninst_desktop: 'Masaüstü Uygulamaları',
+      uninst_store: 'Microsoft Store',
+      uninst_search_ph: 'Uygulama veya yayıncı ara...',
+      uninst_sort_name: 'Ada göre (A–Z)',
+      uninst_sort_size: 'Boyuta göre (En Büyük)',
+      uninst_sort_date: 'Tarihe göre (En Yeni)',
+      uninst_count_summary: '{n} uygulama • {size}',
+      uninst_empty: 'Eşleşen yüklü uygulama bulunamadı.',
+      uninst_btn_uninstall: 'Kaldır',
+      uninst_btn_force: 'Zorla Kaldır',
+      uninst_btn_folder: 'Klasör',
+      uninst_protected_badge: 'Sistem / Sürücü',
+      uninst_launching: '"{name}" kaldırıcısı başlatıldı — tamamlanması bekleniyor...',
+      uninst_scanning_force: '"{name}" için kurulum klasörü, AppData ve kayıt defteri taranıyor...',
+      uninst_modal_post: 'Kalıntı Taraması — {name}',
+      uninst_modal_force: 'Zorla Kaldır — {name}',
+      uninst_perm_notice: 'Kalıcı silme: Seçilen klasör, dosya ve kayıt defteri anahtarları Geri Dönüşüm Kutusu\'na gönderilmeden doğrudan silinir.',
+      uninst_kill_procs: 'Uygulama klasöründeki çalışan süreçleri kapat: {procs}',
+      uninst_rescan: 'Kalıntıları Yeniden Tara',
+      uninst_purge_btn: 'Seçilenleri Kalıcı Sil',
+      uninst_purging: 'Kalıcı olarak siliniyor...',
+      uninst_no_leftovers: 'Dosya veya kayıt defteri kalıntısı bulunamadı — sistem tertemiz!',
+      uninst_sel_summary: '{n} seçili ({fs} dosya/klasör, {reg} kayıt defteri)',
+      uninst_none_selected: 'Silmek için en az bir kalıntı seçin.',
+      uninst_kind_folder: 'Klasör',
+      uninst_kind_file: 'Dosya',
+      uninst_kind_reg: 'Kayıt Defteri',
 
       fix_modal_title: 'İncele ve Düzelt',
       dryrun_title: 'Mod Değişikliklerini Onayla',
@@ -666,6 +728,10 @@
     stutterHours: 168,
     startupFilter: 'all',
     startupSearch: '',
+    uninstSource: 'desktop',
+    uninstSearch: '',
+    uninstSort: 'name',
+    uninstModalCtx: null,
     optProfile: 'balanced',
     toolsCache: {},
     pendingDryRunCapsuleId: '',
@@ -2081,6 +2147,7 @@
       let data = null;
       if (tool === 'stutter') data = await api(`/api/tools/stutter?hours=${state.stutterHours}`);
       else if (tool === 'startup') data = await api('/api/tools/startup');
+      else if (tool === 'uninstaller') data = await api(`/api/tools/uninstaller?source=${encodeURIComponent(state.uninstSource)}`);
       else if (tool === 'thermal') data = await api('/api/tools/thermal');
       else if (tool === 'drivers') data = await api('/api/tools/drivers');
       else if (tool === 'integrity') data = await api('/api/tools/integrity');
@@ -2098,6 +2165,7 @@
     if (!data) return;
     if (tool === 'stutter') renderStutterTool(stage, data);
     else if (tool === 'startup') renderStartupTool(stage, data);
+    else if (tool === 'uninstaller') renderUninstallerTool(stage, data);
     else if (tool === 'thermal') renderThermalTool(stage, data);
     else if (tool === 'drivers') renderDriversTool(stage, data);
     else if (tool === 'integrity') renderIntegrityTool(stage, data);
@@ -2771,6 +2839,386 @@
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
     });
+  }
+
+  // ---- Tool 2b: App Uninstaller (Geek Uninstaller-style: Uninstall + Leftovers + Force Remove) ----
+  function formatMbTotal(mb) {
+    if (!mb || mb <= 0) return '—';
+    return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(0)} MB`;
+  }
+
+  function renderUninstallerTool(stage, rep) {
+    const apps = rep.apps || [];
+    const q = state.uninstSearch.trim().toLowerCase();
+    let filtered = apps.filter((a) => {
+      if (!q) return true;
+      return `${a.name} ${a.publisher} ${a.version} ${a.install_location}`.toLowerCase().includes(q);
+    });
+
+    if (state.uninstSort === 'size') {
+      filtered = [...filtered].sort((a, b) => (b.size_kb || 0) - (a.size_kb || 0) || a.name.localeCompare(b.name));
+    } else if (state.uninstSort === 'date') {
+      filtered = [...filtered].sort((a, b) => (b.install_date || '').localeCompare(a.install_date || '') || a.name.localeCompare(b.name));
+    } else {
+      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const totalSizeLabel = formatMbTotal(rep.total_size_mb || 0);
+    const appMap = new Map(apps.map((a) => [a.id, a]));
+
+    const rowsHtml = filtered.map((a) => {
+      const metaParts = [a.publisher];
+      if (a.install_date) metaParts.push(a.install_date);
+      if (a.size_human && a.size_human !== '—') metaParts.push(a.size_human);
+      return `
+        <div class="list-row uninst-row">
+          <div class="row-main">
+            <div class="row-title">
+              <span>${esc(a.name)}</span>
+              ${a.version ? `<span class="badge-pill">v${esc(a.version)}</span>` : ''}
+              <span class="badge-pill">${esc(a.arch)}</span>
+              ${a.protected ? `<span class="badge-pill warn" title="${esc(a.protected_reason)}">${esc(t('uninst_protected_badge'))}</span>` : ''}
+            </div>
+            <div class="row-sub">${esc(metaParts.join(' • '))}</div>
+            ${a.install_location ? `<div class="startup-cmd-line">${esc(a.install_location)}</div>` : ''}
+          </div>
+          <div class="row-actions uninst-actions">
+            ${a.install_location
+              ? `<button type="button" class="btn-ghost sm" data-uninst-open="${esc(a.install_location)}" title="${esc(a.install_location)}">${esc(t('uninst_btn_folder'))}</button>`
+              : ''}
+            <button type="button" class="btn-secondary sm" data-uninst-run="${esc(a.id)}">${esc(t('uninst_btn_uninstall'))}</button>
+            ${a.protected
+              ? `<button type="button" class="btn-danger sm" disabled title="${esc(a.protected_reason)}">${esc(t('uninst_btn_force'))}</button>`
+              : `<button type="button" class="btn-danger sm" data-uninst-force="${esc(a.id)}">${esc(t('uninst_btn_force'))}</button>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="stack-md">
+        <div class="section-head compact">
+          <div>
+            <h2>${esc(t('uninst_title'))}</h2>
+            <p class="muted sm">${esc(t('uninst_sub'))}</p>
+          </div>
+          <div class="head-actions">
+            <span class="badge-pill blue">${esc(t('uninst_count_summary', { n: filtered.length, size: totalSizeLabel }))}</span>
+            <button type="button" class="btn-secondary sm" id="uninstRefreshBtn">${esc(t('btn_refresh'))}</button>
+          </div>
+        </div>
+
+        <div class="uninst-toolbar">
+          <div class="seg-group" role="group">
+            <button type="button" class="seg-btn ${state.uninstSource === 'desktop' ? 'active' : ''}" data-uninst-src="desktop">${esc(t('uninst_desktop'))}</button>
+            <button type="button" class="seg-btn ${state.uninstSource === 'store' ? 'active' : ''}" data-uninst-src="store">${esc(t('uninst_store'))}</button>
+          </div>
+          <input type="search" class="startup-search-input uninst-search" id="uninstSearchInp" value="${esc(state.uninstSearch)}" placeholder="${esc(t('uninst_search_ph'))}">
+          <select class="auto-cap-select" id="uninstSortSel">
+            <option value="name" ${state.uninstSort === 'name' ? 'selected' : ''}>${esc(t('uninst_sort_name'))}</option>
+            <option value="size" ${state.uninstSort === 'size' ? 'selected' : ''}>${esc(t('uninst_sort_size'))}</option>
+            <option value="date" ${state.uninstSort === 'date' ? 'selected' : ''}>${esc(t('uninst_sort_date'))}</option>
+          </select>
+        </div>
+
+        <div class="clean-list">${rowsHtml || `<div class="muted">${esc(t('uninst_empty'))}</div>`}</div>
+      </div>`;
+
+    const refreshBtn = $('uninstRefreshBtn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        delete state.toolsCache.uninstaller;
+        loadToolView('uninstaller', true);
+      });
+    }
+    stage.querySelectorAll('[data-uninst-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const src = btn.dataset.uninstSrc;
+        if (src && src !== state.uninstSource) {
+          state.uninstSource = src;
+          delete state.toolsCache.uninstaller;
+          loadToolView('uninstaller', true);
+        }
+      });
+    });
+    const searchInp = $('uninstSearchInp');
+    if (searchInp) {
+      searchInp.addEventListener('input', () => {
+        state.uninstSearch = searchInp.value;
+        renderUninstallerTool(stage, rep);
+        const inp = $('uninstSearchInp');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+    }
+    const sortSel = $('uninstSortSel');
+    if (sortSel) {
+      sortSel.addEventListener('change', () => {
+        state.uninstSort = sortSel.value;
+        renderUninstallerTool(stage, rep);
+      });
+    }
+    stage.querySelectorAll('[data-uninst-open]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api('/api/tools/open-path', { method: 'POST', body: { path: btn.dataset.uninstOpen } });
+        } catch (_) {}
+      });
+    });
+    stage.querySelectorAll('[data-uninst-run]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const app = appMap.get(btn.dataset.uninstRun);
+        if (!app) return;
+        btn.disabled = true;
+        state.localScanActive = true;
+        updateGlobalScanBar(true, 45, t('uninst_launching', { name: app.name }), '');
+        toast(t('uninst_launching', { name: app.name }), 'ok');
+        try {
+          const res = await api('/api/tools/uninstaller/uninstall', {
+            method: 'POST',
+            body: { app_id: app.id },
+          });
+          state.localScanActive = false;
+          updateGlobalScanBar(false);
+          openUninstallerLeftoverModal(app, res.leftovers, 'post_uninstall', res.message);
+          delete state.toolsCache.uninstaller;
+          loadToolView('uninstaller', true);
+        } catch (_) {
+          state.localScanActive = false;
+          updateGlobalScanBar(false);
+          btn.disabled = false;
+          toast(t('err_request'), 'bad');
+        }
+      });
+    });
+    stage.querySelectorAll('[data-uninst-force]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const app = appMap.get(btn.dataset.uninstForce);
+        if (!app) return;
+        btn.disabled = true;
+        state.localScanActive = true;
+        updateGlobalScanBar(true, 55, t('uninst_scanning_force', { name: app.name }), app.install_location || '');
+        try {
+          const repLo = await api('/api/tools/uninstaller/leftovers', {
+            method: 'POST',
+            body: {
+              app_id: app.id,
+              mode: 'force_remove',
+              app_name: app.name,
+              publisher: app.publisher,
+              install_location: app.install_location,
+              source: app.source,
+            },
+          });
+          state.localScanActive = false;
+          updateGlobalScanBar(false);
+          btn.disabled = false;
+          openUninstallerLeftoverModal(app, repLo, 'force_remove', repLo.message);
+        } catch (_) {
+          state.localScanActive = false;
+          updateGlobalScanBar(false);
+          btn.disabled = false;
+          toast(t('err_request'), 'bad');
+        }
+      });
+    });
+  }
+
+  function renderUninstallerModalList() {
+    const ctx = state.uninstModalCtx;
+    if (!ctx) return;
+    const lo = ctx.leftovers || { items: [] };
+    const items = lo.items || [];
+    const listEl = $('uninstLeftoverList');
+    const selectBar = $('uninstSelectBar');
+    const purgeBtn = $('uninstPurgeBtn');
+    const killBar = $('uninstKillProcBar');
+    const killTxt = $('uninstKillProcText');
+    const badge = $('uninstModalBadge');
+
+    if (badge) {
+      badge.textContent = items.length > 0 ? `${items.length} • ${lo.total_human || '—'}` : '0';
+      badge.className = `badge-pill ${items.length > 0 ? 'bad' : 'ok'}`;
+    }
+    if (killBar && killTxt) {
+      const procs = lo.running_processes || [];
+      if (procs.length > 0) {
+        killTxt.textContent = t('uninst_kill_procs', { procs: procs.join(', ') });
+        killBar.classList.remove('hidden');
+      } else {
+        killBar.classList.add('hidden');
+      }
+    }
+
+    if (!items.length) {
+      if (selectBar) selectBar.classList.add('hidden');
+      if (purgeBtn) purgeBtn.classList.add('hidden');
+      if (listEl) {
+        listEl.innerHTML = `<div class="notice-bar ok">${esc(t('uninst_no_leftovers'))}</div>`;
+      }
+      return;
+    }
+
+    if (selectBar) selectBar.classList.remove('hidden');
+    if (purgeBtn) {
+      purgeBtn.classList.remove('hidden');
+      purgeBtn.disabled = false;
+      purgeBtn.textContent = t('uninst_purge_btn');
+    }
+
+    if (listEl) {
+      listEl.innerHTML = items.map((it, idx) => {
+        const isReg = it.kind === 'registry';
+        const kindLabel = isReg
+          ? t('uninst_kind_reg')
+          : it.kind === 'folder'
+            ? t('uninst_kind_folder')
+            : t('uninst_kind_file');
+        const kindCls = isReg ? 'warn' : 'blue';
+        return `
+          <label class="list-row uninst-lo-row">
+            <input type="checkbox" class="std-check uninst-lo-chk" data-idx="${idx}" ${it.selected !== false ? 'checked' : ''}>
+            <div class="row-main">
+              <div class="row-title">
+                <span class="badge-pill ${kindCls}">${esc(kindLabel)}</span>
+                <span class="badge-pill">${esc(it.label)}</span>
+                ${!isReg && it.size_human && it.size_human !== '—' ? `<span class="badge-pill">${esc(it.size_human)}</span>` : ''}
+              </div>
+              <div class="startup-cmd-line">${esc(it.path)}</div>
+            </div>
+          </label>`;
+      }).join('');
+
+      const syncSummary = () => {
+        const chks = [...listEl.querySelectorAll('.uninst-lo-chk')];
+        let fsN = 0;
+        let regN = 0;
+        chks.forEach((c) => {
+          const it = items[Number(c.dataset.idx)];
+          if (!it) return;
+          it.selected = c.checked;
+          if (c.checked) {
+            if (it.kind === 'registry') regN += 1;
+            else fsN += 1;
+          }
+        });
+        const totalSel = fsN + regN;
+        const master = $('uninstSelectAllChk');
+        if (master) {
+          master.checked = totalSel === items.length && items.length > 0;
+          master.indeterminate = totalSel > 0 && totalSel < items.length;
+        }
+        const sumEl = $('uninstSelSummary');
+        if (sumEl) sumEl.textContent = t('uninst_sel_summary', { n: totalSel, fs: fsN, reg: regN });
+        if (purgeBtn) purgeBtn.disabled = totalSel === 0;
+      };
+
+      listEl.querySelectorAll('.uninst-lo-chk').forEach((c) => c.addEventListener('change', syncSummary));
+      const master = $('uninstSelectAllChk');
+      if (master) {
+        master.onchange = () => {
+          listEl.querySelectorAll('.uninst-lo-chk').forEach((c) => { c.checked = master.checked; });
+          syncSummary();
+        };
+      }
+      syncSummary();
+    }
+  }
+
+  function openUninstallerLeftoverModal(app, leftovers, mode, customSub) {
+    const dlg = $('uninstallerModal');
+    if (!dlg) return;
+    state.uninstModalCtx = { app, leftovers: leftovers || { items: [] }, mode };
+    $('uninstModalTitle').textContent = mode === 'force_remove'
+      ? t('uninst_modal_force', { name: app.name })
+      : t('uninst_modal_post', { name: app.name });
+    $('uninstModalSub').textContent = customSub || (leftovers && leftovers.message) || '';
+    $('uninstPermNotice').textContent = t('uninst_perm_notice');
+    renderUninstallerModalList();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  async function rescanCurrentUninstallerModal() {
+    const ctx = state.uninstModalCtx;
+    if (!ctx) return;
+    const btn = $('uninstRescanBtn');
+    if (btn) btn.disabled = true;
+    state.localScanActive = true;
+    updateGlobalScanBar(true, 60, t('uninst_rescan'), '');
+    try {
+      const repLo = await api('/api/tools/uninstaller/leftovers', {
+        method: 'POST',
+        body: {
+          app_id: ctx.app.id,
+          mode: ctx.mode,
+          app_name: ctx.app.name,
+          publisher: ctx.app.publisher,
+          install_location: ctx.app.install_location,
+          source: ctx.app.source,
+        },
+      });
+      ctx.leftovers = repLo;
+      $('uninstModalSub').textContent = repLo.message || '';
+      renderUninstallerModalList();
+    } catch (_) {
+      toast(t('err_request'), 'bad');
+    } finally {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function executeUninstallerPurge() {
+    const ctx = state.uninstModalCtx;
+    if (!ctx) return;
+    const items = (ctx.leftovers && ctx.leftovers.items) || [];
+    const selected = items.filter((it) => it.selected !== false);
+    if (!selected.length) {
+      toast(t('uninst_none_selected'), 'warn');
+      return;
+    }
+    const fsPaths = selected.filter((it) => it.kind !== 'registry').map((it) => it.path);
+    const regPaths = selected.filter((it) => it.kind === 'registry').map((it) => it.path);
+    const killChk = $('uninstKillProcChk');
+    const killDir = (killChk && killChk.checked && ctx.leftovers && ctx.leftovers.install_location)
+      ? ctx.leftovers.install_location
+      : '';
+
+    const btn = $('uninstPurgeBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = t('uninst_purging');
+    }
+    state.localScanActive = true;
+    updateGlobalScanBar(true, 70, t('uninst_purging'), '');
+    try {
+      const res = await api('/api/tools/uninstaller/purge', {
+        method: 'POST',
+        body: {
+          fs_paths: fsPaths,
+          reg_paths: regPaths,
+          kill_install_dir: killDir,
+        },
+      });
+      toast(res.message || t('uninst_purge_btn'), res.ok && res.failed_count === 0 ? 'ok' : 'warn');
+      delete state.toolsCache.uninstaller;
+      await rescanCurrentUninstallerModal();
+      if (state.activeTool === 'uninstaller') {
+        loadToolView('uninstaller', true);
+      }
+      if (res.failed_count === 0 && (!ctx.leftovers || !ctx.leftovers.items || ctx.leftovers.items.length === 0)) {
+        const dlg = $('uninstallerModal');
+        if (dlg && dlg.open) dlg.close('');
+      }
+    } catch (_) {
+      toast(t('err_request'), 'bad');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = t('uninst_purge_btn');
+      }
+    } finally {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+    }
   }
 
   // ---- Tool 3: Hardware Specs ----
@@ -3508,6 +3956,9 @@
     if ($('aiModalRunBtn')) $('aiModalRunBtn').onclick = executePendingFixes;
     if ($('dryRunCloseBtn')) $('dryRunCloseBtn').addEventListener('click', () => $('dryRunModal').close(''));
     if ($('dryRunApplyBtn')) $('dryRunApplyBtn').addEventListener('click', applyConfirmedMode);
+    if ($('uninstModalCloseBtn')) $('uninstModalCloseBtn').addEventListener('click', () => $('uninstallerModal').close(''));
+    if ($('uninstRescanBtn')) $('uninstRescanBtn').addEventListener('click', rescanCurrentUninstallerModal);
+    if ($('uninstPurgeBtn')) $('uninstPurgeBtn').addEventListener('click', executeUninstallerPurge);
     if ($('explainCloseBtn')) $('explainCloseBtn').addEventListener('click', () => $('explainModal').close(''));
     if ($('diagCloseBtn')) $('diagCloseBtn').addEventListener('click', () => $('diagReportModal').close(''));
     if ($('diagCopyBtn')) {

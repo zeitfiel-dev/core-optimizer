@@ -1410,6 +1410,43 @@ dialog::backdrop {
   gap: 6px;
 }
 
+/* App Uninstaller (Geek Uninstaller-style) */
+.uninst-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.uninst-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.uninst-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.uninst-lo-row {
+  cursor: pointer;
+  align-items: flex-start;
+}
+.uninst-lo-row .std-check {
+  margin-top: 3px;
+}
+.uninst-proc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 980px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

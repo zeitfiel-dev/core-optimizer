@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Core Optimizer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Clean Top Header -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true"><i data-ci="shield-check"></i></div>
+        <div class="brand-name">Core Optimizer</div>
+      </div>
+
+      <div class="top-actions">
+        <span class="scan-status-inline hidden" id="scanInlineStatus" aria-live="polite"></span>
+        <button type="button" id="quickScanBtn" class="btn-primary">
+          <i data-ci="refresh"></i>
+          <span data-i18n="btn_scan">Scan PC</span>
+        </button>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="tr">TR</button>
+        </div>
+        <button type="button" id="appSettingsBtn" class="icon-btn" title="Settings" aria-label="Settings">
+          <i data-ci="sliders"></i>
+          <span class="update-dot hidden" id="appUpdateDot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Animated Scan Progress Bar (Shown only while scanning) -->
+    <div class="scan-progress-banner hidden" id="globalScanBar" role="status" aria-live="polite">
+      <div class="scan-banner-top">
+        <div class="scan-banner-left">
+          <span class="scan-spinner"><i data-ci="refresh"></i></span>
+          <strong id="globalScanLabel" data-i18n="status_scanning">Scanning...</strong>
+          <span class="muted sm scan-banner-path" id="globalScanPath"></span>
+        </div>
+        <span class="badge-pill blue" id="globalScanPct">0%</span>
+      </div>
+      <div class="scan-bar-track">
+        <div class="scan-bar-fill" id="globalScanFill"></div>
+      </div>
+    </div>
+
+    <!-- Main Views -->
+    <main class="main-stage" id="mainStage">
+      <!-- ==================== VIEW 1: OVERVIEW (ZERO-SCROLL LANDING) ==================== -->
+      <section class="page-view active" id="view-home" data-view="home">
+        <!-- Band 1: 4 Crisp Live Metrics -->
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-label"><i data-ci="cpu"></i> <span data-i18n="kpi_cpu">CPU Load</span></div>
+            <div class="stat-value" id="kpiCpuVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiCpuBar"></div></div>
+            <div class="stat-sub" id="kpiCpuSub" data-i18n="kpi_live">Live</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-label"><i data-ci="ram"></i> <span data-i18n="kpi_ram">Memory (RAM)</span></div>
+            <div class="stat-value" id="kpiRamVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiRamBar"></div></div>
+            <div class="stat-sub" id="kpiRamSub" data-i18n="kpi_in_use">In use</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-label"><i data-ci="disk"></i> <span data-i18n="kpi_disk">Disk C: Free</span></div>
+            <div class="stat-value" id="kpiDiskVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiDiskBar"></div></div>
+            <div class="stat-sub" id="kpiDiskSub" data-i18n="kpi_system_drive">System drive</div>
+          </article>
+          <article class="stat-card clickable" id="kpiHealthCard" role="button" tabindex="0">
+            <div class="stat-label"><i data-ci="shield-check"></i> <span data-i18n="kpi_health">System Health</span></div>
+            <div class="stat-value" id="kpiHealthVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiHealthBar"></div></div>
+            <div class="stat-sub" id="kpiHealthSub" data-i18n="status_scanning">Scanning...</div>
+          </article>
+        </div>
+
+        <!-- Band 2: Performance Modes (3 Clean Modes + Restore Original) -->
+        <section class="surface-card modes-section">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="modes_title">Performance Modes</h2>
+              <p class="muted sm" data-i18n="modes_sub">Every change is previewed for your approval first and backed up automatically.</p>
+            </div>
+            <div class="head-actions">
+              <span class="badge-pill hidden" id="activeModeBadge"></span>
+              <button type="button" class="btn-outline-warn hidden" id="restoreOriginalBtn">
+                <i data-ci="history"></i>
+                <span data-i18n="btn_restore_original">Restore Original</span>
+              </button>
+            </div>
+          </div>
+          <div class="modes-grid" id="capsuleCardsList"></div>
+          <div class="delta-banner hidden" id="capsuleDeltaCard" aria-live="polite"></div>
+        </section>
+
+        <!-- Band 3: Recommended Fixes + Quick Tools (Fits on 1 screen) -->
+        <div class="home-bottom-grid">
+          <section class="surface-card">
+            <div class="section-head compact">
+              <h2 data-i18n="home_issues_title">Recommended Fixes</h2>
+              <button type="button" class="btn-ghost sm" id="openAiPlanBtn">
+                <span data-i18n="btn_review_all">Review All</span>
+              </button>
+            </div>
+            <div class="findings-list" id="hubFindingsList"></div>
+          </section>
+
+          <section class="surface-card">
+            <div class="section-head compact">
+              <h2 data-i18n="home_tools_title">Featured &amp; Quick Tools</h2>
+            </div>
+            <div class="featured-hero-grid">
+              <button type="button" class="featured-hero-btn" data-quick-nav="dns">
+                <span class="fh-top">
+                  <span class="fh-ico"><i data-ci="globe"></i></span>
+                  <span class="badge-pill blue" data-i18n="badge_featured">Featured</span>
+                </span>
+                <strong data-i18n="hero_dns_title">Smart DNS &amp; Latency</strong>
+                <span class="muted sm" data-i18n="qt_dns_sub">Find fastest DNS &amp; reduce ping</span>
+              </button>
+              <button type="button" class="featured-hero-btn" data-quick-nav="errors">
+                <span class="fh-top">
+                  <span class="fh-ico"><i data-ci="radar"></i></span>
+                  <span class="badge-pill blue" data-i18n="badge_featured">Featured</span>
+                </span>
+                <strong data-i18n="hero_stutter_title">Stutter &amp; Crash Center</strong>
+                <span class="muted sm" data-i18n="qt_errors_sub">Find root cause of lag &amp; crashes</span>
+              </button>
+            </div>
+            <div class="quick-tools-compact">
+              <button type="button" class="quick-tool-chip" data-quick-nav="cleanup">
+                <span class="qt-ico sm-ico"><i data-ci="disk"></i></span>
+                <span class="qt-copy">
+                  <strong data-i18n="nav_cleanup">Storage</strong>
+                  <span class="muted sm" data-i18n="qt_storage_sub">Temp &amp; caches</span>
+                </span>
+                <i data-ci="chevron-right"></i>
+              </button>
+              <button type="button" class="quick-tool-chip" data-quick-tool="startup">
+                <span class="qt-ico sm-ico"><i data-ci="play"></i></span>
+                <span class="qt-copy">
+                  <strong data-i18n="tool_startup">Startup Apps</strong>
+                  <span class="muted sm" data-i18n="qt_startup_sub">Boot speed</span>
+                </span>
+                <i data-ci="chevron-right"></i>
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: SMART DNS & NETWORK ==================== -->
+      <section class="page-view" id="view-dns" data-view="dns">
+        <div class="surface-card page-header-card">
+          <div>
+            <h2 data-i18n="dns_title">Smart DNS &amp; Network</h2>
+            <p class="muted" id="dnsSubtitle" data-i18n="dns_sub">Test DNS latency from your connection and apply with automatic backup.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-secondary" id="dnsFlushBtn"><i data-ci="broom"></i> <span data-i18n="btn_dns_flush">Flush DNS</span></button>
+            <button type="button" class="btn-primary" id="dnsBenchBtn"><i data-ci="bolt"></i> <span data-i18n="btn_dns_bench">Test DNS Speed</span></button>
+          </div>
+        </div>
+
+        <div class="dns-status-grid" id="dnsStatusGrid"></div>
+        <section class="surface-card dns-top-picks hidden" id="dnsTopPicksBanner"></section>
+
+        <section class="surface-card">
+          <div class="section-head compact">
+            <h3 data-i18n="dns_list_title">DNS Providers</h3>
+            <div class="head-actions">
+              <span class="badge-pill" id="dnsBenchMetaPill" data-i18n="dns_ready_pill">Ready</span>
+              <button type="button" class="btn-secondary sm hidden" id="dnsRevertSnapBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_snap">Restore Previous DNS</span></button>
+              <button type="button" class="btn-secondary sm" id="dnsRevertAutoBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_auto">Reset to Automatic (DHCP)</span></button>
+            </div>
+          </div>
+          <div class="dns-ranked-list" id="dnsProvidersList"></div>
+          <div class="muted sm" id="dnsRevertSummary" style="margin-top:8px;" data-i18n="dns_safe_note">Your previous DNS settings are saved before any change.</div>
+        </section>
+
+        <section class="surface-card" id="netQualityCard">
+          <div class="section-head compact">
+            <div>
+              <h3 data-i18n="netq_title">Connection Quality &amp; Low-Latency Mode</h3>
+              <p class="muted sm" data-i18n="netq_sub">Measure ping, jitter, packet loss, and bufferbloat.</p>
+            </div>
+            <div class="head-actions">
+              <span class="badge-pill" id="netQualityStatusPill" data-i18n="netq_ready_pill">Ready</span>
+              <button type="button" class="btn-primary sm" id="netQualityTestBtn"><i data-ci="radar"></i> <span data-i18n="btn_netq_test">Run Quality Test</span></button>
+            </div>
+          </div>
+          <div class="netq-fastest-banner hidden" id="netQualityFastestBanner"></div>
+          <div class="netq-metrics-grid" id="netQualityMetricsGrid"></div>
+          <div class="netq-visual-row hidden" id="netQualityVisualRow"></div>
+
+          <div class="netq-tcp-section">
+            <div class="section-head compact">
+              <div class="title-with-ico">
+                <strong data-i18n="netq_tcp_title">Windows TCP/IP Low-Latency Mode</strong>
+                <button type="button" class="help-q-btn" data-explain-topic="smart_dns_net" title="Details" aria-label="Details">?</button>
+                <span class="badge-pill" id="netLatencyModeBadge">—</span>
+                <span class="muted sm" id="netLatencyFooterSummary"></span>
+              </div>
+              <div class="head-actions">
+                <button type="button" class="btn-primary sm" id="netLatencyApplyBtn" data-i18n="btn_netq_apply">Apply Low-Latency</button>
+                <button type="button" class="btn-secondary sm" id="netLatencyRevertBtn" data-i18n="btn_netq_revert">Restore Defaults</button>
+              </div>
+            </div>
+            <div class="netq-params-grid" id="netLatencyParamsGrid"></div>
+          </div>
+
+          <div class="netq-targets-section hidden" id="netQualityTargetsSection">
+            <div class="section-head compact">
+              <strong id="netQualityTargetsTitle" data-i18n="netq_servers_title">Servers Ranked by Ping</strong>
+            </div>
+            <div class="netq-targets-grid" id="netQualityTargetsList"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== VIEW 3: STORAGE & CLEANUP ==================== -->
+      <section class="page-view" id="view-cleanup" data-view="cleanup">
+        <div class="surface-card page-header-card">
+          <div>
+            <h2 data-i18n="cleanup_title">Storage &amp; Cleanup</h2>
+            <p class="muted" id="cleanupSubtitle" data-i18n="cleanup_sub">Clean temporary and browser caches on C: with automatic backup. Documents are never touched.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-secondary" id="cleanupSelectAllBtn" data-i18n="btn_sel_all">Select All</button>
+            <button type="button" class="btn-secondary" id="cleanupUndoTopBtn" disabled data-i18n="btn_undo_last">Undo Last</button>
+            <button type="button" class="btn-primary" id="cleanupScanBtn"><i data-ci="refresh"></i> <span data-i18n="btn_scan_c">Rescan C:</span></button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Storage sections">
+          <button type="button" role="tab" id="cleanTabCookies" aria-selected="true" class="tab-btn active" data-clean-tab="cookies" data-i18n="tab_cookies">Caches &amp; Temp</button>
+          <button type="button" role="tab" id="cleanTabStorage" aria-selected="false" class="tab-btn" data-clean-tab="storage" data-i18n="tab_storage">Disk Map &amp; SSD</button>
+          <button type="button" role="tab" id="cleanTabDuplicates" aria-selected="false" class="tab-btn" data-clean-tab="duplicates" data-i18n="tab_dups">Duplicate Files</button>
+          <button type="button" role="tab" id="cleanTabDownloads" aria-selected="false" class="tab-btn" data-clean-tab="downloads" data-i18n="tab_downloads">Old Downloads</button>
+          <button type="button" role="tab" id="cleanTabDevDisks" aria-selected="false" class="tab-btn" data-clean-tab="devdisks" data-i18n="tab_devdisks">Dev Caches</button>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabCookies" id="cleanupCookiesPanel">
+          <section class="surface-card">
+            <div class="clean-list" id="cleanupItemsList"></div>
+            <div id="cleanupUndoListWrap"></div>
+            <div class="card-footer">
+              <div>
+                <strong id="cleanupSelSummary">—</strong>
+                <div class="muted sm" id="cleanupFeedback" data-i18n="cleanup_safe_note">Cleaned files are backed up first and can be restored anytime.</div>
+              </div>
+              <div class="head-actions">
+                <button type="button" class="btn-secondary" id="cleanupUndoFooterBtn" disabled data-i18n="btn_undo">Undo</button>
+                <button type="button" class="btn-primary" id="cleanupRunBtn" data-i18n="btn_clean_now">Clean Selected</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabStorage" id="cleanupStoragePanel" hidden>
+          <section class="surface-card tool-stage" id="cleanupStorageStage"></section>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabDuplicates" id="cleanupDuplicatesPanel" hidden>
+          <section class="surface-card">
+            <div class="clean-list" id="duplicatesList"></div>
+            <div class="card-footer">
+              <div>
+                <strong id="dupSelSummary">—</strong>
+                <div class="muted sm" id="dupFeedback" data-i18n="dup_safe_note">Selected copies are moved to the Windows Recycle Bin, not permanently deleted.</div>
+              </div>
+              <button type="button" class="btn-danger" id="recycleDupsBtn" data-i18n="btn_recycle_dups">Move to Recycle Bin</button>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabDownloads" id="cleanupDownloadsPanel" hidden>
+          <section class="surface-card">
+            <div class="section-head compact" id="dlLifecycleBar">
+              <div id="dlLifecycleStats"></div>
+              <div class="head-actions">
+                <button type="button" class="btn-secondary sm" id="dlSelectRecBtn" data-i18n="btn_dl_select_rec">Select Recommended</button>
+                <button type="button" class="btn-secondary sm" id="dlRefreshBtn" data-i18n="btn_refresh">Refresh</button>
+              </div>
+            </div>
+            <div class="clean-list" id="downloadsLifecycleList"></div>
+            <div class="card-footer">
+              <div>
+                <strong id="dlSelSummary">—</strong>
+                <div class="muted sm" id="dlFeedback" data-i18n="dl_safe_note">Selected files are moved safely to the Windows Recycle Bin.</div>
+              </div>
+              <button type="button" class="btn-danger" id="recycleDownloadsBtn" data-i18n="btn_recycle_dups">Move to Recycle Bin</button>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel" aria-labelledby="cleanTabDevDisks" id="cleanupDevDisksPanel" hidden>
+          <section class="surface-card">
+            <div class="section-head compact">
+              <div>
+                <h3 data-i18n="devdisks_title">Developer &amp; Local Model Caches (Read-Only)</h3>
+                <p class="muted sm" data-i18n="devdisks_sub">Inspect Ollama, HuggingFace, WSL2, npm, and Docker disk usage.</p>
+              </div>
+              <button type="button" class="btn-secondary sm" id="devDisksRefreshBtn" data-i18n="btn_refresh">Refresh</button>
+            </div>
+            <div class="clean-list" id="cleanupDevDisksList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: BACKUPS & RESTORE ==================== -->
+      <section class="page-view" id="view-backups" data-view="backups">
+        <div class="surface-card page-header-card">
+          <div>
+            <h2 data-i18n="backup_title">Backups &amp; Restore</h2>
+            <p class="muted" id="backupFeedback" data-i18n="backup_sub">Every setting change and cleanup creates a restore point automatically.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-outline-warn hidden" id="backupsRestoreOrigBtn">
+              <i data-ci="history"></i> <span data-i18n="btn_restore_original">Restore Original</span>
+            </button>
+            <button type="button" class="btn-primary" id="createManualSnapBtn"><i data-ci="plus"></i> <span data-i18n="btn_manual_snap">Create Backup</span></button>
+            <button type="button" class="btn-secondary" id="openRecycleBinBtn"><i data-ci="trash"></i> <span data-i18n="btn_recycle_bin">Recycle Bin</span></button>
+          </div>
+        </div>
+
+        <section class="surface-card" id="valueSummaryCard">
+          <div class="section-head compact">
+            <h3 id="valueLedgerTitle" data-i18n="value_ledger_title">Activity Summary</h3>
+          </div>
+          <div class="stats-grid" id="valueLedgerGrid"></div>
+        </section>
+
+        <div class="two-col-grid">
+          <section class="surface-card">
+            <div class="section-head compact">
+              <h3 data-i18n="snap_list_title">Settings Snapshots</h3>
+              <span class="badge-pill" id="snapCountBadge">0</span>
+            </div>
+            <div class="clean-list" id="snapshotsList"></div>
+          </section>
+
+          <section class="surface-card">
+            <div class="section-head compact">
+              <h3 data-i18n="undo_list_title">Cleaned File Backups</h3>
+              <span class="badge-pill" id="vaultCountBadge">0</span>
+            </div>
+            <div class="clean-list" id="cleanupBackupsList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: TOOLS ==================== -->
+      <section class="page-view" id="view-tools" data-view="tools">
+        <div class="tab-bar wrap" id="toolsSubTabs">
+          <button type="button" class="tab-btn active" data-tool="stutter" data-i18n="tool_stutter">Error Center</button>
+          <button type="button" class="tab-btn" data-tool="startup" data-i18n="tool_startup">Startup Apps</button>
+          <button type="button" class="tab-btn" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
+          <button type="button" class="tab-btn" data-tool="specs" data-i18n="tool_specs">Hardware</button>
+          <button type="button" class="tab-btn" data-tool="thermal" data-i18n="tool_thermal">Temperatures</button>
+          <button type="button" class="tab-btn" data-tool="drivers" data-i18n="tool_drv">Drivers</button>
+          <button type="button" class="tab-btn" data-tool="integrity" data-i18n="tool_sys">System Integrity</button>
+          <button type="button" class="tab-btn" data-tool="bloat" data-i18n="tool_bloat">Background Load</button>
+          <button type="button" class="tab-btn" data-tool="optimizer" data-i18n="tool_opt">Tweaks</button>
+        </div>
+        <section class="surface-card tool-stage" id="toolStageContent"></section>
+      </section>
+    </main>
+
+    <!-- Clean Bottom Navigation Bar (No AI Assistant Tab) -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button type="button" class="nav-btn active" data-nav="home">
+        <i data-ci="shield-check"></i>
+        <span data-i18n="nav_home">Overview</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="cleanup">
+        <i data-ci="disk"></i>
+        <span data-i18n="nav_cleanup">Storage</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="dns">
+        <i data-ci="globe"></i>
+        <span data-i18n="nav_dns">Smart DNS</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="errors">
+        <i data-ci="radar"></i>
+        <span data-i18n="nav_errors">Error Center</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="backups">
+        <i data-ci="history"></i>
+        <span data-i18n="nav_backups">Backups</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="tools">
+        <i data-ci="sliders"></i>
+        <span data-i18n="nav_tools">Tools</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Native Modal: Fix Plan Review & Execution -->
+  <dialog id="aiModal" class="app-dialog" closedby="any" aria-labelledby="aiModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="aiModalTitle" data-i18n="fix_modal_title">Review &amp; Fix</h1>
+          <div class="muted sm" id="aiModalSub"></div>
+        </div>
+        <div class="badge-pill" id="aiModalScore">—</div>
+      </div>
+      <div class="dialog-body" id="aiModalStream"></div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="aiModalCloseBtn" data-i18n="btn_close">Close</button>
+        <button type="button" class="btn-primary hidden" id="aiModalRunBtn" data-i18n="btn_approve_fix">Apply Fix</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Mode Confirmation (Opt-In Power Plan + Checkboxes) -->
+  <dialog id="dryRunModal" class="app-dialog wide" closedby="any" aria-labelledby="dryRunTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="dryRunTitle">Review Changes</h1>
+          <div class="muted sm" id="dryRunSub">Select which settings to apply. A backup is saved automatically.</div>
+        </div>
+        <span class="badge-pill" id="dryRunCountPill">—</span>
+      </div>
+      <div class="dialog-body">
+        <div class="notice-bar" id="dryRunMetaBar"></div>
+        <div class="dryrun-select-bar hidden" id="dryRunSelectBar">
+          <label class="dryrun-master-toggle">
+            <input type="checkbox" class="std-check" id="dryRunSelectAllChk">
+            <span data-i18n="dryrun_select_all">Select All (incl. Power Plan)</span>
+          </label>
+          <div class="row-inline">
+            <button type="button" class="btn-ghost sm" id="dryRunSelectSafeBtn" data-i18n="dryrun_select_safe">Recommended Only</button>
+            <button type="button" class="btn-ghost sm" id="dryRunClearAllBtn" data-i18n="btn_sel_none">Clear Selection</button>
+          </div>
+        </div>
+        <div class="clean-list" id="dryRunList"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="dryRunCloseBtn" autofocus data-i18n="btn_cancel">Cancel</button>
+        <button type="button" class="btn-primary" id="dryRunApplyBtn" data-i18n="btn_apply_selected">Apply Selected</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Item Details (? Info Pop-up) -->
+  <dialog id="explainModal" class="app-dialog" closedby="any" aria-labelledby="explainModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="explainModalTitle">Details</h1>
+          <div class="muted sm" id="explainModalCategory"></div>
+        </div>
+        <span class="badge-pill" id="explainSafetyBadge">—</span>
+      </div>
+      <div class="dialog-body">
+        <div class="info-block">
+          <strong id="explainWhatLbl">What is this?</strong>
+          <p id="explainWhatTxt"></p>
+        </div>
+        <div class="info-block">
+          <strong id="explainImpactLbl">What happens if changed?</strong>
+          <p id="explainImpactTxt"></p>
+        </div>
+        <div class="info-block">
+          <strong id="explainUndoLbl">Can it be reversed?</strong>
+          <p id="explainUndoTxt"></p>
+        </div>
+        <div class="muted sm code-preview hidden" id="explainCmdPreview"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="explainCloseBtn" autofocus data-i18n="btn_close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Export Diagnostic Report -->
+  <dialog id="diagReportModal" class="app-dialog wide" closedby="any" aria-labelledby="diagReportTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="diagReportTitle" data-i18n="diag_title">Diagnostic Report</h1>
+          <div class="muted sm" id="diagReportSub" data-i18n="diag_sub">Privacy-safe summary (usernames, IPs, and SIDs removed).</div>
+        </div>
+        <span class="badge-pill" id="diagRedactionBadge">Redacted</span>
+      </div>
+      <div class="dialog-body">
+        <div class="notice-bar" id="diagPrivacyBanner"></div>
+        <pre class="diag-preview" id="diagReportPreview">Loading...</pre>
+        <div class="notice-bar hidden" id="diagSaveResultBox"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="diagCloseBtn" data-i18n="btn_close">Close</button>
+        <button type="button" class="btn-secondary" id="diagCopyBtn" data-i18n="btn_copy">Copy</button>
+        <button type="button" class="btn-primary" id="diagSaveBtn" data-i18n="btn_save_desktop">Save to Desktop</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Settings (Appearance Light/Dark/System, Protection, Startup, Updates) -->
+  <dialog id="appLifecycleModal" class="app-dialog" closedby="any" aria-labelledby="appLifecycleTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="appLifecycleTitle" data-i18n="settings_title">Settings</h1>
+          <div class="muted sm" id="appLifecycleSub" data-i18n="settings_sub">Appearance, startup behavior, and updates</div>
+        </div>
+        <span class="badge-pill" id="appVersionBadge">v0.1.0</span>
+      </div>
+      <div class="dialog-body settings-stack">
+        <!-- Appearance (Light default / Dark / System) -->
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="set_theme_title">Appearance</strong>
+            <div class="muted sm" data-i18n="set_theme_sub">Choose Light (default), Dark, or follow Windows.</div>
+          </div>
+          <div class="seg-group" id="colorSchemeSwitch" role="group" aria-label="Appearance">
+            <button type="button" class="seg-btn active" data-scheme="light" data-i18n="theme_light">Light</button>
+            <button type="button" class="seg-btn" data-scheme="dark" data-i18n="theme_dark">Dark</button>
+            <button type="button" class="seg-btn" data-scheme="light dark" data-i18n="theme_system">System</button>
+          </div>
+        </div>
+
+        <!-- Live Background Protection -->
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="set_guard_title">Live Anomaly Alerts</strong>
+            <div class="muted sm" data-i18n="set_guard_sub">Warn when CPU, RAM, or temperatures spike unexpectedly.</div>
+          </div>
+          <button type="button" class="btn-secondary sm" id="guardToggleBtn">
+            <span id="guardToggleText" data-i18n="guard_on">Enabled</span>
+          </button>
+        </div>
+
+        <!-- Start with Windows -->
+        <div class="settings-row">
+          <div>
+            <strong id="autostartCardTitle" data-i18n="set_autostart_title">Start with Windows (Tray)</strong>
+            <div class="muted sm" id="autostartCardDesc" data-i18n="set_autostart_sub">Launch minimized in the system tray at login.</div>
+          </div>
+          <div class="head-actions">
+            <span class="badge-pill" id="autostartStatusBadge">Off</span>
+            <button type="button" class="btn-primary sm" id="autostartToggleBtn">Enable</button>
+          </div>
+        </div>
+
+        <!-- EcoQoS Background Throttling -->
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="ecoqos_title">EcoQoS Background Throttling</strong>
+            <div class="muted sm" data-i18n="ecoqos_sub">Lower CPU priority of idle browser/helper processes during Gaming &amp; Work modes.</div>
+          </div>
+          <input type="checkbox" class="std-check" id="ecoQosEnabledChk" checked aria-label="EcoQoS">
+        </div>
+
+        <!-- Update Checker -->
+        <div class="settings-card-block">
+          <strong id="updateCardTitle" data-i18n="set_update_title">Check for Updates (GitHub)</strong>
+          <div class="muted sm" id="updateCardDesc" data-i18n="set_update_sub">Optional repository (owner/repo) to check for newer releases.</div>
+          <div class="inline-form">
+            <input type="text" class="std-input" id="updateRepoInput" placeholder="owner/repo" autocomplete="off">
+            <button type="button" class="btn-secondary sm" id="checkUpdateBtn"><span id="checkUpdateBtnTxt" data-i18n="btn_check">Check</span></button>
+          </div>
+          <div class="notice-bar hidden" id="updateResultBox"></div>
+        </div>
+
+        <!-- Export Report Shortcut -->
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="set_diag_title">Diagnostic Report</strong>
+            <div class="muted sm" data-i18n="set_diag_sub">Export a privacy-redacted system summary.</div>
+          </div>
+          <button type="button" class="btn-secondary sm" id="openDiagFromSettingsBtn" data-i18n="btn_export">Export</button>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary" id="appLifecycleCloseBtn" data-i18n="btn_done">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: App Uninstaller Leftovers & Force Removal -->
+  <dialog id="uninstallerModal" class="app-dialog wide" closedby="any" aria-labelledby="uninstModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="uninstModalTitle">Leftover Cleanup</h1>
+          <div class="muted sm" id="uninstModalSub"></div>
+        </div>
+        <span class="badge-pill bad" id="uninstModalBadge">—</span>
+      </div>
+      <div class="dialog-body">
+        <div class="notice-bar warn" id="uninstPermNotice"></div>
+        <label class="uninst-proc-bar hidden" id="uninstKillProcBar">
+          <input type="checkbox" class="std-check" id="uninstKillProcChk" checked>
+          <span id="uninstKillProcText"></span>
+        </label>
+        <div class="dryrun-select-bar hidden" id="uninstSelectBar">
+          <label class="dryrun-master-toggle">
+            <input type="checkbox" class="std-check" id="uninstSelectAllChk" checked>
+            <span data-i18n="btn_sel_all">Select All</span>
+          </label>
+          <span class="muted sm" id="uninstSelSummary"></span>
+        </div>
+        <div class="clean-list" id="uninstLeftoverList"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="uninstModalCloseBtn" data-i18n="btn_close">Close</button>
+        <button type="button" class="btn-secondary" id="uninstRescanBtn" data-i18n="uninst_rescan">Rescan Leftovers</button>
+        <button type="button" class="btn-danger hidden" id="uninstPurgeBtn" data-i18n="uninst_purge_btn">Delete Permanently</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Safe Exit Confirmation (Offers Restore Original if a Mode is Active!) -->
+  <dialog id="exitConfirmModal" class="app-dialog" aria-labelledby="exitConfirmTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="exitConfirmTitle" data-i18n="exit_title">Close Core Optimizer?</h1>
+          <div class="muted sm" id="exitConfirmSub" data-i18n="exit_sub">You can minimize to the system tray or exit completely.</div>
+        </div>
+      </div>
+      <div class="dialog-body">
+        <p id="exitConfirmDesc" data-i18n="exit_desc">Minimize to Tray keeps background monitoring active with zero taskbar clutter.</p>
+        <div class="notice-bar warn hidden" id="exitActiveModeWarn"></div>
+      </div>
+      <form method="dialog" class="dialog-footer">
+        <button type="submit" value="cancel" class="btn-secondary" autofocus data-i18n="btn_cancel">Cancel</button>
+        <button type="submit" value="minimize" class="btn-secondary" data-i18n="btn_min_tray">Minimize to Tray</button>
+        <button type="submit" value="restore_exit" class="btn-primary hidden" id="exitRestoreBtn" data-i18n="btn_restore_exit">Restore Original &amp; Exit</button>
+        <button type="submit" value="exit" class="btn-danger" data-i18n="btn_exit">Exit</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <!-- Anomaly Alert Stack -->
+  <div class="anomaly-stack" id="anomalyAlertStack" aria-live="polite"></div>
+
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

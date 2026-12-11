@@ -361,6 +361,7 @@
         <div class="tab-bar wrap" id="toolsSubTabs">
           <button type="button" class="tab-btn active" data-tool="stutter" data-i18n="tool_stutter">Error Center</button>
           <button type="button" class="tab-btn" data-tool="startup" data-i18n="tool_startup">Startup Apps</button>
+          <button type="button" class="tab-btn" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
           <button type="button" class="tab-btn" data-tool="specs" data-i18n="tool_specs">Hardware</button>
           <button type="button" class="tab-btn" data-tool="thermal" data-i18n="tool_thermal">Temperatures</button>
           <button type="button" class="tab-btn" data-tool="drivers" data-i18n="tool_drv">Drivers</button>
@@ -582,6 +583,39 @@
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn-primary" id="appLifecycleCloseBtn" data-i18n="btn_done">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: App Uninstaller Leftovers & Force Removal -->
+  <dialog id="uninstallerModal" class="app-dialog wide" closedby="any" aria-labelledby="uninstModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="uninstModalTitle">Leftover Cleanup</h1>
+          <div class="muted sm" id="uninstModalSub"></div>
+        </div>
+        <span class="badge-pill bad" id="uninstModalBadge">—</span>
+      </div>
+      <div class="dialog-body">
+        <div class="notice-bar warn" id="uninstPermNotice"></div>
+        <label class="uninst-proc-bar hidden" id="uninstKillProcBar">
+          <input type="checkbox" class="std-check" id="uninstKillProcChk" checked>
+          <span id="uninstKillProcText"></span>
+        </label>
+        <div class="dryrun-select-bar hidden" id="uninstSelectBar">
+          <label class="dryrun-master-toggle">
+            <input type="checkbox" class="std-check" id="uninstSelectAllChk" checked>
+            <span data-i18n="btn_sel_all">Select All</span>
+          </label>
+          <span class="muted sm" id="uninstSelSummary"></span>
+        </div>
+        <div class="clean-list" id="uninstLeftoverList"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="uninstModalCloseBtn" data-i18n="btn_close">Close</button>
+        <button type="button" class="btn-secondary" id="uninstRescanBtn" data-i18n="uninst_rescan">Rescan Leftovers</button>
+        <button type="button" class="btn-danger hidden" id="uninstPurgeBtn" data-i18n="uninst_purge_btn">Delete Permanently</button>
       </div>
     </div>
   </dialog>

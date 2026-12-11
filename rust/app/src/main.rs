@@ -3,6 +3,7 @@
 mod ai_knowledge;
 mod ai_optimizer;
 mod app_lifecycle;
+mod app_uninstaller;
 mod backup_manager;
 mod capsules;
 mod desktop;

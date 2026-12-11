@@ -158,6 +158,19 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/storage-action", post(api_tools_storage_action))
         .route("/api/tools/startup", get(api_tools_startup))
         .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
+        .route("/api/tools/uninstaller", get(api_tools_uninstaller))
+        .route(
+            "/api/tools/uninstaller/uninstall",
+            post(api_tools_uninstaller_uninstall),
+        )
+        .route(
+            "/api/tools/uninstaller/leftovers",
+            post(api_tools_uninstaller_leftovers),
+        )
+        .route(
+            "/api/tools/uninstaller/purge",
+            post(api_tools_uninstaller_purge),
+        )
         .route("/api/tools/live-processes", get(api_tools_live_processes))
         .route(
             "/api/tools/diagnostic-report",
@@ -2638,6 +2651,166 @@ async fn api_tools_startup_toggle(
             "report": report,
             "backups": backups,
         }),
+    )
+}
+
+async fn api_tools_uninstaller(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let source = qs
+        .get("source")
+        .cloned()
+        .unwrap_or_else(|| "desktop".to_string());
+    let rep = tokio::task::spawn_blocking(move || {
+        crate::app_uninstaller::list_installed_apps(&source)
+    })
+    .await
+    .expect("list installed apps");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_tools_uninstaller_uninstall(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let app_id = body
+        .get("app_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let res = tokio::task::spawn_blocking(move || {
+        crate::app_uninstaller::run_standard_uninstall(&app_id)
+    })
+    .await
+    .expect("run standard uninstall");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(res).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_tools_uninstaller_leftovers(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let app_id = body
+        .get("app_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let mode = body
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("force_remove")
+        .to_string();
+    let app_name = body
+        .get("app_name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let publisher = body
+        .get("publisher")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let install_location = body
+        .get("install_location")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let source = body
+        .get("source")
+        .and_then(Value::as_str)
+        .unwrap_or("desktop")
+        .to_string();
+    let rep = tokio::task::spawn_blocking(move || {
+        crate::app_uninstaller::scan_leftovers_with_fallback(
+            &app_id,
+            &app_name,
+            &publisher,
+            &install_location,
+            &source,
+            &mode,
+        )
+    })
+    .await
+    .expect("scan app leftovers");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(rep).unwrap_or(json!({ "ok": false })),
+    )
+}
+
+async fn api_tools_uninstaller_purge(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let fs_paths: Vec<String> = body
+        .get("fs_paths")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let reg_paths: Vec<String> = body
+        .get("reg_paths")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let kill_dir = body
+        .get("kill_install_dir")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let res = tokio::task::spawn_blocking(move || {
+        crate::app_uninstaller::purge_leftovers_permanent(
+            &fs_paths,
+            &reg_paths,
+            kill_dir.as_deref(),
+        )
+    })
+    .await
+    .expect("purge app leftovers");
+    json_response(
+        StatusCode::OK,
+        serde_json::to_value(res).unwrap_or(json!({ "ok": false })),
     )
 }
 
