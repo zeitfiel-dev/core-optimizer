@@ -170,6 +170,7 @@
       dryrun_none_selected: 'Select at least one item to apply.',
       dryrun_select_all: 'Select All (incl. Power Plan)',
       dryrun_select_safe: 'Recommended Only',
+      dryrun_saved_note: 'Restored your last selection for this mode.',
 
       explain_what: 'What is this?',
       explain_impact: 'What happens if changed?',
@@ -435,6 +436,7 @@
       dryrun_none_selected: 'Uygulamak için en az bir seçenek işaretleyin.',
       dryrun_select_all: 'Tümünü Seç (Güç Planı dahil)',
       dryrun_select_safe: 'Sadece Önerilenler',
+      dryrun_saved_note: 'Bu mod için son seçiminiz hatırlandı.',
 
       explain_what: 'Bu nedir?',
       explain_impact: 'Değiştirilirse ne olur?',
@@ -545,6 +547,8 @@
   // ==================== APP STATE ====================
   const state = {
     lang: 'en',
+    colorScheme: 'light',
+    capsulePrefs: {},
     activeNav: 'home',
     activeCleanTab: 'cookies',
     activeTool: 'stutter',
@@ -685,26 +689,28 @@
     if (!dlg.open) dlg.showModal();
   }
 
-  // ==================== COLOR SCHEME (modern-web-guidance: dark-mode-toggle) ====================
-  function getStoredScheme() {
-    try {
-      const v = localStorage.getItem('coreopt_color_scheme');
-      if (v === 'light' || v === 'dark' || v === 'light dark') return v;
-    } catch (_) {}
+  // ==================== COLOR SCHEME (Server-persisted in settings.json + meta) ====================
+  function getInitialSchemeFromMeta() {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const v = meta ? (meta.getAttribute('content') || meta.content || '') : '';
+    if (v === 'dark' || v === 'light dark' || v === 'light') return v;
     return 'light';
   }
 
-  function applyColorScheme(scheme) {
+  function applyColorScheme(scheme, persist = false) {
     const valid = scheme === 'dark' || scheme === 'light dark' ? scheme : 'light';
+    state.colorScheme = valid;
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
       meta.content = valid;
       meta.setAttribute('content', valid);
     }
-    try { localStorage.setItem('coreopt_color_scheme', valid); } catch (_) {}
     document.querySelectorAll('#colorSchemeSwitch .seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.scheme === valid);
     });
+    if (persist) {
+      api('/api/theme', { method: 'POST', body: { color_scheme: valid } }).catch(() => {});
+    }
   }
 
   // ==================== I18N APPLICATION ====================
@@ -967,13 +973,15 @@
       });
       const pv = res.preview;
       if (!pv) throw new Error('No preview');
+      const savedKeys = Array.isArray(res.saved_selected_keys) ? new Set(res.saved_selected_keys) : null;
       $('dryRunTitle').textContent = pv.capsule_title || t('dryrun_title');
-      $('dryRunMetaBar').textContent = pv.reversibility_summary || t('dryrun_meta_orig');
+      const baseMeta = pv.reversibility_summary || t('dryrun_meta_orig');
+      $('dryRunMetaBar').textContent = savedKeys ? `${baseMeta} • ${t('dryrun_saved_note')}` : baseMeta;
 
       const items = pv.items || [];
       $('dryRunList').innerHTML = items.map((it) => {
         const isOptIn = !it.default_selected && !it.already_optimal;
-        const checked = Boolean(it.default_selected) && !it.already_optimal;
+        const checked = !it.already_optimal && (savedKeys ? savedKeys.has(it.key) : Boolean(it.default_selected));
         const disabled = Boolean(it.already_optimal);
         const badgeCls = it.already_optimal ? 'ok' : isOptIn ? 'warn' : 'blue';
         const badgeTxt = it.already_optimal
@@ -2356,7 +2364,7 @@
   async function openSettingsModal() {
     const dlg = $('appLifecycleModal');
     if (!dlg) return;
-    applyColorScheme(getStoredScheme());
+    applyColorScheme(state.colorScheme || getInitialSchemeFromMeta(), false);
     updateGuardButton();
     if ($('ecoQosEnabledChk') && state.ecoqos) {
       $('ecoQosEnabledChk').checked = Boolean(state.ecoqos.enabled);
@@ -2746,7 +2754,7 @@
 
     // Settings controls
     document.querySelectorAll('#colorSchemeSwitch .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => applyColorScheme(b.dataset.scheme));
+      b.addEventListener('click', () => applyColorScheme(b.dataset.scheme, true));
     });
     if ($('guardToggleBtn')) {
       $('guardToggleBtn').addEventListener('click', async () => {
@@ -2802,13 +2810,16 @@
   }
 
   async function bootstrap() {
-    applyColorScheme(getStoredScheme());
+    applyColorScheme(getInitialSchemeFromMeta(), false);
     hydrateIcons(document);
     wireEvents();
 
     try {
       const boot = await api('/api/bootstrap');
       state.lang = boot.lang === 'tr' ? 'tr' : 'en';
+      if (boot.color_scheme) applyColorScheme(boot.color_scheme, false);
+      if (boot.capsule_prefs && typeof boot.capsule_prefs === 'object') state.capsulePrefs = boot.capsule_prefs;
+      if (boot.ai_profile) state.optProfile = boot.ai_profile;
       state.activeCapsuleId = boot.active_capsule_id || '';
       state.originalBaseline = boot.original_baseline || null;
       state.capsules = boot.capsules || [];

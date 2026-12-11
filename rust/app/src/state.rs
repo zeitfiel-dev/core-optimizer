@@ -66,9 +66,12 @@ pub struct WindowActionCallbacks {
     pub minimize: Arc<dyn Fn() + Send + Sync>,
     pub hide_to_tray: Arc<dyn Fn() + Send + Sync>,
     pub confirm_exit: Arc<dyn Fn() + Send + Sync>,
+    pub set_theme: Arc<dyn Fn(String) + Send + Sync>,
 }
 
 pub struct CoreOptimizerInner {
+    pub color_scheme: String,
+    pub capsule_prefs: HashMap<String, Vec<String>>,
     pub active_capsule_id: String,
     pub custom_apps: Vec<String>,
     pub ai_profile: String,
@@ -125,7 +128,38 @@ impl AppState {
                 .unwrap_or_default()
         };
 
+        let color_scheme = match saved
+            .get("color_scheme")
+            .and_then(Value::as_str)
+            .unwrap_or("light")
+        {
+            "dark" => "dark".to_string(),
+            "light dark" => "light dark".to_string(),
+            _ => "light".to_string(),
+        };
+
+        let capsule_prefs: HashMap<String, Vec<String>> = saved
+            .get("capsule_prefs")
+            .and_then(Value::as_object)
+            .map(|obj| {
+                obj.iter()
+                    .filter_map(|(k, v)| {
+                        let arr = v.as_array()?;
+                        let keys: Vec<String> = arr
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .collect();
+                        Some((k.clone(), keys))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
         let inner = CoreOptimizerInner {
+            color_scheme,
+            capsule_prefs,
             active_capsule_id: saved
                 .get("active_capsule")
                 .and_then(Value::as_str)
@@ -212,6 +246,8 @@ impl AppState {
                 json!(g.applied_opt_ids.iter().collect::<Vec<_>>()),
             );
             m.insert("active_capsule".into(), json!(g.active_capsule_id));
+            m.insert("color_scheme".into(), json!(g.color_scheme));
+            m.insert("capsule_prefs".into(), json!(g.capsule_prefs));
             m.insert("fan_profile".into(), json!(g.fan_profile));
             m.insert("ai_profile".into(), json!(g.ai_profile));
             m.insert("anomaly_guard_enabled".into(), json!(g.guard_enabled));

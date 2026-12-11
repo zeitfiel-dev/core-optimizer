@@ -177,6 +177,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/ecoqos/revert", post(api_ecoqos_revert))
         .route("/api/shutdown", post(api_shutdown))
         .route("/api/language", post(api_language))
+        .route("/api/theme", post(api_theme))
         .route("/api/scan/start", post(api_scan_start))
         .route("/api/quick-health/run", post(api_quick_health_run))
         .route("/api/capsule/preview", post(api_capsule_preview))
@@ -267,11 +268,27 @@ async fn handle_fallback(State(state): State<AppState>, req: Request) -> Respons
     }
 
     if let Some(asset) = WebAssets::get(rel) {
+        let payload = if rel == "index.html" {
+            let scheme = state
+                .inner
+                .lock()
+                .map(|g| g.color_scheme.clone())
+                .unwrap_or_else(|_| "light".to_string());
+            let raw = String::from_utf8_lossy(&asset.data);
+            raw.replacen(
+                r#"<meta name="color-scheme" content="light">"#,
+                &format!(r#"<meta name="color-scheme" content="{scheme}">"#),
+                1,
+            )
+            .into_bytes()
+        } else {
+            asset.data.into_owned()
+        };
         return Response::builder()
             .status(StatusCode::OK)
             .header(header::CONTENT_TYPE, guess_content_type(rel))
             .header(header::CACHE_CONTROL, "no-store")
-            .body(Body::from(asset.data.into_owned()))
+            .body(Body::from(payload))
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
     }
 
@@ -295,6 +312,8 @@ async fn api_bootstrap(
     let drives = get_available_drives();
     let metrics = get_live_system_metrics(true);
     let (
+        color_scheme,
+        capsule_prefs,
         active_capsule_id,
         custom_apps,
         ai_profile,
@@ -309,6 +328,8 @@ async fn api_bootstrap(
     ) = {
         let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         (
+            g.color_scheme.clone(),
+            g.capsule_prefs.clone(),
             g.active_capsule_id.clone(),
             g.custom_apps.clone(),
             g.ai_profile.clone(),
@@ -327,6 +348,8 @@ async fn api_bootstrap(
         StatusCode::OK,
         json!({
             "lang": get_lang(),
+            "color_scheme": color_scheme,
+            "capsule_prefs": capsule_prefs,
             "active_capsule_id": active_capsule_id,
             "custom_apps": custom_apps,
             "ai_profile": ai_profile,
@@ -604,16 +627,20 @@ async fn api_tools_optimizer(
     if !check_token(&state, &headers, &qs) {
         return unauthorized();
     }
-    let (prof, specs, scan) = {
+    let (prof, specs, scan, changed_prof) = {
         let mut g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         let raw = qs
             .get("profile")
             .cloned()
             .unwrap_or_else(|| g.ai_profile.clone());
         let p = normalize_profile_key(&raw);
+        let changed = p != g.ai_profile;
         g.ai_profile = p.clone();
-        (p, g.system_specs.clone(), g.scan_result.clone())
+        (p, g.system_specs.clone(), g.scan_result.clone(), changed)
     };
+    if changed_prof {
+        state.persist_fixes_state();
+    }
     let snap = tokio::task::spawn_blocking(move || {
         analyze_ai_optimizations(&prof, specs.as_ref(), scan.as_ref())
     })
@@ -981,6 +1008,42 @@ async fn api_shutdown(
     json_response(StatusCode::OK, json!({ "ok": true }))
 }
 
+async fn api_theme(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let raw = body
+        .get("color_scheme")
+        .and_then(Value::as_str)
+        .unwrap_or("light");
+    let scheme = match raw {
+        "dark" => "dark",
+        "light dark" => "light dark",
+        _ => "light",
+    }
+    .to_string();
+    if let Ok(mut g) = state.inner.lock() {
+        g.color_scheme = scheme.clone();
+    }
+    save_setting("color_scheme", json!(scheme));
+    if let Ok(guard) = state.window_actions.lock()
+        && let Some(cb) = guard.as_ref()
+    {
+        (cb.set_theme)(scheme.clone());
+    }
+    json_response(
+        StatusCode::OK,
+        json!({ "ok": true, "color_scheme": scheme }),
+    )
+}
+
 async fn api_language(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1097,9 +1160,13 @@ async fn api_capsule_preview(
         .and_then(Value::as_str)
         .unwrap_or(CAPSULE_GAMING)
         .to_string();
-    let (scan, state_apps) = {
+    let (scan, state_apps, saved_keys) = {
         let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
-        (g.scan_result.clone(), g.custom_apps.clone())
+        (
+            g.scan_result.clone(),
+            g.custom_apps.clone(),
+            g.capsule_prefs.get(&cid).cloned(),
+        )
     };
     let apps: Vec<String> = body
         .get("custom_apps")
@@ -1117,7 +1184,10 @@ async fn api_capsule_preview(
     })
     .await
     .expect("capsule preview");
-    json_response(StatusCode::OK, json!({ "ok": true, "preview": prev }))
+    json_response(
+        StatusCode::OK,
+        json!({ "ok": true, "preview": prev, "saved_selected_keys": saved_keys }),
+    )
 }
 
 async fn api_capsule_run(
@@ -1148,7 +1218,7 @@ async fn api_capsule_run(
         }
         save_setting("custom_capsule_apps", json!(apps));
     }
-    let selected_keys: Option<std::collections::HashSet<String>> = body
+    let selected_keys_vec: Option<Vec<String>> = body
         .get("selected_keys")
         .and_then(Value::as_array)
         .map(|arr| {
@@ -1158,6 +1228,9 @@ async fn api_capsule_run(
                 .filter(|s| !s.is_empty())
                 .collect()
         });
+    let selected_keys: Option<std::collections::HashSet<String>> = selected_keys_vec
+        .as_ref()
+        .map(|v| v.iter().cloned().collect());
     let (scan, apps) = {
         let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         (g.scan_result.clone(), g.custom_apps.clone())
@@ -1177,6 +1250,9 @@ async fn api_capsule_run(
     .expect("capsule run");
     if let Ok(mut g) = state.inner.lock() {
         g.active_capsule_id = cid.clone();
+        if let Some(ref kv) = selected_keys_vec {
+            g.capsule_prefs.insert(cid.clone(), kv.clone());
+        }
     }
     state.auto_capsule.notify_manual_override();
     state.persist_fixes_state();

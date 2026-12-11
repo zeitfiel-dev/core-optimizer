@@ -34,6 +34,7 @@ pub mod win_desktop {
         ToggleGuard,
         ToggleAutostart,
         TestAlert,
+        SetTheme(String),
     }
 
     fn load_rgba_icon() -> Option<(Vec<u8>, u32, u32)> {
@@ -117,9 +118,25 @@ pub mod win_desktop {
         }
     }
 
-    fn apply_dark_titlebar(hwnd: isize) {
+    fn is_scheme_dark(scheme: &str) -> bool {
+        match scheme {
+            "dark" => true,
+            "light" => false,
+            _ => {
+                crate::win_helpers::read_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "AppsUseLightTheme",
+                    Some(1),
+                )
+                .unwrap_or(1)
+                    == 0
+            }
+        }
+    }
+
+    fn apply_titlebar_theme(hwnd: isize, is_dark: bool) {
         use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
-        let dark: i32 = 1;
+        let dark: i32 = if is_dark { 1 } else { 0 };
         for attr in [20u32, 19u32] {
             // SAFETY: Valid HWND and 4-byte i32 pointer passed to DwmSetWindowAttribute.
             unsafe {
@@ -152,8 +169,15 @@ pub mod win_desktop {
         if let Some(ico) = win_icon {
             wb = wb.with_window_icon(Some(ico));
         }
+        let init_scheme = state
+            .inner
+            .lock()
+            .map(|g| g.color_scheme.clone())
+            .unwrap_or_else(|_| "light".to_string());
+        let init_dark = is_scheme_dark(&init_scheme);
+
         let window = wb.build(&event_loop).expect("creating native window");
-        apply_dark_titlebar(window.hwnd());
+        apply_titlebar_theme(window.hwnd(), init_dark);
 
         let storage_dir: PathBuf = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
@@ -162,10 +186,15 @@ pub mod win_desktop {
             .join("WebView2Data");
         let _ = std::fs::create_dir_all(&storage_dir);
 
+        let bg_rgba = if init_dark {
+            (15, 23, 42, 255)
+        } else {
+            (244, 246, 250, 255)
+        };
         let mut web_ctx = wry::WebContext::new(Some(storage_dir));
         let webview = WebViewBuilder::with_web_context(&mut web_ctx)
             .with_url(&url)
-            .with_background_color((4, 7, 18, 255))
+            .with_background_color(bg_rgba)
             .with_browser_accelerator_keys(false)
             .build(&window)
             .expect("creating WebView2 instance");
@@ -232,6 +261,7 @@ pub mod win_desktop {
             let p_min = proxy.clone();
             let p_hide = proxy.clone();
             let p_exit = proxy.clone();
+            let p_theme = proxy.clone();
             if let Ok(mut slot) = state.window_actions.lock() {
                 *slot = Some(WindowActionCallbacks {
                     minimize: Arc::new(move || {
@@ -242,6 +272,9 @@ pub mod win_desktop {
                     }),
                     confirm_exit: Arc::new(move || {
                         let _ = p_exit.send_event(UserEvent::ConfirmExit);
+                    }),
+                    set_theme: Arc::new(move |scheme: String| {
+                        let _ = p_theme.send_event(UserEvent::SetTheme(scheme));
                     }),
                 });
             }
@@ -342,6 +375,9 @@ pub mod win_desktop {
                             "CANLI TEST",
                             "open_tool:thermal",
                         );
+                    }
+                    UserEvent::SetTheme(scheme) => {
+                        apply_titlebar_theme(window.hwnd(), is_scheme_dark(&scheme));
                     }
                     UserEvent::ConfirmExit => {
                         quitting.store(true, Ordering::SeqCst);
