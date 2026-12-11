@@ -699,10 +699,11 @@
     const el = document.createElement('div');
     el.className = `toast ${tone}`;
     el.textContent = msg;
+    el.addEventListener('click', () => el.remove());
     stack.appendChild(el);
     setTimeout(() => {
       el.remove();
-    }, 4500);
+    }, 4200);
   }
 
   // ==================== DIALOG HELPERS (modern-web-guidance: dialog) ====================

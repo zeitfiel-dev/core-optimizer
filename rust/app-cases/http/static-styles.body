@@ -1131,31 +1131,42 @@ dialog::backdrop {
 }
 
 /* ==================== TOASTS & ANOMALY ALERTS ==================== */
+@keyframes toastPopIn {
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
 .toast-stack {
   position: fixed;
-  top: 18px;
-  right: 20px;
-  z-index: 900;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 950;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
+  width: min(460px, 90vw);
 }
 .toast {
   pointer-events: auto;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.36);
   color: var(--text-main);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  max-width: 360px;
+  text-align: center;
+  line-height: 1.45;
+  cursor: pointer;
+  animation: toastPopIn 0.16s ease-out;
 }
-.toast.ok { border-left: 4px solid var(--good); }
-.toast.warn { border-left: 4px solid var(--warn); }
-.toast.bad { border-left: 4px solid var(--bad); }
+.toast.ok { border-top: 4px solid var(--good); border-color: var(--good-border); border-top-color: var(--good); }
+.toast.warn { border-top: 4px solid var(--warn); border-color: var(--warn-border); border-top-color: var(--warn); }
+.toast.bad { border-top: 4px solid var(--bad); border-color: var(--bad-border); border-top-color: var(--bad); }
 
 .anomaly-stack {
   position: fixed;
