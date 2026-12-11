@@ -57,13 +57,16 @@
       modes_sub: 'Every change is previewed for your approval first and backed up automatically.',
       mode_active_pill: 'Active: {name}',
       home_issues_title: 'Recommended Fixes',
-      home_tools_title: 'Quick Tools',
+      home_tools_title: 'Featured & Quick Tools',
+      badge_featured: 'Featured',
+      hero_dns_title: 'Smart DNS & Latency',
+      hero_stutter_title: 'Stutter & Crash Center',
       btn_review_all: 'Review All',
       all_clear_msg: 'Your system looks clean — no urgent fixes needed.',
-      qt_storage_sub: 'Clear temp & browser caches',
-      qt_dns_sub: 'Find and apply fastest DNS',
-      qt_startup_sub: 'Control boot programs & speed',
-      qt_errors_sub: 'Inspect Windows crash logs',
+      qt_storage_sub: 'Temp & browser caches',
+      qt_dns_sub: 'Find fastest DNS & lower ping',
+      qt_startup_sub: 'Boot apps & speed',
+      qt_errors_sub: 'Find root cause of lag & crashes',
 
       nav_home: 'Overview',
       nav_cleanup: 'Storage',
@@ -316,7 +319,7 @@
       btn_check: 'Kontrol Et',
       btn_enable: 'Etkinleştir',
       btn_disable: 'Devre Dışı Bırak',
-      btn_min_tray: 'Sistem Tepsisine Gizle',
+      btn_min_tray: 'Gizli Simgelere Küçült',
       btn_restore_exit: 'Orijinale Dön ve Çık',
       btn_exit: 'Çıkış',
 
@@ -338,13 +341,16 @@
       modes_sub: 'Her değişiklik önce onayınıza sunulur ve otomatik olarak yedeklenir.',
       mode_active_pill: 'Aktif: {name}',
       home_issues_title: 'Önerilen Düzeltmeler',
-      home_tools_title: 'Hızlı Araçlar',
+      home_tools_title: 'Öne Çıkanlar ve Hızlı Araçlar',
+      badge_featured: 'Öne Çıkan',
+      hero_dns_title: 'Akıllı DNS ve Ping Testi',
+      hero_stutter_title: 'Hata ve Kasma Merkezi',
       btn_review_all: 'Tümünü İncele',
       all_clear_msg: 'Sisteminiz temiz görünüyor — acil düzeltme gerekmiyor.',
-      qt_storage_sub: 'Geçici dosya ve tarayıcı önbellekleri',
-      qt_dns_sub: 'En hızlı DNS sunucusunu test et ve uygula',
-      qt_startup_sub: 'Başlangıç uygulamalarını ve açılış hızını yönet',
-      qt_errors_sub: 'Windows çökme ve hata günlüklerini incele',
+      qt_storage_sub: 'Geçici ve önbellek',
+      qt_dns_sub: 'En hızlı DNS ve düşük ping',
+      qt_startup_sub: 'Açılış hızı yönetimi',
+      qt_errors_sub: 'Kasma ve çökme nedenlerini bul',
 
       nav_home: 'Özet',
       nav_cleanup: 'Depolama',
@@ -472,8 +478,8 @@
       set_guard_sub: 'CPU, RAM veya sıcaklık beklenmedik şekilde yükselirse uyar.',
       guard_on: 'Açık',
       guard_off: 'Kapalı',
-      set_autostart_title: 'Windows ile Başlat (Tepsi)',
-      set_autostart_sub: 'Oturum açıldığında sistem tepsisinde simge durumunda başlat.',
+      set_autostart_title: 'Windows ile Başlat (Arka Planda)',
+      set_autostart_sub: 'Oturum açıldığında bildirim alanında (gizli simgelerde) simge durumunda başlat.',
       autostart_on: 'Açık',
       autostart_off: 'Kapalı',
       ecoqos_title: 'EcoQoS Arka Plan Kısıtlama',
@@ -484,8 +490,8 @@
       set_diag_sub: 'Gizliliği temizlenmiş sistem özeti dışa aktar.',
 
       exit_title: 'Core Optimizer Kapatılsın mı?',
-      exit_sub: 'Sistem tepsisine küçültebilir veya tamamen kapatabilirsiniz.',
-      exit_desc: 'Tepsiye Küçült seçeneği görev çubuğunu kirletmeden izlemeyi sürdürür.',
+      exit_sub: 'Bildirim alanına (gizli simgelere) küçültebilir veya tamamen kapatabilirsiniz.',
+      exit_desc: 'Gizli Simgelere Küçült seçeneği, görev çubuğunda görünmeden izlemeyi arka planda sürdürür.',
       exit_active_warn: 'Şu anda bir performans modu aktif. Orijinal Güç Planınız: {plan}. Kapatmadan önce geri dönmek için "Orijinale Dön ve Çık" seçeneğini kullanın.',
 
       loading: 'Yükleniyor...',
@@ -784,6 +790,7 @@
       renderHome();
       renderCleanupList();
       renderBackups();
+      pollLive();
       await refreshActiveViewAfterLangOrNav(true);
     } catch (_) {
       toast(t('err_request'), 'bad');
@@ -835,38 +842,65 @@
   }
 
   // ==================== HOME OVERVIEW (ZERO-SCROLL) ====================
+  function ratioTone(r) {
+    const v = Number(r) || 0;
+    if (v >= 0.88) return 'is-bad';
+    if (v >= 0.70) return 'is-warn';
+    return 'is-good';
+  }
+
+  function applyMetricTile(valId, subId, barId, metric, fallbackSub) {
+    if (!metric) return;
+    const valEl = $(valId);
+    const subEl = $(subId);
+    const barEl = $(barId);
+    const tone = ratioTone(metric.ratio);
+    if (valEl) {
+      valEl.textContent = metric.value || '—';
+      valEl.className = `stat-value ${tone}`;
+    }
+    if (subEl) subEl.textContent = metric.subtitle || fallbackSub;
+    if (barEl) {
+      const pct = Math.min(100, Math.max(2, Math.round((Number(metric.ratio) || 0) * 100)));
+      barEl.style.width = `${pct}%`;
+      barEl.className = `kpi-meter-fill ${tone}`;
+    }
+  }
+
   function renderMetrics() {
     const map = {};
-    for (const m of state.metrics || []) map[m.key] = m;
+    for (const m of state.metrics || []) {
+      map[String(m.key || '').toLowerCase()] = m;
+    }
 
-    const cpu = map.cpu;
-    if (cpu && $('kpiCpuVal')) {
-      $('kpiCpuVal').textContent = cpu.value || '—';
-      $('kpiCpuSub').textContent = cpu.subtitle || t('kpi_live');
-    }
-    const ram = map.ram;
-    if (ram && $('kpiRamVal')) {
-      $('kpiRamVal').textContent = ram.value || '—';
-      $('kpiRamSub').textContent = ram.subtitle || t('kpi_in_use');
-    }
-    const disk = map.disk;
-    if (disk && $('kpiDiskVal')) {
-      $('kpiDiskVal').textContent = disk.value || '—';
-      $('kpiDiskSub').textContent = disk.subtitle || t('kpi_system_drive');
-    }
+    applyMetricTile('kpiCpuVal', 'kpiCpuSub', 'kpiCpuBar', map.cpu, t('kpi_live'));
+    applyMetricTile('kpiRamVal', 'kpiRamSub', 'kpiRamBar', map.ram, t('kpi_in_use'));
+    applyMetricTile('kpiDiskVal', 'kpiDiskSub', 'kpiDiskBar', map.disk, t('kpi_system_drive'));
 
     const hVal = $('kpiHealthVal');
     const hSub = $('kpiHealthSub');
+    const hBar = $('kpiHealthBar');
     if (hVal && hSub) {
       if (state.scan && typeof state.scan.health_score === 'number') {
         const sc = state.scan.health_score;
+        const hState = sc >= 85 ? 'good' : sc >= 65 ? 'warn' : 'bad';
+        document.documentElement.dataset.healthState = hState;
         hVal.textContent = `${sc} / 100`;
-        hVal.className = `stat-value ${sc >= 85 ? 'is-good' : sc >= 65 ? 'is-warn' : 'is-bad'}`;
+        hVal.className = `stat-value is-${hState}`;
+        if (hBar) {
+          hBar.style.width = `${Math.min(100, Math.max(4, sc))}%`;
+          hBar.className = `kpi-meter-fill is-${hState}`;
+        }
         const pending = (state.scan.findings || []).filter((f) => !f.applied && f.action_type !== 'none').length;
         hSub.textContent = pending > 0 ? t('issues_found', { n: pending }) : t('no_issues');
       } else {
+        delete document.documentElement.dataset.healthState;
         hVal.textContent = state.isScanning ? `${state.scanPct || 10}%` : '—';
         hVal.className = 'stat-value';
+        if (hBar) {
+          hBar.style.width = `${state.isScanning ? Math.max(8, state.scanPct || 10) : 0}%`;
+          hBar.className = 'kpi-meter-fill';
+        }
         hSub.textContent = state.isScanning ? t('status_scanning') : t('kpi_live');
       }
     }
@@ -2989,7 +3023,7 @@
       applyI18n();
     }
 
-    setInterval(pollLive, 3000);
+    setInterval(pollLive, 2000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) pollLive();
     });

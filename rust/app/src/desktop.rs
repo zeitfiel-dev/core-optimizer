@@ -216,7 +216,10 @@ pub mod win_desktop {
         );
         let autostart_init = crate::app_lifecycle::get_autostart_status().enabled;
         let item_autostart = CheckMenuItem::new(
-            tr_en("Windows ile Başlat (Tepsi)", "Start with Windows (Tray)"),
+            tr_en(
+                "Windows ile Başlat (Arka Planda)",
+                "Start with Windows (Background)",
+            ),
             true,
             autostart_init,
             None,

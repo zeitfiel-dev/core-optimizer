@@ -42,21 +42,25 @@
           <article class="stat-card">
             <div class="stat-label"><i data-ci="cpu"></i> <span data-i18n="kpi_cpu">CPU Load</span></div>
             <div class="stat-value" id="kpiCpuVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiCpuBar"></div></div>
             <div class="stat-sub" id="kpiCpuSub" data-i18n="kpi_live">Live</div>
           </article>
           <article class="stat-card">
             <div class="stat-label"><i data-ci="ram"></i> <span data-i18n="kpi_ram">Memory (RAM)</span></div>
             <div class="stat-value" id="kpiRamVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiRamBar"></div></div>
             <div class="stat-sub" id="kpiRamSub" data-i18n="kpi_in_use">In use</div>
           </article>
           <article class="stat-card">
             <div class="stat-label"><i data-ci="disk"></i> <span data-i18n="kpi_disk">Disk C: Free</span></div>
             <div class="stat-value" id="kpiDiskVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiDiskBar"></div></div>
             <div class="stat-sub" id="kpiDiskSub" data-i18n="kpi_system_drive">System drive</div>
           </article>
           <article class="stat-card clickable" id="kpiHealthCard" role="button" tabindex="0">
             <div class="stat-label"><i data-ci="shield-check"></i> <span data-i18n="kpi_health">System Health</span></div>
             <div class="stat-value" id="kpiHealthVal">—</div>
+            <div class="kpi-meter"><div class="kpi-meter-fill" id="kpiHealthBar"></div></div>
             <div class="stat-sub" id="kpiHealthSub" data-i18n="status_scanning">Scanning...</div>
           </article>
         </div>
@@ -94,38 +98,40 @@
 
           <section class="surface-card">
             <div class="section-head compact">
-              <h2 data-i18n="home_tools_title">Quick Tools</h2>
+              <h2 data-i18n="home_tools_title">Featured &amp; Quick Tools</h2>
             </div>
-            <div class="quick-tools-grid">
-              <button type="button" class="quick-tool-row" data-quick-nav="cleanup">
-                <span class="qt-ico"><i data-ci="disk"></i></span>
+            <div class="featured-hero-grid">
+              <button type="button" class="featured-hero-btn" data-quick-nav="dns">
+                <span class="fh-top">
+                  <span class="fh-ico"><i data-ci="globe"></i></span>
+                  <span class="badge-pill blue" data-i18n="badge_featured">Featured</span>
+                </span>
+                <strong data-i18n="hero_dns_title">Smart DNS &amp; Latency</strong>
+                <span class="muted sm" data-i18n="qt_dns_sub">Find fastest DNS &amp; reduce ping</span>
+              </button>
+              <button type="button" class="featured-hero-btn" data-quick-nav="errors">
+                <span class="fh-top">
+                  <span class="fh-ico"><i data-ci="radar"></i></span>
+                  <span class="badge-pill blue" data-i18n="badge_featured">Featured</span>
+                </span>
+                <strong data-i18n="hero_stutter_title">Stutter &amp; Crash Center</strong>
+                <span class="muted sm" data-i18n="qt_errors_sub">Find root cause of lag &amp; crashes</span>
+              </button>
+            </div>
+            <div class="quick-tools-compact">
+              <button type="button" class="quick-tool-chip" data-quick-nav="cleanup">
+                <span class="qt-ico sm-ico"><i data-ci="disk"></i></span>
                 <span class="qt-copy">
                   <strong data-i18n="nav_cleanup">Storage</strong>
-                  <span class="muted sm" data-i18n="qt_storage_sub">Clear temp &amp; browser caches</span>
+                  <span class="muted sm" data-i18n="qt_storage_sub">Temp &amp; caches</span>
                 </span>
                 <i data-ci="chevron-right"></i>
               </button>
-              <button type="button" class="quick-tool-row" data-quick-nav="dns">
-                <span class="qt-ico"><i data-ci="globe"></i></span>
-                <span class="qt-copy">
-                  <strong data-i18n="nav_dns">Smart DNS</strong>
-                  <span class="muted sm" data-i18n="qt_dns_sub">Find and apply fastest DNS</span>
-                </span>
-                <i data-ci="chevron-right"></i>
-              </button>
-              <button type="button" class="quick-tool-row" data-quick-tool="startup">
-                <span class="qt-ico"><i data-ci="play"></i></span>
+              <button type="button" class="quick-tool-chip" data-quick-tool="startup">
+                <span class="qt-ico sm-ico"><i data-ci="play"></i></span>
                 <span class="qt-copy">
                   <strong data-i18n="tool_startup">Startup Apps</strong>
-                  <span class="muted sm" data-i18n="qt_startup_sub">Control boot programs &amp; speed</span>
-                </span>
-                <i data-ci="chevron-right"></i>
-              </button>
-              <button type="button" class="quick-tool-row" data-quick-nav="errors">
-                <span class="qt-ico"><i data-ci="radar"></i></span>
-                <span class="qt-copy">
-                  <strong data-i18n="nav_errors">Error Center</strong>
-                  <span class="muted sm" data-i18n="qt_errors_sub">Inspect Windows crash logs</span>
+                  <span class="muted sm" data-i18n="qt_startup_sub">Boot speed</span>
                 </span>
                 <i data-ci="chevron-right"></i>
               </button>

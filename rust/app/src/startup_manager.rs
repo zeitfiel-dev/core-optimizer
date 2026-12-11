@@ -280,7 +280,7 @@ fn classify_entry(
                 .into()
             } else {
                 tr_en(
-                    "Arka plan güncelleyici veya sistem tepsisi yardımcısı — açılışı hızlandırmak için kapatılabilir.",
+                    "Arka plan güncelleyici veya bildirim alanı yardımcısı — açılışı hızlandırmak için kapatılabilir.",
                     "Background updater or tray helper — can be disabled to speed up boot.",
                 )
                 .into()
