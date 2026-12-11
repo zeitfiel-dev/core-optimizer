@@ -237,6 +237,15 @@
       stutter_none: 'No crash or freeze events found in this time window.',
       stutter_cause: 'Cause',
       stutter_fix: 'Recommended Fix',
+      stutter_btn_fix: 'Inspect & Fix',
+      stutter_modal_fixes_title: '1-Click Fix Options',
+      stutter_modal_apply: 'Apply Selected Fixes',
+      stutter_modal_running: 'Applying...',
+      stutter_modal_raw_log: 'Show raw Windows event log ({n})',
+      stutter_modal_done: 'Completed {n} fix action(s).',
+      stutter_sev_crit: 'Critical',
+      stutter_sev_warn: 'Warning',
+      stutter_sev_info: 'Info',
       startup_search_ph: 'Search startup apps or tasks...',
       startup_all: 'All',
       startup_apps: 'Startup',
@@ -536,6 +545,15 @@
       stutter_none: 'Bu zaman aralığında çökme veya donma olayı bulunamadı.',
       stutter_cause: 'Neden',
       stutter_fix: 'Önerilen Çözüm',
+      stutter_btn_fix: 'İncele ve Çöz',
+      stutter_modal_fixes_title: 'Tek Tıkla Çözüm Seçenekleri',
+      stutter_modal_apply: 'Seçili Çözümleri Uygula',
+      stutter_modal_running: 'Uygulanıyor...',
+      stutter_modal_raw_log: 'Ham Windows olay kaydını göster ({n})',
+      stutter_modal_done: '{n} çözüm adımı tamamlandı.',
+      stutter_sev_crit: 'Kritik',
+      stutter_sev_warn: 'Uyarı',
+      stutter_sev_info: 'Bilgi',
       startup_search_ph: 'Başlangıç uygulaması veya görev ara...',
       startup_all: 'Tümü',
       startup_apps: 'Başlangıç',
@@ -1284,7 +1302,13 @@
             ${p.safety_note ? `<div class="muted sm" style="margin-top:4px;">${esc(p.safety_note)}</div>` : ''}
           </div>`;
       }).join('');
-      $('aiModalRunBtn').classList.remove('hidden');
+      const runBtn = $('aiModalRunBtn');
+      if (runBtn) {
+        runBtn.textContent = t('btn_approve_fix');
+        runBtn.disabled = false;
+        runBtn.onclick = executePendingFixes;
+        runBtn.classList.remove('hidden');
+      }
     } catch (_) {
       $('aiModalStream').innerHTML = `<div class="muted">${esc(t('err_request'))}</div>`;
     }
@@ -2200,7 +2224,347 @@
     }
   }
 
-  // ---- Tool 1: Error Center (Clean, Scannable, Zero Text Soup) ----
+  // ---- Tool 1: Error Center (Clean, Scannable + Full 1-Click Diagnosis & Fix Modal) ----
+  function buildIncidentFixOptions(inc) {
+    const tr = (a, b) => (state.lang === 'tr' ? a : b);
+    const cat = String(inc.category || '').toLowerCase();
+    const idLow = String(inc.incident_id || '').toLowerCase();
+    const titleLow = String(inc.title || '').toLowerCase();
+    const isGameBar = idLow.includes('gamebar') || titleLow.includes('game bar') || cat === 'gaming';
+    const isVss = idLow.includes('vss');
+
+    if (cat === 'gpu') {
+      return [
+        {
+          id: 'open_drivers',
+          checked: true,
+          title: tr('Ekran Kartı Sürücüsünü Resmi Kaynaktan Kontrol Et', 'Check GPU Driver from Official Vendor'),
+          desc: tr('Sürücüler sekmesini açarak güncel NVIDIA/AMD/Intel sürücüsüne tek tıkla ulaşır.', 'Opens Drivers to grab the latest official NVIDIA/AMD/Intel driver.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only check'),
+        },
+        {
+          id: 'cooling_active',
+          checked: true,
+          title: tr('Windows Soğutma İlkesini Aktif Modda Tut', 'Ensure Active Windows Cooling Policy'),
+          desc: tr('Isı kaynaklı GPU sürücü sıfırlamalarını (TDR) önlemeye yardımcı olur (BIOS fan eğrisini bozmaz).', 'Helps prevent thermal GPU TDR resets without changing BIOS fan curves.'),
+          safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+        },
+        {
+          id: 'mode_gaming',
+          checked: false,
+          title: tr('Oyun Modu Onay Ekranını Aç', 'Open Gaming Mode Confirmation'),
+          desc: tr('Oyun Modu, Game DVR kapatma ve EcoQoS ayarlarını onayınızla uygular.', 'Lets you review and apply Game Mode, Game DVR off, and EcoQoS.'),
+          safety: tr('Güç Planı varsayılan olarak kapalıdır', 'Power Plan is opt-in (unchecked)'),
+        },
+      ];
+    }
+
+    if (isGameBar) {
+      return [
+        {
+          id: 'disable_game_dvr',
+          checked: true,
+          title: tr('Xbox Game DVR Arka Plan Kaydını Kapat', 'Disable Xbox Game DVR Background Capture'),
+          desc: tr('Arka planda sürekli zaman aşımına düşen Xbox Game Bar döngüsünü tek tıkla durdurur.', 'Stops the looping Xbox Game Bar background capture causing micro-stutters.'),
+          safety: tr('Otomatik yedekli • %100 Geri Alınabilir', 'Auto-backed up • 100% Reversible'),
+        },
+        {
+          id: 'ecoqos_apply',
+          checked: true,
+          title: tr('Arka Plan İşlemlerini EcoQoS ile Kısıtla', 'Throttle Background Helpers via EcoQoS'),
+          desc: tr('Oyun sırasında boşta bekleyen yardımcı uygulamaların CPU önceliğini güvenle düşürür.', 'Lowers CPU priority of idle background helpers without closing apps.'),
+          safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+        },
+        {
+          id: 'mode_gaming',
+          checked: false,
+          title: tr('Oyun Modu Onay Ekranını Aç', 'Open Gaming Mode Confirmation'),
+          desc: tr('Tüm oyun optimizasyonlarını tek tek seçerek uygular.', 'Review and select all gaming optimizations.'),
+          safety: tr('Onaylı ve yedekli', 'Confirmed & backed up'),
+        },
+      ];
+    }
+
+    if (cat === 'crash') {
+      return [
+        {
+          id: 'sfc_verify',
+          checked: true,
+          title: tr('Windows Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify Windows System Files (sfc /verifyonly)'),
+          desc: tr('Uygulama çökmelerine yol açan eksik/bozuk sistem DLL dosyalarını salt-okunur denetler.', 'Scans for corrupt or missing Windows DLLs in read-only mode.'),
+          safety: tr('Salt-okunur doğrulama • sıfır risk', 'Read-only check • zero risk'),
+        },
+        {
+          id: 'ram_trim',
+          checked: true,
+          title: tr('Arka Plan Bellek (RAM) Baskısını Rahatlat', 'Trim Background RAM Pressure'),
+          desc: tr('Bellek kaynaklı çökmeleri azaltmak için arka plan süreçlerinin belleğini güvenle sıkıştırır.', 'Safely trims standby memory of background processes without closing apps.'),
+          safety: tr('Uygulamaları kapatmaz • %100 güvenli', 'Does not close apps • 100% safe'),
+        },
+        {
+          id: 'open_drivers',
+          checked: false,
+          title: tr('Donanım Sürücülerini Kontrol Et', 'Check Hardware Drivers'),
+          desc: tr('Sürücü çakışması ihtimaline karşı Sürücüler sekmesini açar.', 'Opens Drivers to check for outdated drivers.'),
+          safety: tr('Salt-okunur inceleme', 'Read-only check'),
+        },
+      ];
+    }
+
+    if (cat === 'network') {
+      return [
+        {
+          id: 'flush_dns',
+          checked: true,
+          title: tr('Windows DNS Önbelleğini Temizle', 'Flush Windows DNS Cache'),
+          desc: tr('Zaman aşımına uğrayan eski DNS kayıtlarını sıfırlayarak taze bağlantı sağlar.', 'Clears stale timed-out DNS records immediately.'),
+          safety: tr('Anlık ve %100 güvenli', 'Instant & 100% safe'),
+        },
+        {
+          id: 'open_dns',
+          checked: true,
+          title: tr('Akıllı DNS & Ping Sıralamasını Aç', 'Open Smart DNS & Ping Ranking'),
+          desc: tr('En hızlı DNS sunucusunu canlı ms ile sıralayıp tek tıkla uygular.', 'Benchmarks DNS servers and applies the fastest one.'),
+          safety: tr('Değişiklik öncesi DNS yedeği alınır', 'DNS backup saved automatically'),
+        },
+        {
+          id: 'low_latency',
+          checked: false,
+          title: tr('TCP/IP Düşük Gecikme Modunu Uygula', 'Apply TCP/IP Low-Latency Mode'),
+          desc: tr('Nagle/ACK gecikmesini ve MMCSS ağ kısıtlamasını optimize eder.', 'Optimizes TcpAckFrequency, TCPNoDelay, and MMCSS throttling.'),
+          safety: tr('Otomatik yedekli • %100 Geri Alınabilir', 'Auto-backed up • 100% Reversible'),
+        },
+      ];
+    }
+
+    if (cat === 'disk' || isVss) {
+      return [
+        {
+          id: 'open_cleanup',
+          checked: true,
+          title: tr('Depolama ve Disk Temizliğini Aç', 'Open Storage & Cleanup Center'),
+          desc: tr('SSD boş alanını artırarak disk yazma takılmalarını ve VSS hatalarını azaltır.', 'Frees SSD space to prevent write queue stalls and VSS errors.'),
+          safety: tr('Yedekli / Geri Dönüşüm Kutusu', 'Reversible / Recycle Bin'),
+        },
+        {
+          id: 'sfc_verify',
+          checked: false,
+          title: tr('Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify System Files (sfc /verifyonly)'),
+          desc: tr('Disk hatası kaynaklı sistem dosyası bozulmalarını salt-okunur kontrol eder.', 'Checks if disk errors damaged system files.'),
+          safety: tr('Salt-okunur doğrulama', 'Read-only verification'),
+        },
+      ];
+    }
+
+    if (cat === 'power' || cat === 'thermal') {
+      return [
+        {
+          id: 'cooling_active',
+          checked: true,
+          title: tr('Windows Soğutma İlkesini Aktif Modda Tut', 'Ensure Active Windows Cooling Policy'),
+          desc: tr('Aşırı ısınma kaynaklı frekans düşüşlerini önlemeye yardımcı olur.', 'Helps prevent heat-induced throttling and shutdowns.'),
+          safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+        },
+        {
+          id: 'open_thermal',
+          checked: true,
+          title: tr('Canlı Sıcaklık Sensörlerini Aç', 'Open Live Temperature Sensors'),
+          desc: tr('CPU, GPU ve anakart sıcaklıklarını anlık kontrol etmenizi sağlar.', 'Check live CPU, GPU, and motherboard temps.'),
+          safety: tr('Salt-okunur izleme', 'Read-only monitoring'),
+        },
+        {
+          id: 'sfc_verify',
+          checked: false,
+          title: tr('Sistem Dosyalarını Doğrula (sfc /verifyonly)', 'Verify System Files (sfc /verifyonly)'),
+          desc: tr('Ani kapanma sonrası sistem dosyalarını salt-okunur kontrol eder.', 'Checks OS files after unexpected shutdowns.'),
+          safety: tr('Salt-okunur doğrulama', 'Read-only verification'),
+        },
+      ];
+    }
+
+    // Default: Background Services / DCOM
+    return [
+      {
+        id: 'ecoqos_apply',
+        checked: true,
+        title: tr('Arka Plan Yardımcılarını EcoQoS ile Kısıtla', 'Throttle Background Helpers via EcoQoS'),
+        desc: tr('Hata veren veya yoğun çalışan arka plan yardımcılarının CPU önceliğini güvenle düşürür.', 'Safely lowers CPU priority of noisy background helpers.'),
+        safety: tr('%100 Geri Alınabilir', '100% Reversible'),
+      },
+      {
+        id: 'open_startup',
+        checked: true,
+        title: tr('Başlangıç Uygulamaları ve Görevleri Aç', 'Open Startup Apps & Scheduled Tasks'),
+        desc: tr('Hata veren güncelleme görevini (ör. GoogleUpdater vb.) tek tıkla devre dışı bırakmanızı sağlar.', 'Lets you disable failing background updater tasks in 1 click.'),
+        safety: tr('Sistem dosyaları korumalıdır • yedekli', 'System entries protected • backed up'),
+      },
+      {
+        id: 'open_bloat',
+        checked: false,
+        title: tr('Arka Plan Yükü ve Servisleri İncele', 'Inspect Background Load & Services'),
+        desc: tr('Çalışan arka plan kümelerini ve bellek tüketimlerini gösterir.', 'Shows active helper clusters and memory usage.'),
+        safety: tr('Salt-okunur inceleme', 'Read-only check'),
+      },
+    ];
+  }
+
+  function openIncidentFixModal(inc) {
+    const dlg = $('aiModal');
+    const stream = $('aiModalStream');
+    const runBtn = $('aiModalRunBtn');
+    if (!dlg || !stream || !runBtn) return;
+
+    const sevLbl = inc.severity === 'critical'
+      ? t('stutter_sev_crit')
+      : inc.severity === 'warn' ? t('stutter_sev_warn') : t('stutter_sev_info');
+    const sevCls = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
+
+    $('aiModalTitle').textContent = inc.title || t('tool_stutter');
+    $('aiModalSub').textContent = `${inc.category_label} • ${inc.log_name} Event ${inc.event_id} • ×${inc.count} • ${inc.last_seen}`;
+    $('aiModalScore').className = `badge-pill ${sevCls}`;
+    $('aiModalScore').textContent = sevLbl;
+
+    const options = buildIncidentFixOptions(inc);
+    const samples = Array.isArray(inc.sample_messages) ? inc.sample_messages.filter(Boolean) : [];
+
+    stream.innerHTML = `
+      <div class="stack-md">
+        <div class="info-block">
+          <ul class="clean-bullets" style="margin:0;">
+            <li><strong>${esc(t('stutter_cause'))}:</strong> ${esc(inc.plain_cause)}</li>
+            <li><strong>${esc(t('stutter_fix'))}:</strong> ${esc(inc.fix_hint)}</li>
+          </ul>
+          ${samples.length ? `
+            <details style="margin-top:8px;">
+              <summary class="muted sm" style="cursor:pointer;">${esc(t('stutter_modal_raw_log', { n: samples.length }))}</summary>
+              <pre class="diag-preview" style="margin-top:6px;max-height:140px;">${esc(samples.join('\n\n'))}</pre>
+            </details>` : ''}
+        </div>
+        <div class="stack-sm">
+          <strong>${esc(t('stutter_modal_fixes_title'))}</strong>
+          ${options.map((o) => `
+            <label class="dryrun-row" style="cursor:pointer;">
+              <input type="checkbox" class="std-check inc-fix-chk" data-fix-id="${esc(o.id)}" ${o.checked ? 'checked' : ''}>
+              <div class="row-main">
+                <div class="row-title">
+                  <span>${esc(o.title)}</span>
+                  <span class="badge-pill ok">${esc(o.safety)}</span>
+                </div>
+                <div class="row-sub">${esc(o.desc)}</div>
+              </div>
+            </label>`).join('')}
+        </div>
+        <div class="stack-sm hidden" id="incFixResults"></div>
+      </div>`;
+
+    const syncBtn = () => {
+      const n = stream.querySelectorAll('.inc-fix-chk:checked').length;
+      runBtn.disabled = n === 0;
+    };
+    stream.querySelectorAll('.inc-fix-chk').forEach((c) => c.addEventListener('change', syncBtn));
+
+    runBtn.textContent = t('stutter_modal_apply');
+    runBtn.classList.remove('hidden');
+    syncBtn();
+
+    runBtn.onclick = async () => {
+      const chosen = Array.from(stream.querySelectorAll('.inc-fix-chk:checked')).map((c) => c.dataset.fixId);
+      if (!chosen.length) return;
+      runBtn.disabled = true;
+      runBtn.textContent = t('stutter_modal_running');
+      const resBox = $('incFixResults');
+      if (resBox) { resBox.innerHTML = ''; resBox.classList.remove('hidden'); }
+
+      let navTarget = null;
+      let openModeId = null;
+      let doneCount = 0;
+
+      const pushLine = (ok, txt) => {
+        if (!resBox) return;
+        const row = document.createElement('div');
+        row.className = `notice-bar ${ok ? 'ok' : 'warn'}`;
+        row.textContent = `${ok ? '✓' : '⚠'} ${txt}`;
+        resBox.appendChild(row);
+      };
+
+      for (const fid of chosen) {
+        try {
+          if (fid === 'sfc_verify') {
+            const r = await api('/api/tools/sfc', { method: 'POST' });
+            pushLine(Boolean(r.ok), r.message || 'sfc /verifyonly');
+            doneCount += 1;
+          } else if (fid === 'ram_trim') {
+            const r = await api('/api/findings/execute', { method: 'POST', body: { rec_id: 'find_ram_high' } });
+            if (r.backups) state.backups = r.backups;
+            pushLine(Boolean(r.ok), r.message || 'RAM');
+            doneCount += 1;
+          } else if (fid === 'ecoqos_apply') {
+            const r = await api('/api/ecoqos/apply', { method: 'POST', body: { capsule_id: 'error_center_fix' } });
+            if (r.ecoqos) state.ecoqos = r.ecoqos;
+            pushLine(Boolean(r.ok), r.message || 'EcoQoS');
+            doneCount += 1;
+          } else if (fid === 'disable_game_dvr') {
+            const r = await api('/api/tools/optimizer/apply', { method: 'POST', body: { opt_id: 'ai_game_dvr' } });
+            if (r.backups) state.backups = r.backups;
+            pushLine(Boolean(r.ok), r.message || 'Game DVR');
+            doneCount += 1;
+          } else if (fid === 'flush_dns') {
+            const r = await api('/api/dns/flush', { method: 'POST' });
+            pushLine(Boolean(r.ok), r.message || 'DNS Flush');
+            doneCount += 1;
+          } else if (fid === 'low_latency') {
+            const r = await api('/api/network/latency/apply', { method: 'POST' });
+            if (r.backups) state.backups = r.backups;
+            pushLine(Boolean(r.ok), r.message || 'TCP/IP');
+            doneCount += 1;
+          } else if (fid === 'cooling_active') {
+            const r = await api('/api/tools/fan-profile', { method: 'POST', body: { profile: 'Otomatik' } });
+            pushLine(Boolean(r.ok), r.message || 'Cooling');
+            doneCount += 1;
+          } else if (fid === 'open_drivers') {
+            navTarget = ['tools', 'drivers'];
+            doneCount += 1;
+          } else if (fid === 'open_dns') {
+            navTarget = ['dns', null];
+            doneCount += 1;
+          } else if (fid === 'open_cleanup') {
+            navTarget = ['cleanup', null];
+            doneCount += 1;
+          } else if (fid === 'open_thermal') {
+            navTarget = ['tools', 'thermal'];
+            doneCount += 1;
+          } else if (fid === 'open_startup') {
+            navTarget = ['tools', 'startup'];
+            doneCount += 1;
+          } else if (fid === 'open_bloat') {
+            navTarget = ['tools', 'bloat'];
+            doneCount += 1;
+          } else if (fid === 'mode_gaming') {
+            openModeId = 'gaming';
+            doneCount += 1;
+          }
+        } catch (_) {
+          pushLine(false, t('err_request'));
+        }
+      }
+
+      renderBackups();
+      runBtn.textContent = t('stutter_modal_apply');
+      runBtn.disabled = false;
+      toast(t('stutter_modal_done', { n: doneCount }), 'ok');
+
+      if (openModeId) {
+        dlg.close('');
+        openModeConfirmModal(openModeId);
+      } else if (navTarget) {
+        dlg.close('');
+        navigateTo(navTarget[0], navTarget[1]);
+      }
+    };
+
+    showModalSafe(dlg);
+  }
+
   function renderStutterTool(stage, rep) {
     const sc = rep.stability_score ?? 100;
     const scCls = sc >= 85 ? 'is-good' : sc >= 65 ? 'is-warn' : 'is-bad';
@@ -2222,7 +2586,7 @@
                 </ul>
               </div>
               <div class="row-actions">
-                ${inc.action_kind ? `<button type="button" class="btn-secondary sm" data-act-kind="${esc(inc.action_kind)}">${esc(inc.action_label || t('btn_inspect'))}</button>` : ''}
+                <button type="button" class="${inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary'} sm" data-inc-fix="${esc(inc.incident_id)}">${esc(t('stutter_btn_fix'))}</button>
               </div>
             </div>`;
         }).join('')
@@ -2261,7 +2625,12 @@
     });
     const rb = $('stutterRefreshBtn');
     if (rb) rb.addEventListener('click', () => loadToolView('stutter', true));
-    stage.querySelectorAll('[data-act-kind]').forEach((b) => b.addEventListener('click', () => handleActionKind(b.dataset.actKind)));
+    stage.querySelectorAll('[data-inc-fix]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const inc = incidents.find((x) => x.incident_id === b.dataset.incFix);
+        if (inc) openIncidentFixModal(inc);
+      });
+    });
   }
 
   // ---- Tool 2: Startup Apps (Boot Time Before/After + Locked System Protected + ? Details) ----
@@ -3144,7 +3513,7 @@
     });
 
     if ($('aiModalCloseBtn')) $('aiModalCloseBtn').addEventListener('click', () => $('aiModal').close(''));
-    if ($('aiModalRunBtn')) $('aiModalRunBtn').addEventListener('click', executePendingFixes);
+    if ($('aiModalRunBtn')) $('aiModalRunBtn').onclick = executePendingFixes;
     if ($('dryRunCloseBtn')) $('dryRunCloseBtn').addEventListener('click', () => $('dryRunModal').close(''));
     if ($('dryRunApplyBtn')) $('dryRunApplyBtn').addEventListener('click', applyConfirmedMode);
     if ($('explainCloseBtn')) $('explainCloseBtn').addEventListener('click', () => $('explainModal').close(''));
