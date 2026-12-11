@@ -1996,20 +1996,18 @@
 
     const renderProcRows = (rows, focusRam) => {
       if (!rows || !rows.length) return `<div class="muted sm">${esc(t('anom_no_culprits'))}</div>`;
-      return `<div class="clean-list">${rows.map((p) => {
+      return `<div class="clean-list">${rows.slice(0, 5).map((p) => {
         const cpuTxt = state.lang === 'tr' ? `CPU %${p.cpu_pct}` : `CPU ${p.cpu_pct}%`;
         const ramTxt = `${Math.round(p.ram_mb || 0)} MB`;
         const primary = focusRam ? ramTxt : cpuTxt;
         const secondary = focusRam ? cpuTxt : ramTxt;
         const badgeCls = (!focusRam && p.cpu_pct >= 30) || (focusRam && p.ram_mb >= 1500) ? 'bad' : (!focusRam && p.cpu_pct >= 12) ? 'warn' : 'blue';
         return `
-          <div class="list-row">
-            <div class="row-main">
-              <div class="row-title">
-                <strong>${esc(p.name)}</strong>
-                ${p.count > 1 ? `<span class="muted sm">×${p.count}</span>` : ''}
-              </div>
-              <div class="muted sm">${esc(secondary)}</div>
+          <div class="list-row" style="padding:7px 10px;">
+            <div class="row-title" style="flex:1;min-width:0;">
+              <strong>${esc(p.name)}</strong>
+              ${p.count > 1 ? `<span class="muted sm">×${p.count}</span>` : ''}
+              <span class="muted sm">• ${esc(secondary)}</span>
             </div>
             <span class="badge-pill ${badgeCls}">${esc(primary)}</span>
           </div>`;
@@ -2651,10 +2649,26 @@
   window.__openExitConfirm = openExitConfirm;
 
   // ==================== ANOMALIES & LIVE POLLING ====================
+  window.__inspectLatestAnomaly = async () => {
+    try {
+      const live = await api('/api/live');
+      if (Array.isArray(live.anomalies) && live.anomalies.length) {
+        state.anomalies = live.anomalies;
+      }
+    } catch (_) {}
+    const latest = (state.anomalies || [])[0];
+    if (latest) {
+      openAnomalyInspectModal(latest);
+    } else {
+      navigateTo('tools', 'bloat');
+    }
+  };
+
   function renderAnomalies() {
     const stack = $('anomalyAlertStack');
     if (!stack) return;
-    const list = (state.anomalies || []).slice(0, 2);
+    // Skip alerts already delivered via native Windows bottom-right toast notification
+    const list = (state.anomalies || []).filter((a) => !a.os_notified).slice(0, 2);
     stack.innerHTML = list.map((a) => `
       <div class="anomaly-card">
         <div class="row-title">

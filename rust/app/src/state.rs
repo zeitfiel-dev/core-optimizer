@@ -116,6 +116,7 @@ pub struct WindowActionCallbacks {
     pub hide_to_tray: Arc<dyn Fn() + Send + Sync>,
     pub confirm_exit: Arc<dyn Fn() + Send + Sync>,
     pub set_theme: Arc<dyn Fn(String) + Send + Sync>,
+    pub notify_os: Arc<dyn Fn(String, String, String) -> bool + Send + Sync>,
 }
 
 pub struct CoreOptimizerInner {
@@ -696,6 +697,13 @@ impl AppState {
             .map(|d| d.as_secs_f64())
             .unwrap_or(0.0);
         let rnd: u32 = rand::thread_rng().gen_range(0..0x100_0000);
+        let os_notified = if let Ok(guard) = self.window_actions.lock()
+            && let Some(cb) = guard.as_ref()
+        {
+            (cb.notify_os)(title.to_string(), message.to_string(), severity.to_string())
+        } else {
+            false
+        };
         let alert = json!({
             "alert_id": format!("al_{now_ms}_{rnd:06x}"),
             "timestamp": Local::now().format("%H:%M:%S").to_string(),
@@ -707,7 +715,7 @@ impl AppState {
             "metric_badge": metric_badge,
             "action_hint": action_hint,
             "culprits": culprits,
-            "os_notified": false,
+            "os_notified": os_notified,
         });
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         g.anomalies.insert(0, alert.clone());

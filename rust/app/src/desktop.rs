@@ -35,6 +35,7 @@ pub mod win_desktop {
         ToggleAutostart,
         TestAlert,
         SetTheme(String),
+        InspectLatestAnomaly,
     }
 
     fn load_rgba_icon() -> Option<(Vec<u8>, u32, u32)> {
@@ -134,6 +135,149 @@ pub mod win_desktop {
         }
     }
 
+    fn encode_fixed_utf16<const N: usize>(s: &str) -> [u16; N] {
+        let mut buf = [0u16; N];
+        for (i, ch) in s.encode_utf16().enumerate() {
+            if i + 1 >= N {
+                break;
+            }
+            buf[i] = ch;
+        }
+        buf
+    }
+
+    static NOTIFY_CLICK_PROXY: std::sync::OnceLock<tao::event_loop::EventLoopProxy<UserEvent>> =
+        std::sync::OnceLock::new();
+
+    const WM_NOTIFY_TOAST: u32 = 0x8000 + 42; // WM_APP + 42
+    const NIN_BALLOONHIDE_MSG: usize = 0x0403;
+    const NIN_BALLOONTIMEOUT_MSG: usize = 0x0404;
+    const NIN_BALLOONUSERCLICK_MSG: usize = 0x0405;
+
+    unsafe extern "system" fn notify_wnd_proc(
+        hwnd: windows_sys::Win32::Foundation::HWND,
+        msg: u32,
+        wparam: windows_sys::Win32::Foundation::WPARAM,
+        lparam: windows_sys::Win32::Foundation::LPARAM,
+    ) -> windows_sys::Win32::Foundation::LRESULT {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{DefWindowProcW, PostQuitMessage};
+
+        if msg == WM_NOTIFY_TOAST {
+            let ev = (lparam as usize) & 0xFFFF;
+            if ev == NIN_BALLOONUSERCLICK_MSG {
+                if let Some(proxy) = NOTIFY_CLICK_PROXY.get() {
+                    let _ = proxy.send_event(UserEvent::InspectLatestAnomaly);
+                }
+                // SAFETY: Valid Win32 message loop termination on dedicated notifier thread.
+                unsafe { PostQuitMessage(0) };
+                return 0;
+            }
+            if ev == NIN_BALLOONTIMEOUT_MSG || ev == NIN_BALLOONHIDE_MSG {
+                // SAFETY: Valid Win32 message loop termination on dedicated notifier thread.
+                unsafe { PostQuitMessage(0) };
+                return 0;
+            }
+        }
+        // SAFETY: Standard Win32 default window procedure forwarding.
+        unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+    }
+
+    fn show_windows_native_toast(title: String, message: String, severity: String) -> bool {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+        use windows_sys::Win32::UI::Shell::{
+            NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_ERROR, NIIF_INFO, NIIF_LARGE_ICON,
+            NIIF_WARNING, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, NOTIFYICONDATAW_0,
+            Shell_NotifyIconW,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, DispatchMessageW, GetMessageW, KillTimer, LoadIconW,
+            MSG, RegisterClassW, SetTimer, TranslateMessage, WM_TIMER, WNDCLASSW,
+        };
+
+        std::thread::spawn(move || {
+            let class_name: Vec<u16> = std::ffi::OsStr::new("CoreOptNativeToastWnd")
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect();
+            // SAFETY: Standard Win32 hidden message window + Shell_NotifyIconW lifecycle confined to this thread.
+            unsafe {
+                let hinst = GetModuleHandleW(std::ptr::null());
+                let wc = WNDCLASSW {
+                    style: 0,
+                    lpfnWndProc: Some(notify_wnd_proc),
+                    cbClsExtra: 0,
+                    cbWndExtra: 0,
+                    hInstance: hinst,
+                    hIcon: std::ptr::null_mut(),
+                    hCursor: std::ptr::null_mut(),
+                    hbrBackground: std::ptr::null_mut(),
+                    lpszMenuName: std::ptr::null(),
+                    lpszClassName: class_name.as_ptr(),
+                };
+                let _ = RegisterClassW(&wc);
+
+                let hwnd = CreateWindowExW(
+                    0,
+                    class_name.as_ptr(),
+                    class_name.as_ptr(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    hinst,
+                    std::ptr::null(),
+                );
+                if hwnd.is_null() {
+                    return;
+                }
+
+                let hicon = LoadIconW(hinst, std::ptr::without_provenance::<u16>(1));
+                let uid: u32 = 0x434F_0001u32 ^ (std::process::id() & 0xFFFF);
+                let info_flags = match severity.as_str() {
+                    "critical" => NIIF_ERROR | NIIF_LARGE_ICON,
+                    "warn" => NIIF_WARNING | NIIF_LARGE_ICON,
+                    _ => NIIF_INFO | NIIF_LARGE_ICON,
+                };
+
+                let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
+                nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+                nid.hWnd = hwnd;
+                nid.uID = uid;
+                nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO;
+                nid.uCallbackMessage = WM_NOTIFY_TOAST;
+                nid.hIcon = hicon;
+                nid.szTip = encode_fixed_utf16::<128>(APP_TITLE);
+                nid.szInfoTitle = encode_fixed_utf16::<64>(&title);
+                nid.szInfo = encode_fixed_utf16::<256>(&message);
+                nid.dwInfoFlags = info_flags;
+                nid.hBalloonIcon = hicon;
+                nid.Anonymous = NOTIFYICONDATAW_0 { uTimeout: 10_000 };
+
+                if Shell_NotifyIconW(NIM_ADD, &nid) != 0 {
+                    let timer_id = SetTimer(hwnd, 1, 14_000, None);
+                    let mut msg: MSG = std::mem::zeroed();
+                    while GetMessageW(&mut msg, hwnd, 0, 0) > 0 {
+                        if msg.message == WM_TIMER {
+                            break;
+                        }
+                        TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    if timer_id != 0 {
+                        let _ = KillTimer(hwnd, 1);
+                    }
+                    let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
+                }
+                let _ = DestroyWindow(hwnd);
+            }
+        });
+        true
+    }
+
     fn apply_titlebar_theme(hwnd: isize, is_dark: bool) {
         use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
         let dark: i32 = if is_dark { 1 } else { 0 };
@@ -155,6 +299,7 @@ pub mod win_desktop {
 
         let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
         let proxy = event_loop.create_proxy();
+        let _ = NOTIFY_CLICK_PROXY.set(proxy.clone());
 
         let rgba_icon = load_rgba_icon();
         let win_icon = rgba_icon
@@ -279,6 +424,9 @@ pub mod win_desktop {
                     set_theme: Arc::new(move |scheme: String| {
                         let _ = p_theme.send_event(UserEvent::SetTheme(scheme));
                     }),
+                    notify_os: Arc::new(move |title: String, msg: String, sev: String| {
+                        show_windows_native_toast(title, msg, sev)
+                    }),
                 });
             }
         }
@@ -367,20 +515,44 @@ pub mod win_desktop {
                         item_autostart.set_checked(st.enabled);
                     }
                     UserEvent::TestAlert => {
-                        state_ev.push_anomaly(
-                            "test_live",
+                        let (top_cpu, _) = crate::state::sample_live_top_processes(5);
+                        state_ev.push_anomaly_with_culprits(
+                            "cpu_spike",
                             "warn",
                             tr_en("Canlı Anomali Koruması Aktif (Test)", "Live Anomaly Guard Active (Test)"),
                             tr_en(
-                                "Sağ alt canlı uyarı sistemi aktif!",
-                                "Live anomaly alert system is active!",
+                                "Windows sağ alt canlı uyarı sistemi aktif! İncelemek için bu bildirime tıklayın.",
+                                "Native Windows bottom-right alerts are active! Click this notification to inspect.",
                             ),
-                            "CANLI TEST",
-                            "open_tool:thermal",
+                            "TEST",
+                            "inspect_anomaly",
+                            top_cpu,
                         );
                     }
                     UserEvent::SetTheme(scheme) => {
                         apply_titlebar_theme(window.hwnd(), is_scheme_dark(&scheme));
+                    }
+                    UserEvent::InspectLatestAnomaly => {
+                        hidden_to_tray = false;
+                        // SAFETY: Valid Win32 HWND owned by this event loop thread.
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
+                            };
+                            let hwnd = window.hwnd() as _;
+                            if window.is_minimized() {
+                                ShowWindow(hwnd, SW_RESTORE);
+                            } else {
+                                ShowWindow(hwnd, SW_SHOW);
+                            }
+                            SetForegroundWindow(hwnd);
+                        }
+                        window.set_visible(true);
+                        window.set_minimized(false);
+                        window.set_focus();
+                        let _ = webview.evaluate_script(
+                            "window.__inspectLatestAnomaly && window.__inspectLatestAnomaly();",
+                        );
                     }
                     UserEvent::ConfirmExit => {
                         quitting.store(true, Ordering::SeqCst);
