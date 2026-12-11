@@ -2784,20 +2784,12 @@
       [t('specs_bios'), sp.bios_version],
       [t('specs_os'), sp.os_version],
     ];
-    const procs = (state.topRam && state.topRam.length ? state.topRam : (state.scan && state.scan.top_ram_processes)) || [];
     stage.innerHTML = `
       <div class="stack-md">
         <h3>${esc(t('tool_specs'))}</h3>
         <div class="specs-grid">
           ${rows.map(([k, v]) => `<div class="metric-box"><span class="muted sm">${esc(k)}</span><strong>${esc(v || '—')}</strong></div>`).join('')}
         </div>
-        ${procs.length ? `
-          <div>
-            <h3>${esc(t('specs_top_ram'))}</h3>
-            <div class="clean-list" style="margin-top:8px;">
-              ${procs.map((p) => `<div class="list-row"><strong>${esc(p.name)}</strong><span class="badge-pill">${p.mb} MB</span></div>`).join('')}
-            </div>
-          </div>` : ''}
       </div>`;
   }
 

@@ -509,8 +509,8 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 
 .specs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .stack-md { display: flex; flex-direction: column; gap: 12px; }
