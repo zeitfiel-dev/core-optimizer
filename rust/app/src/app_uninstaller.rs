@@ -13,11 +13,15 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 
+use chrono::{DateTime, Local};
+use image::{ImageFormat, RgbaImage};
 use serde::{Deserialize, Serialize};
 use sysinfo::System;
 use walkdir::WalkDir;
@@ -695,6 +699,463 @@ fn calc_dir_size_bounded(path: &Path) -> u64 {
     total
 }
 
+#[derive(Debug, Clone)]
+struct IconSourceMeta {
+    display_icon: String,
+    install_location: String,
+    uninstall_string: String,
+    source: String,
+}
+
+fn icon_sources_cache() -> &'static Mutex<HashMap<String, IconSourceMeta>> {
+    static CELL: OnceLock<Mutex<HashMap<String, IconSourceMeta>>> = OnceLock::new();
+    CELL.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn icon_png_cache() -> &'static Mutex<HashMap<String, Option<Vec<u8>>>> {
+    static CELL: OnceLock<Mutex<HashMap<String, Option<Vec<u8>>>>> = OnceLock::new();
+    CELL.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn dir_size_kb_cache() -> &'static Mutex<HashMap<String, u64>> {
+    static CELL: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
+    CELL.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn fallback_date_from_paths(install_location: &str, display_icon: &str, uninstall_str: &str) -> String {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if !install_location.is_empty() {
+        candidates.push(PathBuf::from(install_location));
+    }
+    let icon_exe = extract_exe_from_cmdline(display_icon);
+    if !icon_exe.is_empty() {
+        candidates.push(PathBuf::from(icon_exe));
+    }
+    let uninst_exe = extract_exe_from_cmdline(uninstall_str);
+    if !uninst_exe.is_empty() {
+        candidates.push(PathBuf::from(uninst_exe));
+    }
+    for p in candidates {
+        if let Ok(meta) = fs::metadata(&p)
+            && let Ok(ts) = meta.created().or_else(|_| meta.modified())
+        {
+            let dt: DateTime<Local> = ts.into();
+            return dt.format("%Y-%m-%d").to_string();
+        }
+    }
+    String::new()
+}
+
+fn estimate_dir_size_kb_fast(dir: &str) -> u64 {
+    if dir.is_empty() || !is_safe_delete_path(dir) {
+        return 0;
+    }
+    let norm = norm_win_path(dir);
+    if let Ok(g) = dir_size_kb_cache().lock()
+        && let Some(&cached) = g.get(&norm)
+    {
+        return cached;
+    }
+    let p = Path::new(dir);
+    if !p.is_dir() {
+        return 0;
+    }
+    let mut total: u64 = 0;
+    for (idx, ent) in WalkDir::new(p).max_depth(5).into_iter().flatten().enumerate() {
+        if idx > 3_500 {
+            break;
+        }
+        if ent.file_type().is_file() {
+            total = total.saturating_add(ent.metadata().map(|m| m.len()).unwrap_or(0));
+        }
+    }
+    let kb = total / 1024;
+    if let Ok(mut g) = dir_size_kb_cache().lock() {
+        g.insert(norm, kb);
+    }
+    kb
+}
+
+/// Parse a Windows DisplayIcon string such as `"C:\App\foo.exe",-101` or `C:\App\app.ico` into `(path, icon_index)`.
+fn parse_icon_spec(raw: &str) -> (String, i32) {
+    let s = raw.trim();
+    if s.is_empty() {
+        return (String::new(), 0);
+    }
+    // Check quoted `"path",index`
+    if let Some(rest) = s.strip_prefix('"')
+        && let Some(end_q) = rest.find('"')
+    {
+        let path = rest[..end_q].trim().to_string();
+        let after = rest[end_q + 1..].trim().trim_start_matches(',').trim();
+        let idx = after.parse::<i32>().unwrap_or(0);
+        return (path, idx);
+    }
+    // Check trailing `,index`
+    if let Some(comma) = s.rfind(',') {
+        let maybe_idx = s[comma + 1..].trim();
+        if let Ok(idx) = maybe_idx.parse::<i32>() {
+            return (s[..comma].trim().trim_matches('"').to_string(), idx);
+        }
+    }
+    (s.trim_matches('"').to_string(), 0)
+}
+
+fn find_first_exe_in_dir(dir: &str) -> Option<String> {
+    if dir.is_empty() {
+        return None;
+    }
+    let rd = fs::read_dir(dir).ok()?;
+    let mut best: Option<String> = None;
+    for ent in rd.flatten() {
+        let p = ent.path();
+        if !p.is_file() {
+            continue;
+        }
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if !ext.eq_ignore_ascii_case("exe") {
+            continue;
+        }
+        let fname = p
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if fname.contains("unins") || fname.contains("setup") || fname.contains("update") {
+            if best.is_none() {
+                best = Some(p.to_string_lossy().to_string());
+            }
+        } else {
+            return Some(p.to_string_lossy().to_string());
+        }
+    }
+    best
+}
+
+fn find_store_logo_png(install_location: &str) -> Option<Vec<u8>> {
+    if install_location.is_empty() {
+        return None;
+    }
+    let root = Path::new(install_location);
+    if !root.is_dir() {
+        return None;
+    }
+    let mut best_path: Option<PathBuf> = None;
+    let mut best_score = 0i32;
+    let assets_dir = root.join("Assets");
+    let scan_root = if assets_dir.is_dir() { assets_dir } else { root.to_path_buf() };
+    for (i, ent) in WalkDir::new(&scan_root).max_depth(3).into_iter().flatten().enumerate() {
+        if i > 200 {
+            break;
+        }
+        let p = ent.path();
+        if !p.is_file() {
+            continue;
+        }
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if !ext.eq_ignore_ascii_case("png") {
+            continue;
+        }
+        let name = p
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let mut score = 1;
+        if name.contains("44x44") || name.contains("targetsize-24") || name.contains("targetsize-32") {
+            score += 10;
+        } else if name.contains("logo") || name.contains("icon") || name.contains("square") {
+            score += 5;
+        }
+        if name.contains("contrast") || name.contains("splash") || name.contains("wide") {
+            score -= 6;
+        }
+        if score > best_score {
+            best_score = score;
+            best_path = Some(p.to_path_buf());
+        }
+    }
+    let path = best_path?;
+    let bytes = fs::read(path).ok()?;
+    let img = image::load_from_memory(&bytes).ok()?.to_rgba8();
+    let resized = image::imageops::resize(&img, 20, 20, image::imageops::FilterType::Triangle);
+    encode_rgba_to_png(&resized)
+}
+
+fn encode_rgba_to_png(img: &RgbaImage) -> Option<Vec<u8>> {
+    let mut buf = Cursor::new(Vec::new());
+    img.write_to(&mut buf, ImageFormat::Png).ok()?;
+    Some(buf.into_inner())
+}
+
+#[cfg(windows)]
+fn hicon_to_png(hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) -> Option<Vec<u8>> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS,
+        DeleteDC, DeleteObject, GetDIBits, GetObjectW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetIconInfo, ICONINFO};
+
+    if hicon.is_null() {
+        return None;
+    }
+    let mut info: ICONINFO = unsafe { std::mem::zeroed() };
+    if unsafe { GetIconInfo(hicon, &mut info) } == 0 {
+        return None;
+    }
+
+    let result = (|| -> Option<Vec<u8>> {
+        let hbm_color = info.hbmColor;
+        if hbm_color.is_null() {
+            return None;
+        }
+        let mut bmp: BITMAP = unsafe { std::mem::zeroed() };
+        let got = unsafe {
+            GetObjectW(
+                hbm_color,
+                std::mem::size_of::<BITMAP>() as i32,
+                (&mut bmp as *mut BITMAP).cast(),
+            )
+        };
+        if got == 0 || bmp.bmWidth <= 0 || bmp.bmHeight <= 0 {
+            return None;
+        }
+        let w = bmp.bmWidth as u32;
+        let h = bmp.bmHeight as u32;
+        if w > 256 || h > 256 {
+            return None;
+        }
+
+        let hdc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
+        if hdc.is_null() {
+            return None;
+        }
+
+        let mut bi: BITMAPINFO = unsafe { std::mem::zeroed() };
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = w as i32;
+        bi.bmiHeader.biHeight = -(h as i32); // top-down DIB
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+
+        let mut bgra = vec![0u8; (w * h * 4) as usize];
+        let lines = unsafe {
+            GetDIBits(
+                hdc,
+                hbm_color,
+                0,
+                h,
+                bgra.as_mut_ptr().cast(),
+                &mut bi,
+                DIB_RGB_COLORS,
+            )
+        };
+
+        let mut has_alpha = bgra.as_chunks::<4>().0.iter().any(|px| px[3] != 0);
+        // Legacy 24-bit icons store transparency in hbmMask instead of alpha channel
+        if lines > 0 && !has_alpha && !info.hbmMask.is_null() {
+            let mut mask_bgra = vec![0u8; (w * h * 4) as usize];
+            let m_lines = unsafe {
+                GetDIBits(
+                    hdc,
+                    info.hbmMask,
+                    0,
+                    h,
+                    mask_bgra.as_mut_ptr().cast(),
+                    &mut bi,
+                    DIB_RGB_COLORS,
+                )
+            };
+            if m_lines > 0 {
+                for (px, mpx) in bgra
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(mask_bgra.as_chunks::<4>().0.iter())
+                {
+                    // White in mask means transparent, black means opaque
+                    px[3] = if mpx[0] > 128 { 0 } else { 255 };
+                }
+                has_alpha = true;
+            }
+        }
+        unsafe {
+            DeleteDC(hdc);
+        }
+        if lines == 0 {
+            return None;
+        }
+        // Convert BGRA -> RGBA
+        for px in bgra.as_chunks_mut::<4>().0 {
+            px.swap(0, 2);
+            if !has_alpha {
+                px[3] = 255;
+            }
+        }
+        let img = RgbaImage::from_raw(w, h, bgra)?;
+        let out_img = if w != 20 || h != 20 {
+            image::imageops::resize(&img, 20, 20, image::imageops::FilterType::Triangle)
+        } else {
+            img
+        };
+        encode_rgba_to_png(&out_img)
+    })();
+
+    unsafe {
+        if !info.hbmColor.is_null() {
+            DeleteObject(info.hbmColor);
+        }
+        if !info.hbmMask.is_null() {
+            DeleteObject(info.hbmMask);
+        }
+    }
+    result
+}
+
+#[cfg(windows)]
+fn extract_win32_file_icon_png(path: &str, icon_index: i32) -> Option<Vec<u8>> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::{
+        ExtractIconExW, SHFILEINFOW, SHGFI_ICON, SHGFI_SMALLICON, SHGetFileInfoW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, HICON};
+
+    let trimmed = path.trim();
+    if trimmed.is_empty() || !Path::new(trimmed).exists() {
+        return None;
+    }
+
+    // Direct .ico / .png files can be decoded directly via `image` crate (fastest & sharpest)
+    if let Some(ext) = Path::new(trimmed).extension().and_then(|e| e.to_str())
+        && (ext.eq_ignore_ascii_case("ico") || ext.eq_ignore_ascii_case("png"))
+        && let Ok(bytes) = fs::read(trimmed)
+        && let Ok(decoded) = image::load_from_memory(&bytes)
+    {
+        let rgba = decoded.to_rgba8();
+        let resized = image::imageops::resize(&rgba, 20, 20, image::imageops::FilterType::Triangle);
+        if let Some(png) = encode_rgba_to_png(&resized) {
+            return Some(png);
+        }
+    }
+
+    let wide: Vec<u16> = std::ffi::OsStr::new(trimmed)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    // 1. Try ExtractIconExW with exact index (prefer 32x32 large icon downsampled to 20x20 for crispness)
+    let mut h_large: HICON = std::ptr::null_mut();
+    let mut h_small: HICON = std::ptr::null_mut();
+    let count = unsafe { ExtractIconExW(wide.as_ptr(), icon_index, &mut h_large, &mut h_small, 1) };
+    if count > 0 {
+        let png = if !h_large.is_null() {
+            hicon_to_png(h_large)
+        } else {
+            None
+        }
+        .or_else(|| {
+            if !h_small.is_null() {
+                hicon_to_png(h_small)
+            } else {
+                None
+            }
+        });
+        unsafe {
+            if !h_large.is_null() {
+                DestroyIcon(h_large);
+            }
+            if !h_small.is_null() {
+                DestroyIcon(h_small);
+            }
+        }
+        if png.is_some() {
+            return png;
+        }
+    }
+
+    // 2. Fallback to SHGetFileInfoW
+    let mut shfi: SHFILEINFOW = unsafe { std::mem::zeroed() };
+    let ok = unsafe {
+        SHGetFileInfoW(
+            wide.as_ptr(),
+            0,
+            &mut shfi,
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_SMALLICON,
+        )
+    };
+    if ok != 0 && !shfi.hIcon.is_null() {
+        let png = hicon_to_png(shfi.hIcon);
+        unsafe {
+            DestroyIcon(shfi.hIcon);
+        }
+        return png;
+    }
+    None
+}
+
+#[cfg(not(windows))]
+fn extract_win32_file_icon_png(_path: &str, _icon_index: i32) -> Option<Vec<u8>> {
+    None
+}
+
+/// Extract and cache a crisp 20×20 PNG icon for an installed app by its ID.
+pub fn get_app_icon_png(app_id: &str) -> Option<Vec<u8>> {
+    if app_id.is_empty() {
+        return None;
+    }
+    if let Ok(cache) = icon_png_cache().lock()
+        && let Some(entry) = cache.get(app_id)
+    {
+        return entry.clone();
+    }
+
+    let meta = icon_sources_cache()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(app_id).cloned());
+
+    let png = if let Some(m) = meta {
+        if m.source == "store" {
+            find_store_logo_png(&m.install_location)
+        } else {
+            let mut found = None;
+            // 1. DisplayIcon from Registry
+            let (di_path, di_idx) = parse_icon_spec(&m.display_icon);
+            if !di_path.is_empty() {
+                found = extract_win32_file_icon_png(&di_path, di_idx);
+            }
+            // 2. Main .exe inside InstallLocation
+            if found.is_none()
+                && let Some(exe) = find_first_exe_in_dir(&m.install_location)
+            {
+                found = extract_win32_file_icon_png(&exe, 0);
+            }
+            // 3. UninstallString exe (excluding generic msiexec/rundll32)
+            if found.is_none() {
+                let u_exe = extract_exe_from_cmdline(&m.uninstall_string);
+                let low = u_exe.to_ascii_lowercase();
+                if !u_exe.is_empty()
+                    && !low.contains("msiexec")
+                    && !low.contains("rundll32")
+                    && !low.contains("cmd.exe")
+                {
+                    found = extract_win32_file_icon_png(&u_exe, 0);
+                }
+            }
+            found
+        }
+    } else {
+        None
+    };
+
+    if let Ok(mut cache) = icon_png_cache().lock() {
+        cache.insert(app_id.to_string(), png.clone());
+    }
+    png
+}
+
 // ==================== LISTING INSTALLED APPS ====================
 
 #[cfg(windows)]
@@ -785,13 +1246,35 @@ fn scan_win32_apps() -> Vec<InstalledApp> {
                 .unwrap_or_default()
                 .trim()
                 .to_string();
-            let size_kb: u64 = sk.get_value::<u32, _>("EstimatedSize").unwrap_or(0) as u64;
+            let mut size_kb: u64 = sk.get_value::<u32, _>("EstimatedSize").unwrap_or(0) as u64;
+            if size_kb == 0 && !install_location.is_empty() {
+                size_kb = estimate_dir_size_kb_fast(&install_location);
+            }
             let raw_date: String = sk.get_value("InstallDate").unwrap_or_default();
-            let install_date = normalize_install_date(&raw_date);
+            let mut install_date = normalize_install_date(&raw_date);
+            if install_date.is_empty() {
+                install_date = fallback_date_from_paths(
+                    &install_location,
+                    &display_icon,
+                    &effective_uninstall,
+                );
+            }
 
             let (protected, protected_reason) = classify_protected_app(&display_name, &publisher);
             let id = format!("win32:{tag}:{subkey_name}");
             let full_reg_path = format!(r"{sub_root}\{subkey_name}");
+
+            if let Ok(mut ic) = icon_sources_cache().lock() {
+                ic.insert(
+                    id.clone(),
+                    IconSourceMeta {
+                        display_icon: display_icon.clone(),
+                        install_location: install_location.clone(),
+                        uninstall_string: effective_uninstall.clone(),
+                        source: "desktop".to_string(),
+                    },
+                );
+            }
 
             let app = InstalledApp {
                 id,
@@ -916,8 +1399,21 @@ fn scan_store_apps() -> Vec<InstalledApp> {
             .trim()
             .to_string();
         let (protected, protected_reason) = classify_protected_app(&raw_name, &publisher);
+        let id = format!("store:{pkg_full}");
+        let install_date = fallback_date_from_paths(&install_location, "", "");
+        if let Ok(mut ic) = icon_sources_cache().lock() {
+            ic.insert(
+                id.clone(),
+                IconSourceMeta {
+                    display_icon: String::new(),
+                    install_location: install_location.clone(),
+                    uninstall_string: pkg_full.clone(),
+                    source: "store".to_string(),
+                },
+            );
+        }
         apps.push(InstalledApp {
-            id: format!("store:{pkg_full}"),
+            id,
             name: if pretty_name != raw_name {
                 format!("{pretty_name} ({raw_name})")
             } else {
@@ -931,7 +1427,7 @@ fn scan_store_apps() -> Vec<InstalledApp> {
             version,
             size_kb: 0,
             size_human: "—".to_string(),
-            install_date: String::new(),
+            install_date,
             install_location,
             uninstall_string: pkg_full.clone(),
             source: "store".to_string(),

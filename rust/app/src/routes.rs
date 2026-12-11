@@ -159,6 +159,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/startup", get(api_tools_startup))
         .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
         .route("/api/tools/uninstaller", get(api_tools_uninstaller))
+        .route("/api/tools/uninstaller/icon", get(api_tools_uninstaller_icon))
         .route(
             "/api/tools/uninstaller/uninstall",
             post(api_tools_uninstaller_uninstall),
@@ -2676,6 +2677,31 @@ async fn api_tools_uninstaller(
         StatusCode::OK,
         serde_json::to_value(rep).unwrap_or(json!({ "ok": false })),
     )
+}
+
+async fn api_tools_uninstaller_icon(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let app_id = qs.get("id").cloned().unwrap_or_default();
+    let png = tokio::task::spawn_blocking(move || crate::app_uninstaller::get_app_icon_png(&app_id))
+        .await
+        .ok()
+        .flatten();
+    match png {
+        Some(bytes) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "image/png")
+            .header(header::CACHE_CONTROL, "private, max-age=3600")
+            .body(Body::from(bytes))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 async fn api_tools_uninstaller_uninstall(

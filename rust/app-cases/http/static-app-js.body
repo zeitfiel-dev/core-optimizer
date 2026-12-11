@@ -181,22 +181,26 @@
 
       uninst_title: 'App Uninstaller',
       uninst_sub: 'Uninstall apps cleanly, scan leftover files & registry keys, or force-remove stubborn entries.',
-      uninst_desktop: 'Desktop Apps',
+      uninst_desktop: 'Desktop',
       uninst_store: 'Microsoft Store',
-      uninst_search_ph: 'Search application or publisher...',
-      uninst_sort_name: 'Name (A–Z)',
-      uninst_sort_size: 'Size (Largest)',
-      uninst_sort_date: 'Install Date (Newest)',
-      uninst_count_summary: '{n} apps • {size}',
+      uninst_search_ph: 'Type to filter programs...',
+      uninst_col_name: 'Program Name',
+      uninst_col_size: 'Size',
+      uninst_col_date: 'Installed On',
+      uninst_footer_total: '{n} programs of {size} total size',
+      uninst_footer_hint: 'Right-click or use buttons • Double-click to uninstall',
       uninst_empty: 'No matching installed applications found.',
       uninst_btn_uninstall: 'Uninstall',
-      uninst_btn_force: 'Force Remove',
-      uninst_btn_folder: 'Folder',
+      uninst_btn_force: 'Force Removal',
+      uninst_btn_scan_lo: 'Scan Leftovers',
+      uninst_btn_folder: 'Install Folder',
+      uninst_btn_copy_reg: 'Copy Registry Path',
+      uninst_reg_copied: 'Registry path copied to clipboard.',
       uninst_protected_badge: 'System / Driver',
       uninst_launching: 'Launching official uninstaller for "{name}" — waiting for it to finish...',
       uninst_scanning_force: 'Scanning install folder, AppData, and registry for "{name}"...',
       uninst_modal_post: 'Leftover Scan — {name}',
-      uninst_modal_force: 'Force Remove — {name}',
+      uninst_modal_force: 'Force Removal — {name}',
       uninst_perm_notice: 'Permanent deletion: Selected folders, files, and registry keys are deleted directly (no Recycle Bin or backup).',
       uninst_kill_procs: 'Close running processes in app folder: {procs}',
       uninst_rescan: 'Rescan Leftovers',
@@ -520,17 +524,21 @@
 
       uninst_title: 'Uygulama Kaldırıcı',
       uninst_sub: 'Uygulamaları kaldırın, kalan dosya ve kayıt defteri artıklarını temizleyin veya bozuk girişleri zorla silin.',
-      uninst_desktop: 'Masaüstü Uygulamaları',
+      uninst_desktop: 'Masaüstü',
       uninst_store: 'Microsoft Store',
-      uninst_search_ph: 'Uygulama veya yayıncı ara...',
-      uninst_sort_name: 'Ada göre (A–Z)',
-      uninst_sort_size: 'Boyuta göre (En Büyük)',
-      uninst_sort_date: 'Tarihe göre (En Yeni)',
-      uninst_count_summary: '{n} uygulama • {size}',
+      uninst_search_ph: 'Aranacak programı yazın...',
+      uninst_col_name: 'Program Adı',
+      uninst_col_size: 'Boyut',
+      uninst_col_date: 'Kurulum Tarihi',
+      uninst_footer_total: '{n} programın toplam boyutu {size}',
+      uninst_footer_hint: 'Sağ tık: Eylemler • Çift tık: Kaldır',
       uninst_empty: 'Eşleşen yüklü uygulama bulunamadı.',
       uninst_btn_uninstall: 'Kaldır',
       uninst_btn_force: 'Zorla Kaldır',
-      uninst_btn_folder: 'Klasör',
+      uninst_btn_scan_lo: 'Kalıntı Tara',
+      uninst_btn_folder: 'Kurulum Klasörü',
+      uninst_btn_copy_reg: 'Kayıt Defteri Yolunu Kopyala',
+      uninst_reg_copied: 'Kayıt defteri yolu panoya kopyalandı.',
       uninst_protected_badge: 'Sistem / Sürücü',
       uninst_launching: '"{name}" kaldırıcısı başlatıldı — tamamlanması bekleniyor...',
       uninst_scanning_force: '"{name}" için kurulum klasörü, AppData ve kayıt defteri taranıyor...',
@@ -731,6 +739,8 @@
     uninstSource: 'desktop',
     uninstSearch: '',
     uninstSort: 'name',
+    uninstSortDir: 'asc',
+    uninstSelectedId: '',
     uninstModalCtx: null,
     optProfile: 'balanced',
     toolsCache: {},
@@ -2841,185 +2851,337 @@
     });
   }
 
-  // ---- Tool 2b: App Uninstaller (Geek Uninstaller-style: Uninstall + Leftovers + Force Remove) ----
-  function formatMbTotal(mb) {
-    if (!mb || mb <= 0) return '—';
-    return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(0)} MB`;
+  // ---- Tool 2b: App Uninstaller (Geek Uninstaller-style compact table with native icons & right-click menu) ----
+  const FALLBACK_APP_SVG = '<svg class="geek-app-ico-fallback" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" fill="currentColor" fill-opacity="0.14"/><path d="M2 5.5h12"/></svg>';
+
+  function formatUninstSizeKb(kb) {
+    if (!kb || kb <= 0) return '';
+    const dec = state.lang === 'tr' ? ',' : '.';
+    const fmt = (val, digits) => val.toFixed(digits).replace('.', dec);
+    if (kb >= 1024 * 1024) {
+      const gb = kb / (1024 * 1024);
+      return `${fmt(gb, gb >= 100 ? 0 : gb >= 10 ? 1 : 2)} GB`;
+    }
+    if (kb >= 1024) {
+      const mb = kb / 1024;
+      return `${fmt(mb, mb >= 100 ? 0 : mb >= 10 ? 1 : 2)} MB`;
+    }
+    return `${Math.round(kb)} KB`;
+  }
+
+  function formatUninstDate(isoDate) {
+    if (!isoDate || isoDate.length < 10) return '';
+    const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return isoDate;
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthsTr = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const dd = String(d).padStart(2, '0');
+    if (state.lang === 'tr') return `${dd} ${monthsTr[m - 1] || m} ${y}`;
+    return `${monthsEn[m - 1] || m} ${dd}, ${y}`;
+  }
+
+  function closeGeekContextMenu() {
+    const old = document.getElementById('geekCtxMenu');
+    if (old) old.remove();
+  }
+
+  function triggerAppUninstall(app) {
+    if (!app) return;
+    closeGeekContextMenu();
+    state.localScanActive = true;
+    updateGlobalScanBar(true, 45, t('uninst_launching', { name: app.name }), '');
+    toast(t('uninst_launching', { name: app.name }), 'ok');
+    api('/api/tools/uninstaller/uninstall', {
+      method: 'POST',
+      body: { app_id: app.id },
+    }).then((res) => {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+      openUninstallerLeftoverModal(app, res.leftovers, 'post_uninstall', res.message);
+      delete state.toolsCache.uninstaller;
+      loadToolView('uninstaller', true);
+    }).catch(() => {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+      toast(t('err_request'), 'bad');
+    });
+  }
+
+  function triggerAppForceOrScan(app, mode) {
+    if (!app) return;
+    closeGeekContextMenu();
+    if (mode === 'force_remove' && app.protected) {
+      toast(app.protected_reason || t('uninst_protected_badge'), 'warn');
+      return;
+    }
+    state.localScanActive = true;
+    updateGlobalScanBar(true, 55, t('uninst_scanning_force', { name: app.name }), app.install_location || '');
+    api('/api/tools/uninstaller/leftovers', {
+      method: 'POST',
+      body: {
+        app_id: app.id,
+        mode,
+        app_name: app.name,
+        publisher: app.publisher,
+        install_location: app.install_location,
+        source: app.source,
+      },
+    }).then((repLo) => {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+      openUninstallerLeftoverModal(app, repLo, mode, repLo.message);
+    }).catch(() => {
+      state.localScanActive = false;
+      updateGlobalScanBar(false);
+      toast(t('err_request'), 'bad');
+    });
+  }
+
+  function showGeekContextMenu(x, y, app) {
+    closeGeekContextMenu();
+    if (!app) return;
+    const menu = document.createElement('div');
+    menu.id = 'geekCtxMenu';
+    menu.className = 'geek-ctx-menu';
+    const regFull = app.reg_hive && app.reg_key_path ? `${app.reg_hive}\\${app.reg_key_path}` : '';
+    menu.innerHTML = `
+      <button type="button" class="geek-ctx-item primary" data-act="uninstall">${esc(t('uninst_btn_uninstall'))}</button>
+      <button type="button" class="geek-ctx-item danger" data-act="force" ${app.protected ? `disabled title="${esc(app.protected_reason)}"` : ''}>${esc(t('uninst_btn_force'))}</button>
+      <button type="button" class="geek-ctx-item" data-act="scan">${esc(t('uninst_btn_scan_lo'))}</button>
+      <div class="geek-ctx-sep"></div>
+      <button type="button" class="geek-ctx-item" data-act="folder" ${!app.install_location ? 'disabled' : ''}>${esc(t('uninst_btn_folder'))}</button>
+      <button type="button" class="geek-ctx-item" data-act="copyreg" ${!regFull ? 'disabled' : ''}>${esc(t('uninst_btn_copy_reg'))}</button>
+    `;
+    document.body.appendChild(menu);
+    const mw = menu.offsetWidth || 195;
+    const mh = menu.offsetHeight || 175;
+    const left = Math.min(x, window.innerWidth - mw - 10);
+    const top = Math.min(y, window.innerHeight - mh - 10);
+    menu.style.left = `${Math.max(8, left)}px`;
+    menu.style.top = `${Math.max(8, top)}px`;
+
+    menu.querySelectorAll('.geek-ctx-item').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const act = btn.dataset.act;
+        closeGeekContextMenu();
+        if (act === 'uninstall') triggerAppUninstall(app);
+        else if (act === 'force') triggerAppForceOrScan(app, 'force_remove');
+        else if (act === 'scan') triggerAppForceOrScan(app, 'post_uninstall');
+        else if (act === 'folder' && app.install_location) {
+          try { await api('/api/tools/open-path', { method: 'POST', body: { path: app.install_location } }); } catch (_) {}
+        } else if (act === 'copyreg' && regFull) {
+          try { await navigator.clipboard.writeText(regFull); toast(t('uninst_reg_copied'), 'ok'); } catch (_) {}
+        }
+      });
+    });
   }
 
   function renderUninstallerTool(stage, rep) {
+    closeGeekContextMenu();
     const apps = rep.apps || [];
-    const q = state.uninstSearch.trim().toLowerCase();
-    let filtered = apps.filter((a) => {
-      if (!q) return true;
-      return `${a.name} ${a.publisher} ${a.version} ${a.install_location}`.toLowerCase().includes(q);
-    });
-
-    if (state.uninstSort === 'size') {
-      filtered = [...filtered].sort((a, b) => (b.size_kb || 0) - (a.size_kb || 0) || a.name.localeCompare(b.name));
-    } else if (state.uninstSort === 'date') {
-      filtered = [...filtered].sort((a, b) => (b.install_date || '').localeCompare(a.install_date || '') || a.name.localeCompare(b.name));
-    } else {
-      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    const totalSizeLabel = formatMbTotal(rep.total_size_mb || 0);
     const appMap = new Map(apps.map((a) => [a.id, a]));
 
-    const rowsHtml = filtered.map((a) => {
-      const metaParts = [a.publisher];
-      if (a.install_date) metaParts.push(a.install_date);
-      if (a.size_human && a.size_human !== '—') metaParts.push(a.size_human);
-      return `
-        <div class="list-row uninst-row">
-          <div class="row-main">
-            <div class="row-title">
-              <span>${esc(a.name)}</span>
-              ${a.version ? `<span class="badge-pill">v${esc(a.version)}</span>` : ''}
-              <span class="badge-pill">${esc(a.arch)}</span>
-              ${a.protected ? `<span class="badge-pill warn" title="${esc(a.protected_reason)}">${esc(t('uninst_protected_badge'))}</span>` : ''}
-            </div>
-            <div class="row-sub">${esc(metaParts.join(' • '))}</div>
-            ${a.install_location ? `<div class="startup-cmd-line">${esc(a.install_location)}</div>` : ''}
-          </div>
-          <div class="row-actions uninst-actions">
-            ${a.install_location
-              ? `<button type="button" class="btn-ghost sm" data-uninst-open="${esc(a.install_location)}" title="${esc(a.install_location)}">${esc(t('uninst_btn_folder'))}</button>`
-              : ''}
-            <button type="button" class="btn-secondary sm" data-uninst-run="${esc(a.id)}">${esc(t('uninst_btn_uninstall'))}</button>
-            ${a.protected
-              ? `<button type="button" class="btn-danger sm" disabled title="${esc(a.protected_reason)}">${esc(t('uninst_btn_force'))}</button>`
-              : `<button type="button" class="btn-danger sm" data-uninst-force="${esc(a.id)}">${esc(t('uninst_btn_force'))}</button>`}
-          </div>
-        </div>`;
-    }).join('');
-
     stage.innerHTML = `
-      <div class="stack-md">
-        <div class="section-head compact">
-          <div>
-            <h2>${esc(t('uninst_title'))}</h2>
-            <p class="muted sm">${esc(t('uninst_sub'))}</p>
-          </div>
-          <div class="head-actions">
-            <span class="badge-pill blue">${esc(t('uninst_count_summary', { n: filtered.length, size: totalSizeLabel }))}</span>
-            <button type="button" class="btn-secondary sm" id="uninstRefreshBtn">${esc(t('btn_refresh'))}</button>
-          </div>
-        </div>
-
-        <div class="uninst-toolbar">
-          <div class="seg-group" role="group">
+      <div class="geek-shell">
+        <div class="geek-topbar">
+          <div class="seg-group geek-seg" role="group">
             <button type="button" class="seg-btn ${state.uninstSource === 'desktop' ? 'active' : ''}" data-uninst-src="desktop">${esc(t('uninst_desktop'))}</button>
             <button type="button" class="seg-btn ${state.uninstSource === 'store' ? 'active' : ''}" data-uninst-src="store">${esc(t('uninst_store'))}</button>
           </div>
-          <input type="search" class="startup-search-input uninst-search" id="uninstSearchInp" value="${esc(state.uninstSearch)}" placeholder="${esc(t('uninst_search_ph'))}">
-          <select class="auto-cap-select" id="uninstSortSel">
-            <option value="name" ${state.uninstSort === 'name' ? 'selected' : ''}>${esc(t('uninst_sort_name'))}</option>
-            <option value="size" ${state.uninstSort === 'size' ? 'selected' : ''}>${esc(t('uninst_sort_size'))}</option>
-            <option value="date" ${state.uninstSort === 'date' ? 'selected' : ''}>${esc(t('uninst_sort_date'))}</option>
-          </select>
+          <div class="geek-actions-bar">
+            <button type="button" class="btn-secondary xs" id="geekActUninstall" disabled>${esc(t('uninst_btn_uninstall'))}</button>
+            <button type="button" class="btn-danger xs" id="geekActForce" disabled>${esc(t('uninst_btn_force'))}</button>
+            <button type="button" class="btn-ghost xs" id="geekActFolder" disabled>${esc(t('uninst_btn_folder'))}</button>
+            <button type="button" class="btn-ghost xs" id="uninstRefreshBtn">${esc(t('btn_refresh'))}</button>
+          </div>
         </div>
 
-        <div class="clean-list">${rowsHtml || `<div class="muted">${esc(t('uninst_empty'))}</div>`}</div>
+        <div class="geek-table-wrap">
+          <div class="geek-thead">
+            <button type="button" class="geek-th left" data-sort="name" id="geekThName">${esc(t('uninst_col_name'))} <span class="geek-sort-ind"></span></button>
+            <button type="button" class="geek-th right" data-sort="size" id="geekThSize">${esc(t('uninst_col_size'))} <span class="geek-sort-ind"></span></button>
+            <button type="button" class="geek-th right" data-sort="date" id="geekThDate">${esc(t('uninst_col_date'))} <span class="geek-sort-ind"></span></button>
+          </div>
+          <div class="geek-tbody" id="geekTbody" role="listbox"></div>
+        </div>
+
+        <div class="geek-search-wrap">
+          <input type="search" class="geek-search-input" id="uninstSearchInp" value="${esc(state.uninstSearch)}" placeholder="${esc(t('uninst_search_ph'))}" autocomplete="off">
+        </div>
+
+        <div class="geek-statusbar">
+          <span id="geekStatusTotal"></span>
+          <span class="muted" id="geekStatusHint">${esc(t('uninst_footer_hint'))}</span>
+        </div>
       </div>`;
 
-    const refreshBtn = $('uninstRefreshBtn');
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', () => {
-        delete state.toolsCache.uninstaller;
-        loadToolView('uninstaller', true);
+    const syncActionButtons = () => {
+      const sel = appMap.get(state.uninstSelectedId) || null;
+      const bUn = $('geekActUninstall');
+      const bFo = $('geekActForce');
+      const bFl = $('geekActFolder');
+      if (bUn) bUn.disabled = !sel;
+      if (bFo) {
+        bFo.disabled = !sel || Boolean(sel.protected);
+        bFo.title = sel && sel.protected ? sel.protected_reason : '';
+      }
+      if (bFl) bFl.disabled = !sel || !sel.install_location;
+    };
+
+    const renderRows = () => {
+      const q = state.uninstSearch.trim().toLowerCase();
+      let list = apps.filter((a) => {
+        if (!q) return true;
+        return `${a.name} ${a.publisher} ${a.version}`.toLowerCase().includes(q);
       });
-    }
+
+      const dir = state.uninstSortDir === 'desc' ? -1 : 1;
+      list = [...list].sort((a, b) => {
+        if (state.uninstSort === 'size') {
+          return (((a.size_kb || 0) - (b.size_kb || 0)) * dir) || a.name.localeCompare(b.name);
+        }
+        if (state.uninstSort === 'date') {
+          return ((a.install_date || '').localeCompare(b.install_date || '') * dir) || a.name.localeCompare(b.name);
+        }
+        return a.name.localeCompare(b.name) * dir;
+      });
+
+      if (!list.some((a) => a.id === state.uninstSelectedId)) {
+        state.uninstSelectedId = list.length ? list[0].id : '';
+      }
+
+      // Update sort chevrons in header
+      stage.querySelectorAll('.geek-th').forEach((th) => {
+        const ind = th.querySelector('.geek-sort-ind');
+        if (!ind) return;
+        if (th.dataset.sort === state.uninstSort) {
+          ind.textContent = state.uninstSortDir === 'asc' ? '▾' : '▴';
+          th.classList.add('sorted');
+        } else {
+          ind.textContent = '';
+          th.classList.remove('sorted');
+        }
+      });
+
+      const tbody = $('geekTbody');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = `<div class="geek-empty">${esc(t('uninst_empty'))}</div>`;
+      } else {
+        tbody.innerHTML = list.map((a) => {
+          const isSel = a.id === state.uninstSelectedId;
+          const archTag = a.arch === '32-bit' ? ' (32-bit)' : '';
+          const iconUrl = `/api/tools/uninstaller/icon?id=${encodeURIComponent(a.id)}&token=${encodeURIComponent(TOKEN)}`;
+          const sizeTxt = formatUninstSizeKb(a.size_kb);
+          const dateTxt = formatUninstDate(a.install_date);
+          const tip = [a.name, a.version ? `v${a.version}` : '', a.publisher !== '—' ? a.publisher : '', a.install_location || ''].filter(Boolean).join(' • ');
+          return `
+            <div class="geek-row ${isSel ? 'selected' : ''}" data-app-id="${esc(a.id)}" role="option" aria-selected="${isSel ? 'true' : 'false'}" title="${esc(tip)}">
+              <div class="geek-cell-name">
+                <span class="geek-ico-slot">${FALLBACK_APP_SVG}<img class="geek-app-ico" src="${iconUrl}" width="16" height="16" loading="lazy" alt="" onload="this.classList.add('loaded')" onerror="this.remove()"></span>
+                <span class="geek-app-title">${esc(a.name)}</span>${archTag ? `<span class="geek-arch-tag">${esc(archTag)}</span>` : ''}${a.protected ? `<span class="geek-lock-tag" title="${esc(a.protected_reason)}">• ${esc(t('uninst_protected_badge'))}</span>` : ''}
+              </div>
+              <div class="geek-cell-size">${esc(sizeTxt)}</div>
+              <div class="geek-cell-date">${esc(dateTxt)}</div>
+            </div>`;
+        }).join('');
+
+        tbody.querySelectorAll('.geek-row').forEach((row) => {
+          const id = row.dataset.appId;
+          row.addEventListener('click', () => {
+            closeGeekContextMenu();
+            state.uninstSelectedId = id;
+            tbody.querySelectorAll('.geek-row.selected').forEach((r) => {
+              r.classList.remove('selected');
+              r.setAttribute('aria-selected', 'false');
+            });
+            row.classList.add('selected');
+            row.setAttribute('aria-selected', 'true');
+            syncActionButtons();
+          });
+          row.addEventListener('dblclick', () => {
+            const app = appMap.get(id);
+            if (app) triggerAppUninstall(app);
+          });
+          row.addEventListener('contextmenu', (ev) => {
+            ev.preventDefault();
+            state.uninstSelectedId = id;
+            tbody.querySelectorAll('.geek-row.selected').forEach((r) => r.classList.remove('selected'));
+            row.classList.add('selected');
+            syncActionButtons();
+            showGeekContextMenu(ev.clientX, ev.clientY, appMap.get(id));
+          });
+        });
+      }
+
+      const totalKb = list.reduce((acc, a) => acc + (a.size_kb || 0), 0);
+      const totalStr = formatUninstSizeKb(totalKb) || '0 MB';
+      const statusEl = $('geekStatusTotal');
+      if (statusEl) {
+        statusEl.textContent = t('uninst_footer_total', { n: list.length, size: totalStr });
+      }
+      syncActionButtons();
+    };
+
+    // Wire header sort buttons
+    stage.querySelectorAll('.geek-th').forEach((th) => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.sort;
+        if (state.uninstSort === col) {
+          state.uninstSortDir = state.uninstSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.uninstSort = col;
+          state.uninstSortDir = col === 'name' ? 'asc' : 'desc';
+        }
+        renderRows();
+      });
+    });
+
+    // Source tabs
     stage.querySelectorAll('[data-uninst-src]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const src = btn.dataset.uninstSrc;
         if (src && src !== state.uninstSource) {
           state.uninstSource = src;
+          state.uninstSelectedId = '';
           delete state.toolsCache.uninstaller;
           loadToolView('uninstaller', true);
         }
       });
     });
+
+    // Top action buttons
+    if ($('geekActUninstall')) {
+      $('geekActUninstall').addEventListener('click', () => triggerAppUninstall(appMap.get(state.uninstSelectedId)));
+    }
+    if ($('geekActForce')) {
+      $('geekActForce').addEventListener('click', () => triggerAppForceOrScan(appMap.get(state.uninstSelectedId), 'force_remove'));
+    }
+    if ($('geekActFolder')) {
+      $('geekActFolder').addEventListener('click', async () => {
+        const sel = appMap.get(state.uninstSelectedId);
+        if (sel && sel.install_location) {
+          try { await api('/api/tools/open-path', { method: 'POST', body: { path: sel.install_location } }); } catch (_) {}
+        }
+      });
+    }
+    if ($('uninstRefreshBtn')) {
+      $('uninstRefreshBtn').addEventListener('click', () => {
+        delete state.toolsCache.uninstaller;
+        loadToolView('uninstaller', true);
+      });
+    }
+
+    // Live filter input (only re-renders rows, never loses focus!)
     const searchInp = $('uninstSearchInp');
     if (searchInp) {
       searchInp.addEventListener('input', () => {
         state.uninstSearch = searchInp.value;
-        renderUninstallerTool(stage, rep);
-        const inp = $('uninstSearchInp');
-        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        renderRows();
       });
     }
-    const sortSel = $('uninstSortSel');
-    if (sortSel) {
-      sortSel.addEventListener('change', () => {
-        state.uninstSort = sortSel.value;
-        renderUninstallerTool(stage, rep);
-      });
-    }
-    stage.querySelectorAll('[data-uninst-open]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        try {
-          await api('/api/tools/open-path', { method: 'POST', body: { path: btn.dataset.uninstOpen } });
-        } catch (_) {}
-      });
-    });
-    stage.querySelectorAll('[data-uninst-run]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const app = appMap.get(btn.dataset.uninstRun);
-        if (!app) return;
-        btn.disabled = true;
-        state.localScanActive = true;
-        updateGlobalScanBar(true, 45, t('uninst_launching', { name: app.name }), '');
-        toast(t('uninst_launching', { name: app.name }), 'ok');
-        try {
-          const res = await api('/api/tools/uninstaller/uninstall', {
-            method: 'POST',
-            body: { app_id: app.id },
-          });
-          state.localScanActive = false;
-          updateGlobalScanBar(false);
-          openUninstallerLeftoverModal(app, res.leftovers, 'post_uninstall', res.message);
-          delete state.toolsCache.uninstaller;
-          loadToolView('uninstaller', true);
-        } catch (_) {
-          state.localScanActive = false;
-          updateGlobalScanBar(false);
-          btn.disabled = false;
-          toast(t('err_request'), 'bad');
-        }
-      });
-    });
-    stage.querySelectorAll('[data-uninst-force]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const app = appMap.get(btn.dataset.uninstForce);
-        if (!app) return;
-        btn.disabled = true;
-        state.localScanActive = true;
-        updateGlobalScanBar(true, 55, t('uninst_scanning_force', { name: app.name }), app.install_location || '');
-        try {
-          const repLo = await api('/api/tools/uninstaller/leftovers', {
-            method: 'POST',
-            body: {
-              app_id: app.id,
-              mode: 'force_remove',
-              app_name: app.name,
-              publisher: app.publisher,
-              install_location: app.install_location,
-              source: app.source,
-            },
-          });
-          state.localScanActive = false;
-          updateGlobalScanBar(false);
-          btn.disabled = false;
-          openUninstallerLeftoverModal(app, repLo, 'force_remove', repLo.message);
-        } catch (_) {
-          state.localScanActive = false;
-          updateGlobalScanBar(false);
-          btn.disabled = false;
-          toast(t('err_request'), 'bad');
-        }
-      });
-    });
+
+    renderRows();
   }
 
   function renderUninstallerModalList() {
@@ -3959,6 +4121,12 @@
     if ($('uninstModalCloseBtn')) $('uninstModalCloseBtn').addEventListener('click', () => $('uninstallerModal').close(''));
     if ($('uninstRescanBtn')) $('uninstRescanBtn').addEventListener('click', rescanCurrentUninstallerModal);
     if ($('uninstPurgeBtn')) $('uninstPurgeBtn').addEventListener('click', executeUninstallerPurge);
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest || !e.target.closest('#geekCtxMenu')) closeGeekContextMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeGeekContextMenu();
+    });
     if ($('explainCloseBtn')) $('explainCloseBtn').addEventListener('click', () => $('explainModal').close(''));
     if ($('diagCloseBtn')) $('diagCloseBtn').addEventListener('click', () => $('diagReportModal').close(''));
     if ($('diagCopyBtn')) {
