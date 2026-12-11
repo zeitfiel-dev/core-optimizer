@@ -33,6 +33,21 @@
       </div>
     </header>
 
+    <!-- Live Animated Scan Progress Bar (Shown only while scanning) -->
+    <div class="scan-progress-banner hidden" id="globalScanBar" role="status" aria-live="polite">
+      <div class="scan-banner-top">
+        <div class="scan-banner-left">
+          <span class="scan-spinner"><i data-ci="refresh"></i></span>
+          <strong id="globalScanLabel" data-i18n="status_scanning">Scanning...</strong>
+          <span class="muted sm scan-banner-path" id="globalScanPath"></span>
+        </div>
+        <span class="badge-pill blue" id="globalScanPct">0%</span>
+      </div>
+      <div class="scan-bar-track">
+        <div class="scan-bar-fill" id="globalScanFill"></div>
+      </div>
+    </div>
+
     <!-- Main Views -->
     <main class="main-stage" id="mainStage">
       <!-- ==================== VIEW 1: OVERVIEW (ZERO-SCROLL LANDING) ==================== -->

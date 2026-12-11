@@ -47,6 +47,9 @@
       kpi_in_use: 'In use',
       kpi_system_drive: 'System drive',
       status_scanning: 'Scanning...',
+      scan_done_toast: 'System scan complete — Health Score: {score}/100',
+      scan_c_starting: 'Scanning drive C:, caches, and SSD health...',
+      scan_c_done_toast: 'Drive C: rescan complete — {n} item(s) refreshed.',
       status_good: 'Healthy',
       status_fair: 'Needs attention',
       status_poor: 'Action recommended',
@@ -334,6 +337,9 @@
       kpi_in_use: 'Kullanımda',
       kpi_system_drive: 'Sistem diski',
       status_scanning: 'Taranıyor...',
+      scan_done_toast: 'Sistem taraması tamamlandı — Sağlık Puanı: {score}/100',
+      scan_c_starting: 'C: sürücüsü, önbellekler ve SSD sağlığı taranıyor...',
+      scan_c_done_toast: 'C: taraması tamamlandı — {n} öğe güncellendi.',
       status_good: 'Sağlıklı',
       status_fair: 'İyileştirilebilir',
       status_poor: 'Müdahale önerilir',
@@ -604,6 +610,9 @@
     isScanning: false,
     scanPct: 0,
     scanMsg: '',
+    scanPath: '',
+    localScanActive: false,
+    fastScanTimer: null,
     cleanupItems: [],
     selectedCleanupIds: new Set(),
     selectedDupKeys: new Set(),
@@ -921,16 +930,52 @@
     const scanInline = $('scanInlineStatus');
     const scanBtn = $('quickScanBtn');
     if (scanInline) {
-      if (state.isScanning) {
-        scanInline.textContent = `${t('btn_scanning')} ${state.scanPct || 0}%`;
-        scanInline.classList.remove('hidden');
-      } else {
-        scanInline.classList.add('hidden');
-      }
+      scanInline.classList.add('hidden');
     }
     if (scanBtn) {
       scanBtn.disabled = state.isScanning;
+      scanBtn.classList.toggle('is-spinning', state.isScanning);
     }
+    if (!state.localScanActive) {
+      updateGlobalScanBar(state.isScanning, state.scanPct, state.scanMsg || t('status_scanning'), state.scanPath || '');
+    }
+  }
+
+  let hideScanBarTimer = null;
+  function updateGlobalScanBar(visible, pct, label, pathTxt = '') {
+    const bar = $('globalScanBar');
+    if (!bar) return;
+    if (hideScanBarTimer) { clearTimeout(hideScanBarTimer); hideScanBarTimer = null; }
+    if (!visible) {
+      bar.classList.add('hidden');
+      return;
+    }
+    const clamped = Math.min(100, Math.max(4, Math.round(Number(pct) || 0)));
+    bar.classList.remove('hidden');
+    if ($('globalScanLabel')) $('globalScanLabel').textContent = label || t('status_scanning');
+    if ($('globalScanPath')) $('globalScanPath').textContent = pathTxt || '';
+    if ($('globalScanPct')) $('globalScanPct').textContent = `${clamped}%`;
+    if ($('globalScanFill')) $('globalScanFill').style.width = `${clamped}%`;
+  }
+
+  function finishGlobalScanBar(label) {
+    updateGlobalScanBar(true, 100, label, '');
+    hideScanBarTimer = setTimeout(() => {
+      if (!state.isScanning && !state.localScanActive) {
+        updateGlobalScanBar(false, 0, '', '');
+      }
+    }, 900);
+  }
+
+  function ensureFastScanPolling() {
+    if (state.fastScanTimer) return;
+    state.fastScanTimer = setInterval(async () => {
+      await pollLive();
+      if (!state.isScanning) {
+        clearInterval(state.fastScanTimer);
+        state.fastScanTimer = null;
+      }
+    }, 350);
   }
 
   function renderRestoreOriginalVisibility() {
@@ -2650,6 +2695,7 @@
       state.isScanning = Boolean(res.is_scanning);
       state.scanPct = res.scan_pct || 0;
       state.scanMsg = res.scan_msg || '';
+      state.scanPath = res.scan_path || '';
       state.guardEnabled = Boolean(res.guard_enabled);
       state.activeCapsuleId = res.active_capsule_id || '';
       state.originalBaseline = res.original_baseline || null;
@@ -2665,6 +2711,12 @@
           renderCleanupList();
         }
         renderHome();
+        if (wasScanning && !state.isScanning) {
+          const sc = state.scan ? state.scan.health_score : 100;
+          const doneMsg = t('scan_done_toast', { score: sc });
+          finishGlobalScanBar(doneMsg);
+          toast(doneMsg, 'ok');
+        }
       } else {
         renderMetrics();
         renderRestoreOriginalVisibility();
@@ -2684,8 +2736,11 @@
         try {
           await api('/api/scan/start', { method: 'POST' });
           state.isScanning = true;
-          state.scanPct = 5;
+          state.scanPct = 8;
+          state.scanMsg = t('status_scanning');
+          state.scanPath = 'C:\\';
           renderMetrics();
+          ensureFastScanPolling();
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
     }
@@ -2804,6 +2859,11 @@
     }
     if ($('cleanupScanBtn')) {
       $('cleanupScanBtn').addEventListener('click', async () => {
+        const btn = $('cleanupScanBtn');
+        btn.disabled = true;
+        btn.classList.add('is-spinning');
+        state.localScanActive = true;
+        updateGlobalScanBar(true, 18, t('scan_c_starting'), 'C:\\');
         try {
           const res = await api('/api/cleanup/scan');
           state.cleanupItems = res.items || [];
@@ -2811,7 +2871,36 @@
           syncDefaultCleanupSelection();
           renderCleanupList();
           renderBackups();
-        } catch (_) { toast(t('err_request'), 'bad'); }
+          updateGlobalScanBar(true, 62, t('scan_c_starting'), 'C:\\');
+
+          if (state.activeCleanTab === 'storage') {
+            await loadStorageRadar(true);
+          } else if (state.activeCleanTab === 'downloads') {
+            await loadDownloadsLifecycle(true);
+          } else if (state.activeCleanTab === 'devdisks') {
+            await loadDevDisks(true);
+          } else if (state.activeCleanTab === 'duplicates') {
+            await api('/api/scan/start', { method: 'POST' });
+            state.isScanning = true;
+            state.scanPct = 20;
+            ensureFastScanPolling();
+          }
+
+          await new Promise((r) => setTimeout(r, 260));
+          const doneMsg = t('scan_c_done_toast', { n: state.cleanupItems.length });
+          state.localScanActive = false;
+          if (!state.isScanning) {
+            finishGlobalScanBar(doneMsg);
+            toast(doneMsg, 'ok');
+          }
+        } catch (_) {
+          state.localScanActive = false;
+          updateGlobalScanBar(false, 0, '', '');
+          toast(t('err_request'), 'bad');
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('is-spinning');
+        }
       });
     }
     if ($('cleanupRunBtn')) {

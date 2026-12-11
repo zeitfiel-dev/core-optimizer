@@ -162,6 +162,75 @@ html, body {
   border-radius: 999px;
 }
 
+/* Live Scan Progress Banner (Zero GPU when .hidden) */
+@keyframes spin360 {
+  to { transform: rotate(360deg); }
+}
+@keyframes scanStripeMove {
+  from { background-position: 0 0; }
+  to { background-position: 32px 0; }
+}
+.scan-progress-banner {
+  background: var(--bg-card);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.scan-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scan-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.scan-banner-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scan-spinner, .is-spinning [data-ci] {
+  display: inline-flex;
+  color: var(--accent);
+  animation: spin360 0.85s linear infinite;
+}
+.btn-primary.is-spinning [data-ci] { color: #FFFFFF; }
+.scan-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.scan-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background-color: var(--accent);
+  background-image: linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.24) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0.24) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 32px 32px;
+  animation: scanStripeMove 0.7s linear infinite;
+  transition: width 0.28s ease;
+}
+
 .lang-switch, .seg-group {
   display: inline-flex;
   background: var(--bg-subtle);
