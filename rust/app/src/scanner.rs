@@ -528,7 +528,7 @@ pub fn get_system_specs() -> SystemSpecs {
     let mut cpu_name = read_hklm_str(
         r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
         "ProcessorNameString",
-        "Bilinmeyen İşlemci",
+        tr_en("Bilinmeyen İşlemci", "Unknown Processor"),
     );
     if cores_phys > 0 {
         cpu_name = format!("{cpu_name} ({cores_phys}C/{cores_log}T)");
@@ -542,7 +542,7 @@ pub fn get_system_specs() -> SystemSpecs {
     let bb_prod = read_hklm_str(r"HARDWARE\DESCRIPTION\System\BIOS", "BaseBoardProduct", "");
     let mobo = format!("{bb_mfg} {bb_prod}").trim().to_string();
     let motherboard = if mobo.is_empty() {
-        "Tespit Edilemedi".to_string()
+        tr_en("Tespit Edilemedi", "Not Detected").to_string()
     } else {
         mobo
     };
@@ -554,7 +554,7 @@ pub fn get_system_specs() -> SystemSpecs {
     } else if !bios_v.is_empty() {
         bios_v
     } else {
-        "Bilinmiyor".to_string()
+        tr_en("Bilinmiyor", "Unknown").to_string()
     };
 
     let mut product = read_hklm_str(
@@ -598,7 +598,7 @@ pub fn get_system_specs() -> SystemSpecs {
         }
     };
 
-    let mut gpu_name = "Tespit Edilemedi".to_string();
+    let mut gpu_name = tr_en("Tespit Edilemedi", "Not Detected").to_string();
     let mut ram_speed_suffix = String::new();
     if cfg!(windows) {
         let ps = concat!(

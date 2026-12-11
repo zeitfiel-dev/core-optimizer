@@ -11,8 +11,8 @@ use sysinfo::{ProcessesToUpdate, System};
 
 use crate::backup_manager::{
     BackupSnapshot, capture_windows_settings_state, clean_disk_items_reversible,
-    create_backup_snapshot, get_backup_snapshot, log_recycled_files, restore_backup_snapshot,
-    update_snapshot_changes,
+    create_backup_snapshot, ensure_original_baseline, get_backup_snapshot, log_recycled_files,
+    restore_backup_snapshot, update_snapshot_changes,
 };
 use crate::i18n::{fmt_thousands, tr_en, tr_en_string};
 use crate::scanner::{
@@ -27,6 +27,7 @@ use crate::win_helpers::{
 
 pub const CAPSULE_GAMING: &str = "gaming";
 pub const CAPSULE_BALANCED: &str = "balanced";
+pub const CAPSULE_WORK: &str = "work";
 pub const CAPSULE_EDITING: &str = "editing";
 pub const CAPSULE_WORKSTATION: &str = "workstation";
 pub const CAPSULE_CUSTOM: &str = "custom";
@@ -74,6 +75,8 @@ pub struct DryRunSettingChange {
     pub already_optimal: bool,
     pub status_label: String,
     pub reversible: bool,
+    pub default_selected: bool,
+    pub opt_in_warning: String,
     pub detail: String,
 }
 
@@ -153,178 +156,94 @@ pub struct FindingAutoFixPlan {
     pub warning_note: String,
 }
 
-pub fn get_capsule_specs(custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
-    let apps: Vec<String> = match custom_apps {
-        Some(list) => list
-            .iter()
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        None => Vec::new(),
-    };
-
-    let custom_sub = if !apps.is_empty() {
-        let preview = apps.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
-        let dots = if apps.len() > 3 { "..." } else { "" };
-        tr_en_string(
-            format!("Seçili uygulamalar: {preview}{dots}"),
-            format!("Selected apps: {preview}{dots}"),
-        )
-    } else {
-        tr_en(
-            "Kendi seçtiğin uygulamalar için özel öncelik & performans kapsülü",
-            "Build a tailored priority & performance capsule for your chosen apps",
-        )
-        .to_string()
-    };
-    let custom_badge = if !apps.is_empty() {
-        let n = apps.len();
-        tr_en_string(format!("{n} Uygulama"), format!("{n} Apps"))
-    } else {
-        tr_en("Özelleştir", "Customize").to_string()
-    };
-
+pub fn get_capsule_specs(_custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
     vec![
         CapsuleSpec {
             capsule_id: CAPSULE_GAMING.into(),
-            icon: "🎮".into(),
-            title: tr_en("Oyun Kapsülü", "Optimize for Gaming").into(),
+            icon: "gamepad".into(),
+            title: tr_en("Oyun", "Gaming").into(),
             subtitle: tr_en(
-                "Maksimum FPS, düşük gecikme ve sıfır arka plan kesintisi",
-                "Max FPS, low input latency & zero background interrupts",
+                "Düşük gecikme, Oyun Modu ve arka plan yükünü hafifletme",
+                "Lower latency, Game Mode, and reduced background load",
             )
             .into(),
-            accent_color: "#818CF8".into(),
+            accent_color: "#2563EB".into(),
             highlights: vec![
                 tr_en(
-                    "• Yüksek Performans güç planı & EcoQoS arka plan kısıtlaması",
-                    "• High Performance power plan & EcoQoS background throttling",
+                    "Windows Oyun Modu açık, Xbox Game DVR kapalı",
+                    "Windows Game Mode on, Xbox Game DVR off",
                 )
                 .into(),
                 tr_en(
-                    "• Windows Oyun Modu AÇIK + Xbox Game DVR KAPALI",
-                    "• Windows Game Mode ON + Xbox Game DVR OFF",
+                    "Arka plan uygulamalarına EcoQoS öncelik düşürme",
+                    "EcoQoS throttling for background browser and helper apps",
                 )
                 .into(),
                 tr_en(
-                    "• Düşük DWM gecikmesi + DNS & önbellek temizliği",
-                    "• Low DWM latency + DNS & cache cleanup",
+                    "Güç Planı değişikliği isteğe bağlıdır (onayınız gerekir)",
+                    "Power Plan changes are opt-in and require your approval",
                 )
                 .into(),
             ],
-            badge: tr_en("FPS & Gecikme", "FPS & Latency").into(),
+            badge: tr_en("FPS & Gecikme", "Gaming").into(),
         },
         CapsuleSpec {
             capsule_id: CAPSULE_BALANCED.into(),
-            icon: "🌿".into(),
-            title: tr_en("Dengeli / Günlük Kullanım", "Balanced / Daily Use").into(),
+            icon: "leaf".into(),
+            title: tr_en("Dengeli", "Balanced").into(),
             subtitle: tr_en(
-                "Tarayıcı, film/dizi izleme, sosyal medya ve sessiz günlük akış için ideal",
-                "Ideal for web browsing, movies/streaming, social media & quiet daily use",
+                "Günlük tarayıcı, medya ve sessiz masaüstü kullanımı",
+                "Quiet everyday browsing, media, and smooth desktop use",
             )
             .into(),
-            accent_color: "#4ADE80".into(),
+            accent_color: "#16A34A".into(),
             highlights: vec![
                 tr_en(
-                    "• Dengeli güç planı (fan hızı otomatikte korunur)",
-                    "• Balanced power plan (fan profile stays untouched)",
+                    "Standart masaüstü görsel akıcılığı ve sessiz çalışma",
+                    "Standard desktop visuals and quiet operation",
                 )
                 .into(),
                 tr_en(
-                    "• Akıcı tarayıcı & video akışı (Game DVR kapalı, net arayüz)",
-                    "• Smooth browser & video playback (Game DVR off, crisp UI)",
+                    "Arka plan EcoQoS kısıtlamalarını normal önceliğe döndürür",
+                    "Restores background apps to normal CPU priority",
                 )
                 .into(),
                 tr_en(
-                    "• Hızlı sayfa yükleme için DNS yenileme + güvenli önbellek temizliği",
-                    "• DNS flush for snappy browsing + safe temp cache cleanup",
+                    "DNS önbelleği yenileme ve geri alınabilir geçici dosya temizliği",
+                    "DNS cache flush and reversible temp cleanup",
                 )
                 .into(),
             ],
-            badge: tr_en("Günlük & Medya", "Daily & Media").into(),
+            badge: tr_en("Günlük", "Everyday").into(),
         },
         CapsuleSpec {
-            capsule_id: CAPSULE_EDITING.into(),
-            icon: "🎬".into(),
-            title: tr_en("Kurgu & Tasarım", "Optimize for Editing").into(),
+            capsule_id: CAPSULE_WORK.into(),
+            icon: "briefcase".into(),
+            title: tr_en("İş & Üretim", "Work & Creator").into(),
             subtitle: tr_en(
-                "Premiere, DaVinci, After Effects, Blender & Photoshop için kararlı hız",
-                "Steady throughput for Premiere, DaVinci, Blender & Photoshop",
+                "Video kurgu, tasarım, yazılım geliştirme ve çoklu görev",
+                "Steady throughput for editing, coding, and multitasking",
             )
             .into(),
-            accent_color: "#38BDF8".into(),
+            accent_color: "#0284C7".into(),
             highlights: vec![
                 tr_en(
-                    "• Yüksek Performans güç + GPU NVENC için Game DVR KAPALI",
-                    "• High Performance power + Game DVR OFF to free NVENC",
+                    "GPU kodlayıcı için Game DVR kapalı, net masaüstü korunur",
+                    "Game DVR off to free GPU encoder while keeping crisp visuals",
                 )
                 .into(),
                 tr_en(
-                    "• Medya / geçici önbellek temizliği (projelere dokunmaz)",
-                    "• Safe media/temp cache cleanup (projects untouched)",
+                    "Arka plan sekmelerine EcoQoS verimlilik önceliği",
+                    "EcoQoS background efficiency for idle browser tabs",
                 )
                 .into(),
                 tr_en(
-                    "• Görsel netlik korunur + EcoQoS render önceliklendirmesi",
-                    "• Clean UI preserved + EcoQoS render prioritization",
+                    "Proje ve geliştirici klasörleri tamamen korunur",
+                    "Project files and developer folders stay untouched",
                 )
                 .into(),
             ],
-            badge: tr_en("Render & RAM", "Render & RAM").into(),
-        },
-        CapsuleSpec {
-            capsule_id: CAPSULE_WORKSTATION.into(),
-            icon: "💻".into(),
-            title: tr_en("İş İstasyonu", "Optimize for Workstation").into(),
-            subtitle: tr_en(
-                "Yazılım geliştirme, yerel AI ve çoklu görev için dengeli verimlilik",
-                "Balanced efficiency for coding, local AI & heavy multitasking",
-            )
-            .into(),
-            accent_color: "#22C55E".into(),
-            highlights: vec![
-                tr_en(
-                    "• Dengeli güç planı & akıcı standart masaüstü efektleri",
-                    "• Balanced power plan & smooth standard UI effects",
-                )
-                .into(),
-                tr_en(
-                    "• DNS yenileme + geçici önbellek temizliği",
-                    "• DNS flush + safe temporary cache cleanup",
-                )
-                .into(),
-                tr_en(
-                    "• Geliştirici diskleri (Ollama/HF/WSL2/npm) korunur",
-                    "• Dev caches (Ollama/HF/WSL2/npm) safely preserved",
-                )
-                .into(),
-            ],
-            badge: tr_en("Kod & AI", "Dev & AI").into(),
-        },
-        CapsuleSpec {
-            capsule_id: CAPSULE_CUSTOM.into(),
-            icon: "🧩".into(),
-            title: tr_en("Özel Uygulamalar", "Optimize for Custom Apps").into(),
-            subtitle: custom_sub,
-            accent_color: "#F59E0B".into(),
-            highlights: vec![
-                tr_en(
-                    "• Seçtiğin uygulamalara canlı Yüksek CPU Önceliği verir",
-                    "• Boosts live CPU priority for your chosen apps",
-                )
-                .into(),
-                tr_en(
-                    "• Yüksek Performans güç planı + Game DVR KAPALI",
-                    "• High Performance power + Game DVR OFF",
-                )
-                .into(),
-                tr_en(
-                    "• %100 geri alınabilir otomatik Snapshot yedeği",
-                    "• 100% reversible automatic Snapshot backup",
-                )
-                .into(),
-            ],
-            badge: custom_badge,
+            badge: tr_en("Kurgu & Kod", "Productivity").into(),
         },
     ]
 }
@@ -642,10 +561,10 @@ pub fn preview_capsule_changes(
     let mut items = Vec::new();
     let mut matching_running = 0usize;
 
-    // 1) power_plan (ALL)
+    // 1) power_plan (ALL — OPT-IN ONLY! Unchecked by default so custom power plans are never overwritten without consent)
     let (tgt_guid, tgt_name) = if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_EDITING | CAPSULE_CUSTOM
+        CAPSULE_GAMING | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_CUSTOM
     ) {
         (POWER_HIGH, tr_en("Yüksek Performans", "High Performance"))
     } else {
@@ -659,38 +578,50 @@ pub fn preview_capsule_changes(
         current_value: cur_power_name,
         target_value: tgt_name.into(),
         already_optimal: power_opt,
-        status_label: status_lbl(power_opt),
+        status_label: if power_opt {
+            status_lbl(true)
+        } else {
+            tr_en("İsteğe Bağlı (Onay Gerekir)", "Optional (Requires Approval)").into()
+        },
         reversible: true,
+        default_selected: false,
+        opt_in_warning: tr_en(
+            "Özel güç planınız varsa işaretsiz bırakın — işaretlerseniz fan devri artabilir. Orijinal planınız her zaman yedeklenir.",
+            "Leave unchecked to keep your custom Power Plan untouched. Enabling High Performance may increase fan speed. Your original plan is always backed up.",
+        )
+        .into(),
         detail: format!("powercfg /setactive ({}...)", &tgt_guid[..8]),
     });
 
-    // 2) game_mode (gaming, editing, custom)
+    // 2) game_mode (gaming, work, editing, custom)
     if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_EDITING | CAPSULE_CUSTOM
+        CAPSULE_GAMING | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_CUSTOM
     ) {
         let gm_opt = cur_gm == 1;
         items.push(DryRunSettingChange {
             key: "game_mode".into(),
             category: tr_en("Windows Oyun Modu", "Windows Game Mode").into(),
-            name: "AutoGameModeEnabled".into(),
+            name: tr_en("Oyun Modu", "Game Mode").into(),
             current_value: if cur_gm == 1 {
-                tr_en_string(format!("Açık ({cur_gm})"), format!("Enabled ({cur_gm})"))
+                tr_en("Açık", "Enabled").into()
             } else {
-                tr_en_string(format!("Kapalı ({cur_gm})"), format!("Disabled ({cur_gm})"))
+                tr_en("Kapalı", "Disabled").into()
             },
-            target_value: tr_en("Açık (1)", "Enabled (1)").into(),
+            target_value: tr_en("Açık", "Enabled").into(),
             already_optimal: gm_opt,
             status_label: status_lbl(gm_opt),
             reversible: true,
+            default_selected: true,
+            opt_in_warning: String::new(),
             detail: r"HKCU\Software\Microsoft\GameBar\AutoGameModeEnabled".into(),
         });
     }
 
-    // 3) game_dvr (gaming, balanced, editing, custom)
+    // 3) game_dvr (gaming, balanced, work, editing, custom)
     if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_EDITING | CAPSULE_CUSTOM
+        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_CUSTOM
     ) {
         let dvr_opt = cur_dvr == 0 && cur_cap == 0;
         items.push(DryRunSettingChange {
@@ -698,33 +629,45 @@ pub fn preview_capsule_changes(
             category: "Xbox Game DVR".into(),
             name: tr_en(
                 "Arka Plan Video Kaydı (Game DVR)",
-                "Background Capture (Game DVR)",
+                "Background Recording (Game DVR)",
             )
             .into(),
-            current_value: format!("GameDVR_Enabled: {cur_dvr} • AppCapture: {cur_cap}"),
-            target_value: "GameDVR_Enabled: 0 • AppCapture: 0".into(),
+            current_value: if dvr_opt {
+                tr_en("Kapalı", "Disabled").into()
+            } else {
+                tr_en("Açık", "Enabled").into()
+            },
+            target_value: tr_en("Kapalı", "Disabled").into(),
             already_optimal: dvr_opt,
             status_label: status_lbl(dvr_opt),
             reversible: true,
+            default_selected: true,
+            opt_in_warning: String::new(),
             detail: r"HKCU\System\GameConfigStore\GameDVR_Enabled".into(),
         });
     }
 
-    // 4) visual_effects (gaming, balanced, editing, workstation)
+    // 4) visual_effects (gaming, balanced, work, editing, workstation)
     if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_EDITING | CAPSULE_WORKSTATION
+        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION
     ) {
         let (vis_opt, tgt_val, det) = if capsule_id == CAPSULE_GAMING {
             (
                 cur_trans == 0 && cur_anim == "0",
-                "Transparency: 0 • MinAnimate: 0",
-                tr_en("Düşük DWM gecikmesi modu", "Low DWM latency mode"),
+                tr_en(
+                    "Düşük gecikme (animasyonlar kapalı)",
+                    "Low latency (animations off)",
+                ),
+                tr_en(
+                    "Düşük masaüstü gecikmesi",
+                    "Reduced desktop compositor overhead",
+                ),
             )
         } else {
             (
                 cur_trans == 1 && cur_anim == "1",
-                "Transparency: 1 • MinAnimate: 1",
+                tr_en("Standart masaüstü efektleri", "Standard desktop visuals"),
                 tr_en(
                     "Standart masaüstü görsel akıcılığı",
                     "Standard desktop visual fluidity",
@@ -735,15 +678,21 @@ pub fn preview_capsule_changes(
             key: "visual_effects".into(),
             category: tr_en("Görsel Efektler", "Visual Effects").into(),
             name: tr_en(
-                "Saydamlık & Pencere Animasyonları",
+                "Saydamlık ve Pencere Animasyonları",
                 "Transparency & Window Animations",
             )
             .into(),
-            current_value: format!("Transparency: {cur_trans} • MinAnimate: {cur_anim}"),
+            current_value: if cur_trans == 1 {
+                tr_en("Standart (Açık)", "Standard (On)").into()
+            } else {
+                tr_en("Azaltılmış (Kapalı)", "Reduced (Off)").into()
+            },
             target_value: tgt_val.into(),
             already_optimal: vis_opt,
             status_label: status_lbl(vis_opt),
             reversible: true,
+            default_selected: true,
+            opt_in_warning: String::new(),
             detail: det.into(),
         });
     }
@@ -766,6 +715,8 @@ pub fn preview_capsule_changes(
                 already_optimal: false,
                 status_label: tr_en("Seçim Gerekli", "Selection Needed").into(),
                 reversible: true,
+                default_selected: true,
+                opt_in_warning: String::new(),
                 detail: tr_en(
                     "Süreç önceliği yalnızca çalışan uygulamalara oturum süresince uygulanır.",
                     "Applied to running matching processes for the session.",
@@ -796,37 +747,37 @@ pub fn preview_capsule_changes(
                 already_optimal: prio_opt,
                 status_label: status_lbl(prio_opt),
                 reversible: true,
+                default_selected: true,
+                opt_in_warning: String::new(),
                 detail: det,
             });
         }
     }
 
-    // 7) dns_cache (gaming, balanced, editing, workstation)
+    // 7) dns_cache (gaming, balanced, work, editing, workstation)
     if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_EDITING | CAPSULE_WORKSTATION
+        CAPSULE_GAMING | CAPSULE_BALANCED | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION
     ) {
         items.push(DryRunSettingChange {
             key: "dns_cache".into(),
             category: "DNS".into(),
-            name: tr_en("DNS Çözümleyici Önbelleği", "DNS Resolver Cache").into(),
+            name: tr_en("DNS Önbelleği", "DNS Cache").into(),
             current_value: if dns_recent {
                 tr_en("Yakın zamanda yenilendi", "Recently flushed")
             } else {
                 tr_en("Mevcut önbellek", "Cached entries")
             }
             .into(),
-            target_value: tr_en(
-                "Yenilenir (ipconfig /flushdns)",
-                "Flushed (ipconfig /flushdns)",
-            )
-            .into(),
+            target_value: tr_en("Yenilenir (flushdns)", "Flushed (flushdns)").into(),
             already_optimal: dns_recent,
             status_label: status_lbl(dns_recent),
             reversible: true,
+            default_selected: true,
+            opt_in_warning: String::new(),
             detail: tr_en(
-                "Güvenli ağ yenilemesi — bağlantı koparmaz, otomatik yeniden oluşur.",
-                "Safe resolver refresh — automatically rebuilds on demand.",
+                "Güvenli ağ yenilemesi — bağlantı koparmaz.",
+                "Safe network cache refresh — does not disconnect.",
             )
             .into(),
         });
@@ -837,12 +788,8 @@ pub fn preview_capsule_changes(
     let nf = fmt_thousands(est_files as u64);
     items.push(DryRunSettingChange {
         key: "temp_cache".into(),
-        category: tr_en("Önbellek", "Cache").into(),
-        name: tr_en(
-            "Geçici Dosya & Sistem Önbelleği",
-            "Temp Files & System Cache",
-        )
-        .into(),
+        category: tr_en("Geçici Dosyalar", "Temp Cache").into(),
+        name: tr_en("Geçici Dosya Temizliği", "Temporary Files Cleanup").into(),
         current_value: if cache_opt {
             tr_en("Temiz (< 1 MB)", "Clean (< 1 MB)").into()
         } else {
@@ -855,17 +802,19 @@ pub fn preview_capsule_changes(
             tr_en("Değişiklik yok", "No change needed")
         } else {
             tr_en(
-                "Geri Alınabilir Kasaya Taşınır",
-                "Moved to Reversible Vault",
+                "Geri alınabilir yedekle temizlenir",
+                "Cleaned with reversible backup",
             )
         }
         .into(),
         already_optimal: cache_opt,
         status_label: status_lbl(cache_opt),
         reversible: true,
+        default_selected: true,
+        opt_in_warning: String::new(),
         detail: tr_en(
-            "Dosyalar kalıcı silinmez; Snapshot geri alındığında orijinal konumuna döner.",
-            "Files are vaulted, not permanently deleted; restored on snapshot revert.",
+            "Dosyalar kalıcı silinmez; geri alındığında orijinal konumuna döner.",
+            "Files are backed up before removal and can be restored anytime.",
         )
         .into(),
     });
@@ -944,14 +893,12 @@ fn build_reversible_temp_items(scan_result: Option<&ScanResult>) -> Vec<DiskClea
 
 fn capsule_display_label(capsule_id: &str) -> String {
     match capsule_id {
-        CAPSULE_GAMING => tr_en("🎮 Oyun Kapsülü", "🎮 Gaming Capsule"),
-        CAPSULE_BALANCED => tr_en(
-            "🌿 Dengeli / Günlük Kullanım Kapsülü",
-            "🌿 Balanced / Daily Use Capsule",
-        ),
-        CAPSULE_EDITING => tr_en("🎬 Kurgu & Tasarım Kapsülü", "🎬 Editing Capsule"),
-        CAPSULE_WORKSTATION => tr_en("💻 İş İstasyonu Kapsülü", "💻 Workstation Capsule"),
-        CAPSULE_CUSTOM => tr_en("🧩 Özel Uygulama Kapsülü", "🧩 Custom Apps Capsule"),
+        CAPSULE_GAMING => tr_en("Oyun Modu", "Gaming Mode"),
+        CAPSULE_BALANCED => tr_en("Dengeli Mod", "Balanced Mode"),
+        CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION => {
+            tr_en("İş & Üretim Modu", "Work & Creator Mode")
+        }
+        CAPSULE_CUSTOM => tr_en("Özel Uygulama Modu", "Custom Apps Mode"),
         _ => capsule_id,
     }
     .to_string()
@@ -964,18 +911,47 @@ pub fn run_capsule(
     trigger_app: &str,
     is_auto_trigger: bool,
 ) -> CapsuleRunResult {
+    run_capsule_with_selection(
+        capsule_id,
+        scan_result,
+        custom_apps,
+        trigger_app,
+        is_auto_trigger,
+        None,
+    )
+}
+
+pub fn run_capsule_with_selection(
+    capsule_id: &str,
+    scan_result: Option<&ScanResult>,
+    custom_apps: Option<&[String]>,
+    trigger_app: &str,
+    is_auto_trigger: bool,
+    selected_keys: Option<&HashSet<String>>,
+) -> CapsuleRunResult {
     let cap_label = capsule_display_label(capsule_id);
     let snap_label = if is_auto_trigger && !trigger_app.is_empty() {
         tr_en_string(
-            format!("🤖 Oto: {cap_label} ({trigger_app})"),
-            format!("🤖 Auto: {cap_label} ({trigger_app})"),
+            format!("Oto: {cap_label} ({trigger_app})"),
+            format!("Auto: {cap_label} ({trigger_app})"),
         )
     } else {
         cap_label.clone()
     };
 
+    // Power Plan is strictly OPT-IN: never touched unless explicitly included in `selected_keys`.
+    let should_apply = |key: &str| -> bool {
+        match selected_keys {
+            Some(set) => set.contains(key),
+            None => key != "power_plan",
+        }
+    };
+
     let before_metrics = capture_system_snapshot();
     let mut before_state = capture_windows_settings_state();
+    // Save TRUE ORIGINAL BASELINE on first mode run (never overwritten by subsequent mode switches).
+    ensure_original_baseline(&before_state);
+
     if is_auto_trigger {
         before_state.insert("auto_triggered".into(), json!(true));
     }
@@ -1000,51 +976,62 @@ pub fn run_capsule(
 
     match capsule_id {
         CAPSULE_GAMING => {
-            let (ok, err) = set_active_power_scheme(POWER_HIGH);
-            if ok {
-                changes.push(
-                    tr_en(
-                        "Güç Planı → Yüksek Performans",
-                        "Power Plan → High Performance",
-                    )
-                    .into(),
+            if should_apply("power_plan") {
+                let (ok, err) = set_active_power_scheme(POWER_HIGH);
+                if ok {
+                    changes.push(
+                        tr_en(
+                            "Güç Planı → Yüksek Performans",
+                            "Power Plan → High Performance",
+                        )
+                        .into(),
+                    );
+                } else {
+                    warnings.push(err);
+                }
+            }
+            if should_apply("game_mode") {
+                let (ok, err) =
+                    write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
+                if ok {
+                    changes
+                        .push(tr_en("Windows Oyun Modu → Açık", "Windows Game Mode → On").into());
+                } else {
+                    warnings.push(err);
+                }
+            }
+            if should_apply("game_dvr") {
+                let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
+                let (ok2, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+                    "AppCaptureEnabled",
+                    0,
                 );
-            } else {
-                warnings.push(err);
+                if ok1 && ok2 {
+                    changes.push(tr_en("Xbox Game DVR → Kapalı", "Xbox Game DVR → Off").into());
+                }
             }
-            let (ok, err) =
-                write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
-            if ok {
-                changes.push(tr_en("Windows Oyun Modu → AÇIK", "Windows Game Mode → ON").into());
-            } else {
-                warnings.push(err);
-            }
-            let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
-            let (ok2, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                "AppCaptureEnabled",
-                0,
-            );
-            if ok1 && ok2 {
-                changes.push("Xbox Game DVR → KAPALI".into());
-            }
-            let (ok3, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "EnableTransparency",
-                0,
-            );
-            let (ok4, _) =
-                write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0");
-            if ok3 && ok4 {
-                changes.push(
-                    tr_en(
-                        "Görsel Efektler → Düşük DWM Gecikmesi",
-                        "Visual Effects → Low DWM Latency",
-                    )
-                    .into(),
+            if should_apply("visual_effects") {
+                let (ok3, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "EnableTransparency",
+                    0,
                 );
+                let (ok4, _) =
+                    write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0");
+                if ok3 && ok4 {
+                    changes.push(
+                        tr_en(
+                            "Görsel Efektler → Düşük Gecikme",
+                            "Visual Effects → Low Latency",
+                        )
+                        .into(),
+                    );
+                }
             }
-            flush_dns(&mut changes, &mut warnings);
+            if should_apply("dns_cache") {
+                flush_dns(&mut changes, &mut warnings);
+            }
             if crate::ecoqos::is_ecoqos_enabled() {
                 let (recs, summary) =
                     crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_GAMING, trigger_app);
@@ -1058,38 +1045,42 @@ pub fn run_capsule(
             }
         }
         CAPSULE_BALANCED => {
-            let (ok, err) = set_active_power_scheme(POWER_BALANCED);
-            if ok {
-                changes.push(tr_en("Güç Planı → Dengeli", "Power Plan → Balanced").into());
-            } else {
-                warnings.push(err);
+            if should_apply("power_plan") {
+                let (ok, err) = set_active_power_scheme(POWER_BALANCED);
+                if ok {
+                    changes.push(tr_en("Güç Planı → Dengeli", "Power Plan → Balanced").into());
+                } else {
+                    warnings.push(err);
+                }
             }
-            let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
-            let (ok2, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                "AppCaptureEnabled",
-                0,
-            );
-            if ok1 && ok2 {
-                changes.push("Xbox Game DVR → KAPALI".into());
-            }
-            let (ok3, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "EnableTransparency",
-                1,
-            );
-            let (ok4, _) =
-                write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "1");
-            if ok3 && ok4 {
-                changes.push(
-                    tr_en(
-                        "Görsel Efektler → Standart Akıcı",
-                        "Visual Effects → Standard Smooth",
-                    )
-                    .into(),
+            if should_apply("game_dvr") {
+                let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
+                let (ok2, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+                    "AppCaptureEnabled",
+                    0,
                 );
+                if ok1 && ok2 {
+                    changes.push(tr_en("Xbox Game DVR → Kapalı", "Xbox Game DVR → Off").into());
+                }
             }
-            flush_dns(&mut changes, &mut warnings);
+            if should_apply("visual_effects") {
+                let (ok3, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "EnableTransparency",
+                    1,
+                );
+                let (ok4, _) =
+                    write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "1");
+                if ok3 && ok4 {
+                    changes.push(
+                        tr_en("Görsel Efektler → Standart", "Visual Effects → Standard").into(),
+                    );
+                }
+            }
+            if should_apply("dns_cache") {
+                flush_dns(&mut changes, &mut warnings);
+            }
             if crate::ecoqos::get_ecoqos_status(false).active {
                 let (restored, _) = crate::ecoqos::revert_ecoqos_from_backup(None);
                 if restored > 0 {
@@ -1100,49 +1091,61 @@ pub fn run_capsule(
                 }
             }
         }
-        CAPSULE_EDITING => {
-            let (ok, err) = set_active_power_scheme(POWER_HIGH);
-            if ok {
-                changes.push(
-                    tr_en(
-                        "Güç Planı → Yüksek Performans",
-                        "Power Plan → High Performance",
-                    )
-                    .into(),
+        CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION => {
+            if should_apply("power_plan") {
+                let (ok, err) = set_active_power_scheme(POWER_HIGH);
+                if ok {
+                    changes.push(
+                        tr_en(
+                            "Güç Planı → Yüksek Performans",
+                            "Power Plan → High Performance",
+                        )
+                        .into(),
+                    );
+                } else {
+                    warnings.push(err);
+                }
+            }
+            if should_apply("game_mode") {
+                let (ok, _) =
+                    write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
+                if ok {
+                    changes
+                        .push(tr_en("Windows Oyun Modu → Açık", "Windows Game Mode → On").into());
+                }
+            }
+            if should_apply("game_dvr") {
+                let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
+                let (ok2, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+                    "AppCaptureEnabled",
+                    0,
                 );
-            } else {
-                warnings.push(err);
+                if ok1 && ok2 {
+                    changes.push(tr_en("Xbox Game DVR → Kapalı", "Xbox Game DVR → Off").into());
+                }
             }
-            let (ok, _) = write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
-            if ok {
-                changes.push(tr_en("Windows Oyun Modu → AÇIK", "Windows Game Mode → ON").into());
-            }
-            let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
-            let (ok2, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                "AppCaptureEnabled",
-                0,
-            );
-            if ok1 && ok2 {
-                changes.push("Xbox Game DVR → KAPALI".into());
-            }
-            let (ok3, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "EnableTransparency",
-                1,
-            );
-            let (ok4, _) =
-                write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "1");
-            if ok3 && ok4 {
-                changes.push(
-                    tr_en(
-                        "Görsel Efektler → Standart Netlik",
-                        "Visual Effects → Crisp Standard",
-                    )
-                    .into(),
+            if should_apply("visual_effects") {
+                let (ok3, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "EnableTransparency",
+                    1,
                 );
+                let (ok4, _) =
+                    write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "1");
+                if ok3 && ok4 {
+                    changes.push(
+                        tr_en(
+                            "Görsel Efektler → Standart Netlik",
+                            "Visual Effects → Crisp Standard",
+                        )
+                        .into(),
+                    );
+                }
             }
-            flush_dns(&mut changes, &mut warnings);
+            if should_apply("dns_cache") {
+                flush_dns(&mut changes, &mut warnings);
+            }
             if crate::ecoqos::is_ecoqos_enabled() {
                 let (recs, summary) =
                     crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_EDITING, trigger_app);
@@ -1155,56 +1158,39 @@ pub fn run_capsule(
                 changes.push(summary);
             }
         }
-        CAPSULE_WORKSTATION => {
-            let (ok, err) = set_active_power_scheme(POWER_BALANCED);
-            if ok {
-                changes.push(tr_en("Güç Planı → Dengeli", "Power Plan → Balanced").into());
-            } else {
-                warnings.push(err);
-            }
-            let (ok3, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "EnableTransparency",
-                1,
-            );
-            let (ok4, _) =
-                write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "1");
-            if ok3 && ok4 {
-                changes.push(
-                    tr_en(
-                        "Görsel Efektler → Standart Akıcı",
-                        "Visual Effects → Standard Smooth",
-                    )
-                    .into(),
-                );
-            }
-            flush_dns(&mut changes, &mut warnings);
-        }
         CAPSULE_CUSTOM => {
-            let (ok, err) = set_active_power_scheme(POWER_HIGH);
-            if ok {
-                changes.push(
-                    tr_en(
-                        "Güç Planı → Yüksek Performans",
-                        "Power Plan → High Performance",
-                    )
-                    .into(),
+            if should_apply("power_plan") {
+                let (ok, err) = set_active_power_scheme(POWER_HIGH);
+                if ok {
+                    changes.push(
+                        tr_en(
+                            "Güç Planı → Yüksek Performans",
+                            "Power Plan → High Performance",
+                        )
+                        .into(),
+                    );
+                } else {
+                    warnings.push(err);
+                }
+            }
+            if should_apply("game_mode") {
+                let (ok, _) =
+                    write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
+                if ok {
+                    changes
+                        .push(tr_en("Windows Oyun Modu → Açık", "Windows Game Mode → On").into());
+                }
+            }
+            if should_apply("game_dvr") {
+                let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
+                let (ok2, _) = write_hkcu_dword(
+                    r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+                    "AppCaptureEnabled",
+                    0,
                 );
-            } else {
-                warnings.push(err);
-            }
-            let (ok, _) = write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
-            if ok {
-                changes.push(tr_en("Windows Oyun Modu → AÇIK", "Windows Game Mode → ON").into());
-            }
-            let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
-            let (ok2, _) = write_hkcu_dword(
-                r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                "AppCaptureEnabled",
-                0,
-            );
-            if ok1 && ok2 {
-                changes.push("Xbox Game DVR → KAPALI".into());
+                if ok1 && ok2 {
+                    changes.push(tr_en("Xbox Game DVR → Kapalı", "Xbox Game DVR → Off").into());
+                }
             }
             let apps = custom_apps.unwrap_or(&[]);
             let boosted = boost_selected_processes(apps);
@@ -1216,37 +1202,47 @@ pub fn run_capsule(
         _ => {}
     }
 
-    let temp_items = build_reversible_temp_items(scan_result);
-    let (bk, moved_files, freed_bytes, _) = clean_disk_items_reversible(&temp_items, &snap_label);
-    if moved_files > 0
-        && let Some(b) = bk
-    {
-        extra_before.insert("cleanup_batch_id".into(), json!(b.batch_id));
-        extra_before.insert("cleanup_freed_bytes".into(), json!(freed_bytes));
-        extra_before.insert("cleanup_moved_files".into(), json!(moved_files));
-        let mut s = Map::new();
-        s.insert("temp_cleaned_at".into(), json!(now_epoch_f64()));
-        s.insert(
-            "temp_summary".into(),
-            json!(format!(
-                "{} / {} dosya",
-                format_bytes(freed_bytes),
-                fmt_thousands(moved_files as u64)
-            )),
-        );
-        save_settings(s);
-        changes.push(tr_en_string(
-            format!(
-                "Önbellek Kasası → {} ({} dosya) geri alınabilir taşındı",
-                format_bytes(freed_bytes),
-                fmt_thousands(moved_files as u64)
-            ),
-            format!(
-                "Cache Vault → {} ({} files) moved reversibly",
-                format_bytes(freed_bytes),
-                fmt_thousands(moved_files as u64)
-            ),
-        ));
+    if should_apply("temp_cache") {
+        let temp_items = build_reversible_temp_items(scan_result);
+        let (bk, moved_files, freed_bytes, _) =
+            clean_disk_items_reversible(&temp_items, &snap_label);
+        if moved_files > 0
+            && let Some(b) = bk
+        {
+            extra_before.insert("cleanup_batch_id".into(), json!(b.batch_id));
+            extra_before.insert("cleanup_freed_bytes".into(), json!(freed_bytes));
+            extra_before.insert("cleanup_moved_files".into(), json!(moved_files));
+            let mut s = Map::new();
+            s.insert("temp_cleaned_at".into(), json!(now_epoch_f64()));
+            s.insert(
+                "temp_summary".into(),
+                json!(tr_en_string(
+                    format!(
+                        "{} / {} dosya",
+                        format_bytes(freed_bytes),
+                        fmt_thousands(moved_files as u64)
+                    ),
+                    format!(
+                        "{} / {} files",
+                        format_bytes(freed_bytes),
+                        fmt_thousands(moved_files as u64)
+                    ),
+                )),
+            );
+            save_settings(s);
+            changes.push(tr_en_string(
+                format!(
+                    "Geçici Önbellek → {} ({} dosya) yedeklenerek temizlendi",
+                    format_bytes(freed_bytes),
+                    fmt_thousands(moved_files as u64)
+                ),
+                format!(
+                    "Temp Cache → {} ({} files) backed up and cleaned",
+                    format_bytes(freed_bytes),
+                    fmt_thousands(moved_files as u64)
+                ),
+            ));
+        }
     }
 
     let warn_count = warnings.len();
@@ -2051,10 +2047,8 @@ pub fn execute_finding_auto_fix(
             .into_iter()
             .filter(|i| !i.is_cookie)
             .collect();
-        let (_, moved, freed, _) = clean_disk_items_reversible(
-            &targets,
-            tr_en("AI Bulgu Temizliği", "AI Finding Cleanup"),
-        );
+        let (_, moved, freed, _) =
+            clean_disk_items_reversible(&targets, tr_en("Bulgu Temizliği", "Finding Cleanup"));
         return (
             true,
             tr_en_string(
@@ -2088,7 +2082,7 @@ pub fn execute_finding_auto_fix(
             log_recycled_files(
                 &safe_paths,
                 freed,
-                tr_en("AI Kopya Dosya Temizliği", "AI Duplicate Cleanup"),
+                tr_en("Kopya Dosya Temizliği", "Duplicate Cleanup"),
             );
         }
         return (

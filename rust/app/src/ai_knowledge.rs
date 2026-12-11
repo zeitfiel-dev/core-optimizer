@@ -820,6 +820,7 @@ pub fn is_explanatory_question(prompt_low: &str) -> bool {
     q_signals.iter().any(|s| prompt_low.contains(s))
 }
 
+#[allow(dead_code)]
 pub fn try_answer_knowledge_question(_state: &AppState, prompt: &str) -> Option<Value> {
     let low = prompt.trim().to_lowercase();
     if low.starts_with('/') {

@@ -581,6 +581,187 @@ pub fn restore_backup_snapshot(snapshot_id: &str) -> (bool, String) {
     )
 }
 
+/// Persists the user's untouched TRUE ORIGINAL system baseline the first time any mode runs.
+/// Never overwritten when switching Gaming -> Balanced -> Work, so "Restore Original" ALWAYS
+/// returns to the user's original custom Power Plan & Windows settings (never back to Gaming).
+pub fn ensure_original_baseline(before_state: &Map<String, Value>) {
+    let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load_raw_store_unlocked();
+    let already_exists = store
+        .get("original_baseline")
+        .and_then(Value::as_object)
+        .map(|o| o.get("active").and_then(Value::as_bool).unwrap_or(false))
+        .unwrap_or(false);
+    if already_exists {
+        return;
+    }
+    let created_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    store["original_baseline"] = json!({
+        "active": true,
+        "created_at": created_at,
+        "state": Value::Object(before_state.clone()),
+    });
+    let _ = save_raw_store_unlocked(&mut store);
+}
+
+pub fn get_original_baseline_info() -> Option<Value> {
+    let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let store = load_raw_store_unlocked();
+    let obj = store.get("original_baseline").and_then(Value::as_object)?;
+    if !obj.get("active").and_then(Value::as_bool).unwrap_or(false) {
+        return None;
+    }
+    let st = obj.get("state").and_then(Value::as_object);
+    let power_name = st
+        .and_then(|s| s.get("power_name"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let power_guid = st
+        .and_then(|s| s.get("power_guid"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    Some(json!({
+        "active": true,
+        "created_at": obj.get("created_at").and_then(Value::as_str).unwrap_or(""),
+        "power_name": power_name,
+        "power_guid": power_guid,
+    }))
+}
+
+pub fn restore_original_baseline() -> (bool, String) {
+    let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut store = load_raw_store_unlocked();
+    let Some(obj) = store.get("original_baseline").and_then(Value::as_object) else {
+        return (
+            false,
+            tr_en(
+                "Geri yüklenecek orijinal sistem temeli bulunamadı (sistem zaten varsayılan durumda).",
+                "No active mode baseline to restore (system is already in original state).",
+            )
+            .to_string(),
+        );
+    };
+    if !obj.get("active").and_then(Value::as_bool).unwrap_or(false) {
+        return (
+            false,
+            tr_en(
+                "Sistem zaten orijinal ayarlarında.",
+                "System is already restored to original settings.",
+            )
+            .to_string(),
+        );
+    }
+    let state = obj
+        .get("state")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+
+    let mut restored_parts = Vec::new();
+    let mut errors = Vec::new();
+
+    if let Some(guid) = state.get("power_guid").and_then(Value::as_str)
+        && !guid.trim().is_empty()
+        && cfg!(windows)
+    {
+        let (ok, err) = set_active_power_scheme(guid);
+        if ok {
+            let pname = state
+                .get("power_name")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| tr_en("Orijinal Güç Planı", "Original Power Plan"));
+            restored_parts.push(tr_en_string(
+                format!("Güç Planı ({pname})"),
+                format!("Power Plan ({pname})"),
+            ));
+        } else {
+            errors.push(format!("PowerPlan: {err}"));
+        }
+    }
+
+    if let Some(gm) = state.get("game_mode").and_then(Value::as_i64) {
+        let (ok, err) = write_hkcu_dword(
+            r"Software\Microsoft\GameBar",
+            "AutoGameModeEnabled",
+            gm as u32,
+        );
+        if ok {
+            restored_parts.push(tr_en("Oyun Modu", "Game Mode").to_string());
+        } else {
+            errors.push(err);
+        }
+    }
+
+    if let Some(dvr) = state.get("game_dvr").and_then(Value::as_i64) {
+        let _ = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", dvr as u32);
+    }
+    if let Some(cap) = state.get("app_capture").and_then(Value::as_i64) {
+        let (ok, err) = write_hkcu_dword(
+            r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
+            "AppCaptureEnabled",
+            cap as u32,
+        );
+        if ok {
+            restored_parts.push("Game DVR".to_string());
+        } else {
+            errors.push(err);
+        }
+    }
+
+    if let Some(t) = state.get("transparency").and_then(Value::as_i64) {
+        let _ = write_hkcu_dword(
+            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "EnableTransparency",
+            t as u32,
+        );
+    }
+    if let Some(m) = state.get("min_animate").and_then(Value::as_str) {
+        let (ok, err) = write_hkcu_str(r"Control Panel\Desktop\WindowMetrics", "MinAnimate", m);
+        if ok {
+            restored_parts.push(tr_en("Görsel Efektler", "Visual Effects").to_string());
+        } else {
+            errors.push(err);
+        }
+    }
+
+    let (eco_n, _) = crate::ecoqos::revert_ecoqos_from_backup(None);
+    if eco_n > 0 {
+        restored_parts.push(tr_en_string(
+            format!("EcoQoS ({eco_n} süreç)"),
+            format!("EcoQoS ({eco_n} processes)"),
+        ));
+    }
+
+    store["original_baseline"] = json!({ "active": false });
+    let _ = save_raw_store_unlocked(&mut store);
+    crate::settings_store::save_setting("active_capsule", json!(""));
+
+    if !errors.is_empty() && restored_parts.is_empty() {
+        return (
+            false,
+            tr_en_string(
+                format!("Orijinal ayarlara dönülemedi: {}", errors[0]),
+                format!("Failed to restore original settings: {}", errors[0]),
+            ),
+        );
+    }
+    let summary = if restored_parts.is_empty() {
+        tr_en("Tüm sistem ayarları", "All system settings").to_string()
+    } else {
+        restored_parts.join(", ")
+    };
+    (
+        true,
+        tr_en_string(
+            format!("Orijinal sistem ayarlarına geri dönüldü ({summary})."),
+            format!("Restored to original system settings ({summary})."),
+        ),
+    )
+}
+
 pub fn mark_snapshot_reverted(snapshot_id: &str) {
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load_raw_store_unlocked();
@@ -1076,7 +1257,7 @@ pub fn compute_value_summary_from(
         let cid = s.capsule_id.to_ascii_lowercase();
         if matches!(
             cid.as_str(),
-            "gaming" | "balanced" | "editing" | "workstation" | "custom"
+            "gaming" | "balanced" | "work" | "editing" | "workstation" | "custom"
         ) {
             capsules_run_count += 1;
         } else if cid == "startup_manager" && !s.reverted {
