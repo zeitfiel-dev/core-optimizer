@@ -168,6 +168,8 @@
       dryrun_will_change: 'Will update',
       dryrun_meta_orig: 'Your original Windows settings are saved automatically. You can restore them anytime with "Restore Original".',
       dryrun_none_selected: 'Select at least one item to apply.',
+      dryrun_select_all: 'Select All (incl. Power Plan)',
+      dryrun_select_safe: 'Recommended Only',
 
       explain_what: 'What is this?',
       explain_impact: 'What happens if changed?',
@@ -431,6 +433,8 @@
       dryrun_will_change: 'Güncellenecek',
       dryrun_meta_orig: 'Orijinal Windows ayarlarınız otomatik kaydedilir. İstediğiniz zaman "Orijinale Dön" ile geri alabilirsiniz.',
       dryrun_none_selected: 'Uygulamak için en az bir seçenek işaretleyin.',
+      dryrun_select_all: 'Tümünü Seç (Güç Planı dahil)',
+      dryrun_select_safe: 'Sadece Önerilenler',
 
       explain_what: 'Bu nedir?',
       explain_impact: 'Değiştirilirse ne olur?',
@@ -693,7 +697,10 @@
   function applyColorScheme(scheme) {
     const valid = scheme === 'dark' || scheme === 'light dark' ? scheme : 'light';
     const meta = document.querySelector('meta[name="color-scheme"]');
-    if (meta) meta.content = valid;
+    if (meta) {
+      meta.content = valid;
+      meta.setAttribute('content', valid);
+    }
     try { localStorage.setItem('coreopt_color_scheme', valid); } catch (_) {}
     document.querySelectorAll('#colorSchemeSwitch .seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.scheme === valid);
@@ -948,6 +955,7 @@
     $('dryRunSub').textContent = t('dryrun_sub');
     $('dryRunMetaBar').textContent = t('loading');
     $('dryRunList').innerHTML = '';
+    if ($('dryRunSelectBar')) $('dryRunSelectBar').classList.add('hidden');
     $('dryRunCountPill').textContent = '…';
     $('dryRunApplyBtn').disabled = true;
     showModalSafe(dlg);
@@ -974,8 +982,8 @@
             ? t('dryrun_optin_badge')
             : t('dryrun_will_change');
         return `
-          <label class="dryrun-row ${isOptIn ? 'is-optin' : ''}">
-            <input type="checkbox" class="std-check dryrun-item-chk" data-key="${esc(it.key)}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+          <label class="dryrun-row ${isOptIn ? 'is-optin' : ''}" style="cursor:${disabled ? 'default' : 'pointer'};">
+            <input type="checkbox" class="std-check dryrun-item-chk" data-key="${esc(it.key)}" data-default="${it.default_selected ? '1' : '0'}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
             <div class="row-main">
               <div class="row-title">
                 <span>${esc(it.name)}</span>
@@ -988,12 +996,43 @@
           </label>`;
       }).join('');
 
+      const selectable = Array.from(dlg.querySelectorAll('.dryrun-item-chk:not(:disabled)'));
+      const selectBar = $('dryRunSelectBar');
+      const masterChk = $('dryRunSelectAllChk');
+      const safeBtn = $('dryRunSelectSafeBtn');
+      const clearBtn = $('dryRunClearAllBtn');
+      if (selectBar) selectBar.classList.toggle('hidden', selectable.length === 0);
+
       const updateCount = () => {
-        const n = dlg.querySelectorAll('.dryrun-item-chk:checked').length;
-        $('dryRunCountPill').textContent = `${n} / ${items.length}`;
-        $('dryRunApplyBtn').disabled = n === 0;
+        const checkedCount = selectable.filter((c) => c.checked).length;
+        $('dryRunCountPill').textContent = `${checkedCount} / ${items.length}`;
+        $('dryRunApplyBtn').disabled = checkedCount === 0;
+        if (masterChk) {
+          masterChk.checked = selectable.length > 0 && checkedCount === selectable.length;
+          masterChk.indeterminate = checkedCount > 0 && checkedCount < selectable.length;
+        }
       };
-      dlg.querySelectorAll('.dryrun-item-chk').forEach((c) => c.addEventListener('change', updateCount));
+
+      selectable.forEach((c) => c.addEventListener('change', updateCount));
+      if (masterChk) {
+        masterChk.onchange = () => {
+          const next = masterChk.checked;
+          selectable.forEach((c) => { c.checked = next; });
+          updateCount();
+        };
+      }
+      if (safeBtn) {
+        safeBtn.onclick = () => {
+          selectable.forEach((c) => { c.checked = c.dataset.default === '1'; });
+          updateCount();
+        };
+      }
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          selectable.forEach((c) => { c.checked = false; });
+          updateCount();
+        };
+      }
       updateCount();
     } catch (_) {
       $('dryRunMetaBar').textContent = t('err_request');

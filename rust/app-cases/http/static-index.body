@@ -418,6 +418,16 @@
       </div>
       <div class="dialog-body">
         <div class="notice-bar" id="dryRunMetaBar"></div>
+        <div class="dryrun-select-bar hidden" id="dryRunSelectBar">
+          <label class="dryrun-master-toggle">
+            <input type="checkbox" class="std-check" id="dryRunSelectAllChk">
+            <span data-i18n="dryrun_select_all">Select All (incl. Power Plan)</span>
+          </label>
+          <div class="row-inline">
+            <button type="button" class="btn-ghost sm" id="dryRunSelectSafeBtn" data-i18n="dryrun_select_safe">Recommended Only</button>
+            <button type="button" class="btn-ghost sm" id="dryRunClearAllBtn" data-i18n="btn_sel_none">Clear Selection</button>
+          </div>
+        </div>
         <div class="clean-list" id="dryRunList"></div>
       </div>
       <div class="dialog-footer">
