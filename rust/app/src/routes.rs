@@ -1442,14 +1442,45 @@ async fn api_cleanup_clean(
     if let Ok(mut g) = state.inner.lock() {
         g.c_cleanup_items = fresh;
     }
+    let freed_human = format_bytes(freed);
+    let message = if moved > 0 {
+        let skip_note = if skipped > 0 {
+            tr_en_string(
+                format!(" • {skipped} kilitli dosya atlandı"),
+                format!(" • {skipped} locked file(s) skipped"),
+            )
+        } else {
+            String::new()
+        };
+        tr_en_string(
+            format!("{freed_human} temizlendi ({moved} dosya yedekli taşındı{skip_note})."),
+            format!("Cleaned {freed_human} ({moved} files backed up{skip_note})."),
+        )
+    } else if skipped > 0 {
+        tr_en_string(
+            format!(
+                "Seçili {skipped} dosya şu an açık uygulamalar (tarayıcı veya Windows) tarafından kullanıldığı için temizlenemedi. İlgili uygulamaları kapatıp tekrar deneyin."
+            ),
+            format!(
+                "All {skipped} selected file(s) are currently in use by open apps (browser or Windows). Close those apps and try again."
+            ),
+        )
+    } else {
+        tr_en(
+            "Seçili öğelerde temizlenecek dosya kalmadı (zaten temiz).",
+            "No files left to clean in the selected items (already clean).",
+        )
+        .to_string()
+    };
     json_response(
         StatusCode::OK,
         json!({
             "ok": moved > 0,
             "moved": moved,
             "freed_bytes": freed,
-            "freed_human": format_bytes(freed),
+            "freed_human": freed_human,
             "skipped_locked": skipped,
+            "message": message,
             "backup": bk,
             "items": state.serialize_cleanup_items(),
             "backups": state.serialize_backups(),

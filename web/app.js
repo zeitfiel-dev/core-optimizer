@@ -123,6 +123,9 @@
       cleanup_safe_note: 'Cleaned files are backed up first and can be restored anytime.',
       btn_undo: 'Undo',
       btn_clean_now: 'Clean Selected',
+      btn_cleaning: 'Cleaning...',
+      recycled_summary: 'Moved {n} file(s) ({size}) to Recycle Bin.',
+      recycled_none: 'Selected files could not be moved to Recycle Bin (in use or already removed).',
       dup_safe_note: 'Selected copies are moved to the Windows Recycle Bin, not permanently deleted.',
       btn_recycle_dups: 'Move to Recycle Bin',
       btn_dl_select_rec: 'Select Recommended',
@@ -407,6 +410,9 @@
       cleanup_safe_note: 'Temizlenen dosyalar önce yedeklenir ve istendiğinde geri yüklenebilir.',
       btn_undo: 'Geri Al',
       btn_clean_now: 'Seçilenleri Temizle',
+      btn_cleaning: 'Temizleniyor...',
+      recycled_summary: '{n} dosya ({size}) Geri Dönüşüm Kutusu\'na taşındı.',
+      recycled_none: 'Seçili dosyalar kullanımda olduğu veya zaten silindiği için taşınamadı.',
       dup_safe_note: 'Seçilen kopyalar kalıcı silinmez, Windows Geri Dönüşüm Kutusu\'na taşınır.',
       btn_recycle_dups: 'Geri Dönüşüme Taşı',
       btn_dl_select_rec: 'Önerilenleri Seç',
@@ -684,13 +690,19 @@
   function toast(msg, tone = 'ok') {
     const stack = $('toastStack');
     if (!stack || !msg) return;
+    for (const child of Array.from(stack.children)) {
+      if (child.textContent === msg) child.remove();
+    }
+    while (stack.children.length >= 3) {
+      stack.firstElementChild.remove();
+    }
     const el = document.createElement('div');
     el.className = `toast ${tone}`;
     el.textContent = msg;
     stack.appendChild(el);
     setTimeout(() => {
       el.remove();
-    }, 3800);
+    }, 4500);
   }
 
   // ==================== DIALOG HELPERS (modern-web-guidance: dialog) ====================
@@ -2798,15 +2810,24 @@
       $('cleanupRunBtn').addEventListener('click', async () => {
         const ids = Array.from(state.selectedCleanupIds);
         if (!ids.length) return;
-        $('cleanupRunBtn').disabled = true;
+        const btn = $('cleanupRunBtn');
+        btn.disabled = true;
+        btn.textContent = t('btn_cleaning');
         try {
           const res = await api('/api/cleanup/clean', { method: 'POST', body: { item_ids: ids } });
           if (res.items) { state.cleanupItems = res.items; syncDefaultCleanupSelection(); }
           if (res.backups) state.backups = res.backups;
           renderCleanupList();
           renderBackups();
-          toast(`${res.freed_human || '0 B'} (${res.moved || 0})`, res.ok ? 'ok' : 'warn');
-        } catch (_) { toast(t('err_request'), 'bad'); }
+          const msg = res.message || (res.ok ? `${res.freed_human} (${res.moved})` : t('recycled_none'));
+          if ($('cleanupFeedback')) $('cleanupFeedback').textContent = msg;
+          toast(msg, res.ok ? 'ok' : 'warn');
+        } catch (_) {
+          toast(t('err_request'), 'bad');
+        } finally {
+          btn.textContent = t('btn_clean_now');
+          updateCleanupSummary();
+        }
       });
     }
     const undoCleanup = async () => {
@@ -2835,7 +2856,11 @@
           if (res.backups) state.backups = res.backups;
           renderDuplicatesList();
           renderBackups();
-          toast(`${res.freed_human || '0 B'} (${res.moved || 0})`, res.ok ? 'ok' : 'warn');
+          const msg = res.ok
+            ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
+            : t('recycled_none');
+          if ($('dupFeedback')) $('dupFeedback').textContent = msg;
+          toast(msg, res.ok ? 'ok' : 'warn');
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
     }
@@ -2860,7 +2885,11 @@
           if (res.backups) state.backups = res.backups;
           renderDownloadsList();
           renderBackups();
-          toast(`${res.freed_human || '0 B'} (${res.moved || 0})`, res.ok ? 'ok' : 'warn');
+          const msg = res.ok
+            ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
+            : t('recycled_none');
+          if ($('dlFeedback')) $('dlFeedback').textContent = msg;
+          toast(msg, res.ok ? 'ok' : 'warn');
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
     }

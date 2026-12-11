@@ -850,7 +850,23 @@ fn move_file_safe(src: &Path, dst: &Path) -> std::io::Result<()> {
         return Ok(());
     }
     fs::copy(src, dst)?;
-    fs::remove_file(src)?;
+    if let Err(err) = fs::remove_file(src) {
+        // Retry once after clearing Windows read-only attribute if set
+        #[cfg(windows)]
+        #[allow(clippy::permissions_set_readonly_false)]
+        if let Ok(meta) = fs::metadata(src) {
+            let mut perms = meta.permissions();
+            if perms.readonly() {
+                perms.set_readonly(false);
+                let _ = fs::set_permissions(src, perms);
+                if fs::remove_file(src).is_ok() {
+                    return Ok(());
+                }
+            }
+        }
+        let _ = fs::remove_file(dst);
+        return Err(err);
+    }
     Ok(())
 }
 
