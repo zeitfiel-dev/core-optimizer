@@ -20,6 +20,55 @@ use crate::scanner::{
 use crate::sensors::read_thermal_snapshot;
 use crate::settings_store::{load_settings, save_settings};
 
+pub fn sample_live_top_processes(limit: usize) -> (Vec<Value>, Vec<Value>) {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing());
+    let cores = sys.cpus().len().max(1) as f64;
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    std::thread::sleep(std::time::Duration::from_millis(260));
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+
+    let mut grouped: HashMap<String, (f64, f64, usize)> = HashMap::new();
+    for proc_info in sys.processes().values() {
+        let name = proc_info.name().to_string_lossy().trim().to_string();
+        if name.is_empty() {
+            continue;
+        }
+        let low = name.to_ascii_lowercase();
+        if low == "system idle process" || low == "idle" || low == "memory compression" {
+            continue;
+        }
+        let cpu_pct = (proc_info.cpu_usage() as f64) / cores;
+        let ram_mb = (proc_info.memory() as f64) / (1024.0 * 1024.0);
+        let entry = grouped.entry(name).or_insert((0.0, 0.0, 0));
+        entry.0 += cpu_pct;
+        entry.1 += ram_mb;
+        entry.2 += 1;
+    }
+
+    let mut rows: Vec<(String, f64, f64, usize)> = grouped
+        .into_iter()
+        .map(|(n, (c, r, cnt))| (n, (c * 10.0).round() / 10.0, (r * 10.0).round() / 10.0, cnt))
+        .collect();
+
+    rows.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let top_cpu: Vec<Value> = rows
+        .iter()
+        .filter(|r| r.1 >= 0.5)
+        .take(limit)
+        .map(|(n, c, r, cnt)| json!({ "name": n, "cpu_pct": c, "ram_mb": r, "count": cnt }))
+        .collect();
+
+    rows.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+    let top_ram: Vec<Value> = rows
+        .iter()
+        .take(limit)
+        .map(|(n, c, r, cnt)| json!({ "name": n, "cpu_pct": c, "ram_mb": r, "count": cnt }))
+        .collect();
+
+    (top_cpu, top_ram)
+}
+
 pub fn fan_curve_points(profile: &str) -> Vec<[f64; 2]> {
     match profile {
         "Sessiz" => vec![
@@ -395,19 +444,44 @@ impl AppState {
                         && cooled("cpu_spike", &last_alert)
                     {
                         last_alert.insert("cpu_spike", now);
-                        state_wd.push_anomaly(
+                        let (top_cpu, _) = sample_live_top_processes(5);
+                        let top_summary: String = top_cpu
+                            .iter()
+                            .take(2)
+                            .filter_map(|p| {
+                                let n = p.get("name")?.as_str()?;
+                                let c = p.get("cpu_pct")?.as_f64()?;
+                                Some(tr_en_string(
+                                    format!("{n} (%{c:.0})"),
+                                    format!("{n} ({c:.0}%)"),
+                                ))
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        let msg = if top_summary.is_empty() {
+                            tr_en_string(
+                                format!("İşlemci kullanımı %{cpu:.0} seviyesine yükseldi."),
+                                format!("CPU usage spiked to {cpu:.0}%."),
+                            )
+                        } else {
+                            tr_en_string(
+                                format!(
+                                    "İşlemci kullanımı %{cpu:.0} seviyesine yükseldi. En yüksek yük: {top_summary}."
+                                ),
+                                format!("CPU usage spiked to {cpu:.0}%. Top load: {top_summary}."),
+                            )
+                        };
+                        state_wd.push_anomaly_with_culprits(
                             "cpu_spike",
                             "critical",
                             tr_en(
                                 "Ani CPU Kasma / Yük Sıçraması!",
                                 "Sudden CPU Lag / Load Spike!",
                             ),
-                            &tr_en_string(
-                                format!("İşlemci kullanımı %{cpu:.0} seviyesine yükseldi."),
-                                format!("CPU usage spiked to {cpu:.0}%."),
-                            ),
-                            &format!("CPU %{cpu:.0}"),
-                            "open_health_modal",
+                            &msg,
+                            &tr_en_string(format!("CPU %{cpu:.0}"), format!("CPU {cpu:.0}%")),
+                            "inspect_anomaly",
+                            top_cpu,
                         );
                     }
 
@@ -416,19 +490,41 @@ impl AppState {
                     {
                         last_alert.insert("ram_pressure", now);
                         let sev = if ram >= 93.0 { "critical" } else { "warn" };
-                        state_wd.push_anomaly(
+                        let (_, top_ram) = sample_live_top_processes(5);
+                        let top_summary: String = top_ram
+                            .iter()
+                            .take(2)
+                            .filter_map(|p| {
+                                let n = p.get("name")?.as_str()?;
+                                let r = p.get("ram_mb")?.as_f64()?;
+                                Some(format!("{n} ({r:.0} MB)"))
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        let msg = if top_summary.is_empty() {
+                            tr_en_string(
+                                format!("RAM kullanımı %{ram:.0} düzeyinde."),
+                                format!("RAM usage reached {ram:.0}%."),
+                            )
+                        } else {
+                            tr_en_string(
+                                format!(
+                                    "RAM kullanımı %{ram:.0} düzeyinde. En çok kullanan: {top_summary}."
+                                ),
+                                format!("RAM usage reached {ram:.0}%. Top memory: {top_summary}."),
+                            )
+                        };
+                        state_wd.push_anomaly_with_culprits(
                             "ram_pressure",
                             sev,
                             tr_en(
                                 "Yüksek RAM Baskısı / Ani Bellek Artışı",
                                 "High RAM Pressure / Memory Surge",
                             ),
-                            &tr_en_string(
-                                format!("RAM kullanımı %{ram:.0} düzeyinde."),
-                                format!("RAM usage reached {ram:.0}%."),
-                            ),
-                            &format!("RAM %{ram:.0}"),
-                            "open_health_modal",
+                            &msg,
+                            &tr_en_string(format!("RAM %{ram:.0}"), format!("RAM {ram:.0}%")),
+                            "inspect_anomaly",
+                            top_ram,
                         );
                     }
                 }
@@ -569,6 +665,28 @@ impl AppState {
         metric_badge: &str,
         action_hint: &str,
     ) -> Value {
+        self.push_anomaly_with_culprits(
+            kind,
+            severity,
+            title,
+            message,
+            metric_badge,
+            action_hint,
+            Vec::new(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn push_anomaly_with_culprits(
+        &self,
+        kind: &str,
+        severity: &str,
+        title: &str,
+        message: &str,
+        metric_badge: &str,
+        action_hint: &str,
+        culprits: Vec<Value>,
+    ) -> Value {
         let now_ms = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_millis())
@@ -588,6 +706,7 @@ impl AppState {
             "message": message,
             "metric_badge": metric_badge,
             "action_hint": action_hint,
+            "culprits": culprits,
             "os_notified": false,
         });
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());

@@ -275,6 +275,21 @@
       prof_gaming: 'Gaming',
       prof_balanced: 'Balanced',
       prof_work: 'Work',
+      anom_captured_title: 'Captured at the Moment of Spike',
+      anom_live_cpu_title: 'Live Top CPU Processes Right Now',
+      anom_live_ram_title: 'Live Top Memory Processes Right Now',
+      anom_solutions_title: 'Recommended Actions',
+      anom_cpu_tip_1: 'Use EcoQoS below to lower background helper/browser CPU priority without closing your apps (100% reversible).',
+      anom_cpu_tip_2: 'If a game, compiler, antivirus scan (MsMpEng.exe), or Windows Update is running, short 100% spikes are normal.',
+      anom_cpu_tip_3: 'Check Startup Apps or Background Load to disable heavy apps you do not need running in the background.',
+      anom_ram_tip_1: 'Close unused browser tabs or heavy background apps shown above.',
+      anom_ram_tip_2: 'Apply Recommended Fixes to safely trim standby/background memory.',
+      anom_btn_ecoqos: 'Throttle Background (EcoQoS)',
+      anom_btn_bloat: 'Open Background Load',
+      anom_btn_stutter: 'Open Error Center',
+      anom_btn_fixes: 'Open Recommended Fixes',
+      anom_no_culprits: 'Spike ended quickly — live process list is shown below.',
+      anom_ecoqos_done: 'Background processes throttled safely via EcoQoS.',
     },
     tr: {
       btn_scan: 'Sistemi Tara',
@@ -541,6 +556,21 @@
       prof_gaming: 'Oyun',
       prof_balanced: 'Dengeli',
       prof_work: 'Çalışma',
+      anom_captured_title: 'Sıçrama Anında Yakalanan İşlemler',
+      anom_live_cpu_title: 'Şu An En Çok CPU Kullanan İşlemler',
+      anom_live_ram_title: 'Şu An En Çok RAM Kullanan İşlemler',
+      anom_solutions_title: 'Önerilen Çözüm Adımları',
+      anom_cpu_tip_1: 'Aşağıdaki EcoQoS butonu ile uygulamalarınızı kapatmadan arka plan yardımcı/tarayıcı işlemlerinin CPU önceliğini güvenle düşürebilirsiniz (%100 geri alınabilir).',
+      anom_cpu_tip_2: 'Oyun açılışı, derleme, Windows Defender taraması (MsMpEng.exe) veya güncelleme sırasında kısa süreli %100 sıçramalar normaldir.',
+      anom_cpu_tip_3: 'Sürekli tekrarlıyorsa Başlangıç Uygulamaları veya Arka Plan Yükü sekmesinden gereksiz programları kapatın.',
+      anom_ram_tip_1: 'Yukarıda en çok bellek kullanan tarayıcı sekmelerini veya kullanılmayan uygulamaları kapatın.',
+      anom_ram_tip_2: 'Önerilen Düzeltmeler ile arka plan belleğini güvenle rahatlatın.',
+      anom_btn_ecoqos: 'Arka Planı Kısıtla (EcoQoS)',
+      anom_btn_bloat: 'Arka Plan Yükünü Aç',
+      anom_btn_stutter: 'Hata Merkezini Aç',
+      anom_btn_fixes: 'Önerilen Düzeltmeler',
+      anom_no_culprits: 'Sıçrama hızlıca sona erdi — anlık işlem listesi aşağıda gösteriliyor.',
+      anom_ecoqos_done: 'Arka plan işlemleri EcoQoS ile güvenle kısıtlandı.',
     },
   };
 
@@ -1841,15 +1871,124 @@
     else if (tool === 'optimizer') renderOptimizerTool(stage, data);
   }
 
-  function handleActionKind(actionKind) {
+  function handleActionKind(actionKind, alertObj = null) {
     if (!actionKind) return;
-    if (actionKind.startsWith('open_tool:')) {
+    if (actionKind === 'inspect_anomaly' || actionKind === 'open_health_modal') {
+      if (alertObj) openAnomalyInspectModal(alertObj);
+      else openFixPlanModal();
+    } else if (actionKind.startsWith('open_tool:')) {
       navigateTo('tools', actionKind.slice(10));
     } else if (actionKind.startsWith('nav:')) {
       navigateTo(actionKind.slice(4));
     } else if (actionKind.startsWith('run_capsule:')) {
       navigateTo('home');
       openModeConfirmModal(actionKind.slice(12));
+    }
+  }
+
+  async function openAnomalyInspectModal(alertObj) {
+    const dlg = $('aiModal');
+    if (!dlg) return;
+    const isRam = alertObj.kind === 'ram_pressure';
+    $('aiModalTitle').textContent = alertObj.title || t('fix_modal_title');
+    $('aiModalSub').textContent = `${alertObj.timestamp || ''} • ${alertObj.message || ''}`;
+    $('aiModalScore').textContent = alertObj.metric_badge || '—';
+    $('aiModalRunBtn').classList.add('hidden');
+
+    const renderProcRows = (rows, focusRam) => {
+      if (!rows || !rows.length) return `<div class="muted sm">${esc(t('anom_no_culprits'))}</div>`;
+      return `<div class="clean-list">${rows.map((p) => {
+        const cpuTxt = state.lang === 'tr' ? `CPU %${p.cpu_pct}` : `CPU ${p.cpu_pct}%`;
+        const ramTxt = `${Math.round(p.ram_mb || 0)} MB`;
+        const primary = focusRam ? ramTxt : cpuTxt;
+        const secondary = focusRam ? cpuTxt : ramTxt;
+        const badgeCls = (!focusRam && p.cpu_pct >= 30) || (focusRam && p.ram_mb >= 1500) ? 'bad' : (!focusRam && p.cpu_pct >= 12) ? 'warn' : 'blue';
+        return `
+          <div class="list-row">
+            <div class="row-main">
+              <div class="row-title">
+                <strong>${esc(p.name)}</strong>
+                ${p.count > 1 ? `<span class="muted sm">×${p.count}</span>` : ''}
+              </div>
+              <div class="muted sm">${esc(secondary)}</div>
+            </div>
+            <span class="badge-pill ${badgeCls}">${esc(primary)}</span>
+          </div>`;
+      }).join('')}</div>`;
+    };
+
+    const captured = Array.isArray(alertObj.culprits) ? alertObj.culprits : [];
+    const tips = isRam
+      ? [t('anom_ram_tip_1'), t('anom_ram_tip_2')]
+      : [t('anom_cpu_tip_1'), t('anom_cpu_tip_2'), t('anom_cpu_tip_3')];
+
+    const renderBody = (liveHtml) => `
+      <div class="stack-md">
+        <div class="info-block">
+          <strong>${esc(t('anom_captured_title'))}</strong>
+          ${renderProcRows(captured, isRam)}
+        </div>
+        <div class="info-block">
+          <strong>${esc(isRam ? t('anom_live_ram_title') : t('anom_live_cpu_title'))}</strong>
+          ${liveHtml}
+        </div>
+        <div class="info-block">
+          <strong>${esc(t('anom_solutions_title'))}</strong>
+          <ul class="clean-bullets">${tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <div class="row-inline" style="margin-top:8px;">
+            ${!isRam ? `<button type="button" class="btn-primary sm" id="anomEcoQosBtn">${esc(t('anom_btn_ecoqos'))}</button>` : ''}
+            <button type="button" class="${isRam ? 'btn-primary' : 'btn-secondary'} sm" id="anomFixesBtn">${esc(t('anom_btn_fixes'))}</button>
+            <button type="button" class="btn-secondary sm" id="anomBloatBtn">${esc(t('anom_btn_bloat'))}</button>
+            <button type="button" class="btn-secondary sm" id="anomStutterBtn">${esc(t('anom_btn_stutter'))}</button>
+          </div>
+        </div>
+      </div>`;
+
+    const bindActionButtons = () => {
+      const ecoBtn = $('anomEcoQosBtn');
+      if (ecoBtn) {
+        ecoBtn.addEventListener('click', async () => {
+          ecoBtn.disabled = true;
+          try {
+            const res = await api('/api/ecoqos/apply', { method: 'POST', body: { capsule_id: 'cpu_spike_guard' } });
+            if (res.ecoqos) state.ecoqos = res.ecoqos;
+            toast(res.message || t('anom_ecoqos_done'), res.ok ? 'ok' : 'warn');
+          } catch (_) { toast(t('err_request'), 'bad'); }
+          finally { ecoBtn.disabled = false; }
+        });
+      }
+      if ($('anomFixesBtn')) {
+        $('anomFixesBtn').addEventListener('click', () => {
+          dlg.close('');
+          openFixPlanModal();
+        });
+      }
+      if ($('anomBloatBtn')) {
+        $('anomBloatBtn').addEventListener('click', () => {
+          dlg.close('');
+          navigateTo('tools', 'bloat');
+        });
+      }
+      if ($('anomStutterBtn')) {
+        $('anomStutterBtn').addEventListener('click', () => {
+          dlg.close('');
+          navigateTo('tools', 'stutter');
+        });
+      }
+    };
+
+    $('aiModalStream').innerHTML = renderBody(`<div class="muted sm">${esc(t('loading'))}</div>`);
+    bindActionButtons();
+    showModalSafe(dlg);
+
+    try {
+      const live = await api('/api/tools/live-processes');
+      const liveRows = isRam ? (live.top_ram || []) : (live.top_cpu || []);
+      $('aiModalStream').innerHTML = renderBody(renderProcRows(liveRows, isRam));
+      bindActionButtons();
+    } catch (_) {
+      $('aiModalStream').innerHTML = renderBody(`<div class="muted sm">${esc(t('err_request'))}</div>`);
+      bindActionButtons();
     }
   }
 
@@ -2425,11 +2564,16 @@
         </div>
         <div class="row-sub">${esc(a.message)}</div>
         <div class="row-actions" style="justify-content:flex-end;">
-          ${a.action_hint ? `<button type="button" class="btn-secondary sm" data-anom-act="${esc(a.action_hint)}">${esc(t('btn_inspect'))}</button>` : ''}
+          ${a.action_hint ? `<button type="button" class="btn-secondary sm" data-anom-act="${esc(a.action_hint)}" data-anom-id="${esc(a.alert_id)}">${esc(t('btn_inspect'))}</button>` : ''}
           <button type="button" class="btn-ghost sm" data-anom-dim="${esc(a.alert_id)}">${esc(t('btn_close'))}</button>
         </div>
       </div>`).join('');
-    stack.querySelectorAll('[data-anom-act]').forEach((b) => b.addEventListener('click', () => handleActionKind(b.dataset.anomAct)));
+    stack.querySelectorAll('[data-anom-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const alertObj = list.find((x) => x.alert_id === b.dataset.anomId) || null;
+        handleActionKind(b.dataset.anomAct, alertObj);
+      });
+    });
     stack.querySelectorAll('[data-anom-dim]').forEach((b) => {
       b.addEventListener('click', async () => {
         try {

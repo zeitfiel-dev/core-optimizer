@@ -158,6 +158,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/storage-action", post(api_tools_storage_action))
         .route("/api/tools/startup", get(api_tools_startup))
         .route("/api/tools/startup/toggle", post(api_tools_startup_toggle))
+        .route("/api/tools/live-processes", get(api_tools_live_processes))
         .route(
             "/api/tools/diagnostic-report",
             get(api_tools_diagnostic_report),
@@ -2525,6 +2526,29 @@ async fn api_window_confirm_exit(
         (cb.confirm_exit)();
     }
     json_response(StatusCode::OK, json!({ "ok": true }))
+}
+
+async fn api_tools_live_processes(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let (top_cpu, top_ram) =
+        tokio::task::spawn_blocking(|| crate::state::sample_live_top_processes(8))
+            .await
+            .unwrap_or_default();
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": true,
+            "top_cpu": top_cpu,
+            "top_ram": top_ram,
+        }),
+    )
 }
 
 async fn api_tools_startup(
