@@ -181,11 +181,11 @@ impl AppState {
         let color_scheme = match saved
             .get("color_scheme")
             .and_then(Value::as_str)
-            .unwrap_or("light")
+            .unwrap_or("dark")
         {
-            "dark" => "dark".to_string(),
+            "light" => "light".to_string(),
             "light dark" => "light dark".to_string(),
-            _ => "light".to_string(),
+            _ => "dark".to_string(),
         };
 
         let capsule_prefs: HashMap<String, Vec<String>> = saved

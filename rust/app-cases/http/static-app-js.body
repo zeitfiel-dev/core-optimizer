@@ -201,7 +201,7 @@
       settings_title: 'Settings',
       settings_sub: 'Appearance, startup behavior, and updates',
       set_theme_title: 'Appearance',
-      set_theme_sub: 'Choose Light (default), Dark, or follow Windows.',
+      set_theme_sub: 'Choose Dark Emerald (default), Light, or follow Windows.',
       theme_light: 'Light',
       theme_dark: 'Dark',
       theme_system: 'System',
@@ -500,7 +500,7 @@
       settings_title: 'Ayarlar',
       settings_sub: 'Görünüm, başlangıç davranışı ve güncellemeler',
       set_theme_title: 'Görünüm',
-      set_theme_sub: 'Açık (varsayılan), Koyu veya Windows temasını seçin.',
+      set_theme_sub: 'Koyu Zümrüt (varsayılan), Açık veya Windows temasını seçin.',
       theme_light: 'Açık',
       theme_dark: 'Koyu',
       theme_system: 'Sistem',
@@ -769,12 +769,12 @@
   function getInitialSchemeFromMeta() {
     const meta = document.querySelector('meta[name="color-scheme"]');
     const v = meta ? (meta.getAttribute('content') || meta.content || '') : '';
-    if (v === 'dark' || v === 'light dark' || v === 'light') return v;
-    return 'light';
+    if (v === 'light' || v === 'light dark' || v === 'dark') return v;
+    return 'dark';
   }
 
   function applyColorScheme(scheme, persist = false) {
-    const valid = scheme === 'dark' || scheme === 'light dark' ? scheme : 'light';
+    const valid = scheme === 'light' || scheme === 'light dark' ? scheme : 'dark';
     state.colorScheme = valid;
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {

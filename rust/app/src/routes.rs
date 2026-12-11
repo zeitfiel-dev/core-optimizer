@@ -274,10 +274,10 @@ async fn handle_fallback(State(state): State<AppState>, req: Request) -> Respons
                 .inner
                 .lock()
                 .map(|g| g.color_scheme.clone())
-                .unwrap_or_else(|_| "light".to_string());
+                .unwrap_or_else(|_| "dark".to_string());
             let raw = String::from_utf8_lossy(&asset.data);
             raw.replacen(
-                r#"<meta name="color-scheme" content="light">"#,
+                r#"<meta name="color-scheme" content="dark">"#,
                 &format!(r#"<meta name="color-scheme" content="{scheme}">"#),
                 1,
             )

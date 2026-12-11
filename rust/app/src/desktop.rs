@@ -332,9 +332,9 @@ pub mod win_desktop {
         let _ = std::fs::create_dir_all(&storage_dir);
 
         let bg_rgba = if init_dark {
-            (15, 23, 42, 255)
+            (9, 13, 18, 255)
         } else {
-            (244, 246, 250, 255)
+            (242, 247, 244, 255)
         };
         let mut web_ctx = wry::WebContext::new(Some(storage_dir));
         let webview = WebViewBuilder::with_web_context(&mut web_ctx)
