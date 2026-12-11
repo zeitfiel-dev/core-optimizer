@@ -157,56 +157,54 @@
         <section class="surface-card dns-top-picks hidden" id="dnsTopPicksBanner"></section>
 
         <section class="surface-card">
-          <div class="section-head">
+          <div class="section-head compact">
             <h3 data-i18n="dns_list_title">DNS Providers</h3>
-            <span class="badge-pill" id="dnsBenchMetaPill" data-i18n="dns_ready_pill">Ready</span>
-          </div>
-          <div class="clean-list" id="dnsProvidersList"></div>
-          <div class="card-footer">
-            <span class="muted sm" id="dnsRevertSummary" data-i18n="dns_safe_note">Your previous DNS settings are saved before any change.</span>
             <div class="head-actions">
-              <button type="button" class="btn-secondary hidden" id="dnsRevertSnapBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_snap">Restore Previous DNS</span></button>
-              <button type="button" class="btn-secondary" id="dnsRevertAutoBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_auto">Reset to Automatic (DHCP)</span></button>
+              <span class="badge-pill" id="dnsBenchMetaPill" data-i18n="dns_ready_pill">Ready</span>
+              <button type="button" class="btn-secondary sm hidden" id="dnsRevertSnapBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_snap">Restore Previous DNS</span></button>
+              <button type="button" class="btn-secondary sm" id="dnsRevertAutoBtn"><i data-ci="history"></i> <span data-i18n="btn_dns_revert_auto">Reset to Automatic (DHCP)</span></button>
             </div>
           </div>
+          <div class="dns-providers-grid" id="dnsProvidersList"></div>
+          <div class="muted sm" id="dnsRevertSummary" style="margin-top:8px;" data-i18n="dns_safe_note">Your previous DNS settings are saved before any change.</div>
         </section>
 
         <section class="surface-card" id="netQualityCard">
-          <div class="section-head">
+          <div class="section-head compact">
             <div>
               <h3 data-i18n="netq_title">Connection Quality &amp; Low-Latency Mode</h3>
               <p class="muted sm" data-i18n="netq_sub">Measure ping, jitter, packet loss, and bufferbloat.</p>
             </div>
             <div class="head-actions">
               <span class="badge-pill" id="netQualityStatusPill" data-i18n="netq_ready_pill">Ready</span>
-              <button type="button" class="btn-primary" id="netQualityTestBtn"><i data-ci="radar"></i> <span data-i18n="btn_netq_test">Run Quality Test</span></button>
+              <button type="button" class="btn-primary sm" id="netQualityTestBtn"><i data-ci="radar"></i> <span data-i18n="btn_netq_test">Run Quality Test</span></button>
             </div>
           </div>
           <div class="netq-fastest-banner hidden" id="netQualityFastestBanner"></div>
           <div class="netq-metrics-grid" id="netQualityMetricsGrid"></div>
           <div class="netq-visual-row hidden" id="netQualityVisualRow"></div>
-          <div class="netq-targets-section hidden" id="netQualityTargetsSection">
-            <div class="section-head compact">
-              <strong id="netQualityTargetsTitle" data-i18n="netq_servers_title">Servers Ranked by Ping</strong>
-            </div>
-            <div class="clean-list" id="netQualityTargetsList"></div>
-          </div>
+
           <div class="netq-tcp-section">
             <div class="section-head compact">
               <div class="title-with-ico">
                 <strong data-i18n="netq_tcp_title">Windows TCP/IP Low-Latency Mode</strong>
                 <button type="button" class="help-q-btn" data-explain-topic="smart_dns_net" title="Details" aria-label="Details">?</button>
+                <span class="badge-pill" id="netLatencyModeBadge">—</span>
+                <span class="muted sm" id="netLatencyFooterSummary"></span>
               </div>
-              <span class="badge-pill" id="netLatencyModeBadge">—</span>
+              <div class="head-actions">
+                <button type="button" class="btn-primary sm" id="netLatencyApplyBtn" data-i18n="btn_netq_apply">Apply Low-Latency</button>
+                <button type="button" class="btn-secondary sm" id="netLatencyRevertBtn" data-i18n="btn_netq_revert">Restore Defaults</button>
+              </div>
             </div>
             <div class="netq-params-grid" id="netLatencyParamsGrid"></div>
-            <div class="card-footer">
-              <span class="muted sm" id="netLatencyFooterSummary">—</span>
-              <div class="head-actions">
-                <button type="button" class="btn-primary" id="netLatencyApplyBtn" data-i18n="btn_netq_apply">Apply Low-Latency</button>
-                <button type="button" class="btn-secondary" id="netLatencyRevertBtn" data-i18n="btn_netq_revert">Restore Defaults</button>
-              </div>
+          </div>
+
+          <div class="netq-targets-section hidden" id="netQualityTargetsSection">
+            <div class="section-head compact">
+              <strong id="netQualityTargetsTitle" data-i18n="netq_servers_title">Servers Ranked by Ping</strong>
             </div>
+            <div class="netq-targets-grid" id="netQualityTargetsList"></div>
           </div>
         </section>
       </section>

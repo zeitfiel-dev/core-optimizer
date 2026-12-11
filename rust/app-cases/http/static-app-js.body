@@ -1371,11 +1371,15 @@
       if (q && q.ping) {
         const p = q.ping;
         const bb = q.bufferbloat;
+        const lossVal = p.packet_loss_pct ?? p.loss_pct ?? 0;
+        const bbLabel = bb && bb.ok
+          ? `${bb.grade_letter || 'A'} (+${bb.delta_ms ?? 0} ms)`
+          : (bb && bb.classification ? bb.classification : '—');
         mGrid.innerHTML = `
           <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_ping'))}</span><strong>${p.avg_ms != null ? `${p.avg_ms} ms` : '—'}</strong></div>
           <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_jitter'))}</span><strong>${p.jitter_ms != null ? `${p.jitter_ms} ms` : '—'}</strong></div>
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_loss'))}</span><strong>${p.loss_pct != null ? `${p.loss_pct}%` : '0%'}</strong></div>
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_bloat'))}</span><strong>${bb && bb.grade ? `${esc(bb.grade)} (+${bb.delta_ms ?? 0} ms)` : '—'}</strong></div>`;
+          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_loss'))}</span><strong>${lossVal}%</strong></div>
+          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_bloat'))}</span><strong>${esc(bbLabel)}</strong></div>`;
       } else {
         mGrid.innerHTML = `<div class="muted sm" style="grid-column:1/-1;">${esc(t('netq_no_test'))}</div>`;
       }
@@ -1385,16 +1389,19 @@
     const targetsList = $('netQualityTargetsList');
     if (targetsSec && targetsList && q && Array.isArray(q.targets_ranked) && q.targets_ranked.length) {
       targetsSec.classList.remove('hidden');
-      targetsList.innerHTML = q.targets_ranked.slice(0, 6).map((r) => `
-        <div class="list-row">
+      targetsList.innerHTML = q.targets_ranked.slice(0, 6).map((r) => {
+        const name = r.target_name || r.name || 'DNS';
+        const ip = r.target_ip || r.ip || '';
+        const tone = r.avg_ms != null ? (r.avg_ms < 25 ? 'ok' : r.avg_ms < 60 ? 'blue' : 'warn') : '';
+        return `
+        <div class="netq-target-card">
           <div class="row-main">
-            <div class="row-title"><span>${esc(r.name)}</span><span class="muted sm">${esc(r.ip)}</span></div>
+            <div class="row-title"><span>${esc(name)}</span><span class="muted sm">${esc(ip)}</span></div>
             <div class="row-sub">${esc(r.region || '')}</div>
           </div>
-          <div class="row-actions">
-            <span class="badge-pill ${r.avg_ms != null && r.avg_ms < 30 ? 'ok' : 'blue'}">${r.avg_ms != null ? `${r.avg_ms} ms` : '—'}</span>
-          </div>
-        </div>`).join('');
+          <span class="badge-pill ${tone}">${r.avg_ms != null ? `${r.avg_ms} ms` : '—'}</span>
+        </div>`;
+      }).join('');
     } else if (targetsSec) {
       targetsSec.classList.add('hidden');
     }

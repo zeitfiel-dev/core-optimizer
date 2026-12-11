@@ -812,33 +812,58 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
 
 /* ==================== DNS, NETWORK, STORAGE & TOOLS ==================== */
+.dns-providers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dns-providers-grid .list-row {
+  padding: 8px 11px;
+}
+.netq-targets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.netq-target-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 12.5px;
+}
+.netq-target-card .row-title { font-size: 12.5px; gap: 5px; }
+.netq-target-card .row-sub { font-size: 11.5px; }
+
 .dns-status-grid, .netq-metrics-grid, .netq-params-grid, .startup-summary-grid, .thermal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
 }
 .metric-box, .dns-stat-tile, .netq-metric-tile, .netq-param-tile, .startup-kpi, .thermal-card {
-  padding: 12px 14px;
+  padding: 9px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-subtle);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
-.dns-top-picks, .netq-fastest-banner {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--blue-soft);
-  border: 1px solid var(--blue-border);
-  margin-bottom: 10px;
-}
+.netq-param-tile .row-title { font-size: 12.5px; }
 .netq-tcp-section {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
 }
-.netq-targets-section { margin-top: 14px; }
+.netq-targets-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
 .netq-visual-row {
   margin-top: 12px;
   padding: 12px;
@@ -1157,5 +1182,6 @@ dialog::backdrop {
 @media (max-width: 980px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modes-grid { grid-template-columns: 1fr; }
-  .home-bottom-grid, .two-col-grid, .boot-bars-grid { grid-template-columns: 1fr; }
+  .home-bottom-grid, .two-col-grid, .boot-bars-grid, .dns-providers-grid { grid-template-columns: 1fr; }
+  .netq-targets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
