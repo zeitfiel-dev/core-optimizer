@@ -1068,7 +1068,7 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
             vec![r"C:\NVIDIA".into()],
         ),
         "heavy_c_temp" => {
-            let children = collect_direct_children(Path::new(r"C:\TEMP"));
+            let children = collect_files_bounded(Path::new(r"C:\TEMP"), 2500);
             (
                 tr_en(
                     "Kök Geçici Klasör (C:\\TEMP)",
@@ -1083,7 +1083,7 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
             if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
                 for sub in ["DXCache", "GLCache"] {
                     let p = PathBuf::from(&local_app).join("NVIDIA").join(sub);
-                    paths.extend(collect_direct_children(&p));
+                    paths.extend(collect_files_bounded(&p, 2500));
                 }
             }
             (
@@ -1107,7 +1107,7 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
             for c in candidates {
                 let p = Path::new(&c);
                 if p.is_dir() {
-                    children.extend(collect_direct_children(p));
+                    children.extend(collect_files_bounded(p, 2500));
                 }
             }
             (format!("Steam {sub} ({drive}:)"), children)
@@ -1149,13 +1149,40 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
         }
     }
 
-    let (_moved_cnt, _file_freed, failed_paths) = send_to_recycle_bin(&existing);
-    let skipped = failed_paths.len();
-    let moved_paths: Vec<String> = existing
+    let (_moved_cnt, _file_freed, mut failed_paths) = send_to_recycle_bin(&existing);
+    let mut moved_paths: Vec<String> = existing
         .iter()
         .filter(|p_str| !Path::new(p_str.as_str()).exists())
         .cloned()
         .collect();
+
+    // If non-elevated move failed on an allowlisted system-root target (e.g. C:\ESD, C:\AMD, C:\NVIDIA, C:\TEMP, C:\$Windows.~WS),
+    // automatically prompt UAC to move safely into Windows Recycle Bin.
+    let needs_uac_fallback = moved_paths.is_empty()
+        && !is_windows_admin()
+        && matches!(
+            item_id,
+            "heavy_c_esd" | "heavy_c_win_ws" | "heavy_c_amd" | "heavy_c_nvidia" | "heavy_c_temp"
+        );
+    let mut uac_cancelled = false;
+    if needs_uac_fallback {
+        let uac_ok = recycle_paths_elevated(&existing);
+        if !uac_ok {
+            uac_cancelled = true;
+        } else {
+            moved_paths = existing
+                .iter()
+                .filter(|p_str| !Path::new(p_str.as_str()).exists())
+                .cloned()
+                .collect();
+            failed_paths = existing
+                .iter()
+                .filter(|p_str| Path::new(p_str.as_str()).exists())
+                .cloned()
+                .collect();
+        }
+    }
+    let skipped = failed_paths.len();
 
     let mut after_total = 0u64;
     for p_str in &existing {
@@ -1171,14 +1198,24 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
     let freed = before_total.saturating_sub(after_total);
     let freed_h = format_bytes(freed);
 
-    if moved_paths.is_empty() {
-        return fail(
-            tr_en(
-                "Dosyalar şu an kullanımda veya yönetici izni gerektirdiği için Geri Dönüşüm Kutusu'na taşınamadı.",
-                "Files are currently in use or require Administrator permission to move to Recycle Bin.",
-            )
-            .into(),
-        );
+    if moved_paths.is_empty() && freed == 0 {
+        if uac_cancelled {
+            return fail(
+                tr_en(
+                    "Yönetici (UAC) onayı iptal edildiği için klasör taşınamadı.",
+                    "Administrator (UAC) approval was cancelled — folder was not moved.",
+                )
+                .into(),
+            );
+        }
+        return fail(tr_en_string(
+            format!(
+                "{label}: dosyalar şu an açık bir uygulama veya Windows servisi tarafından kilitli. İlgili uygulamaları kapatıp tekrar deneyebilirsiniz."
+            ),
+            format!(
+                "{label}: files are currently locked by a running app or Windows service. Close related apps and try again."
+            ),
+        ));
     }
 
     log_recycled_files(&moved_paths, freed, &format!("SSD Avcısı: {label}"));
@@ -1211,14 +1248,67 @@ pub fn execute_storage_heavy_action(item_id: &str) -> StorageActionResult {
     }
 }
 
-fn collect_direct_children(dir: &Path) -> Vec<String> {
+fn collect_files_bounded(dir: &Path, max_files: usize) -> Vec<String> {
     let mut out = Vec::new();
-    if let Ok(rd) = fs::read_dir(dir) {
+    if !dir.is_dir() {
+        return out;
+    }
+    for entry in WalkDir::new(dir)
+        .follow_links(false)
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        if entry.file_type().is_file() {
+            out.push(entry.path().to_string_lossy().to_string());
+            if out.len() >= max_files {
+                break;
+            }
+        }
+    }
+    if out.is_empty()
+        && let Ok(rd) = fs::read_dir(dir)
+    {
         for ent in rd.flatten() {
             out.push(ent.path().to_string_lossy().to_string());
         }
     }
     out
+}
+
+fn recycle_paths_elevated(paths: &[String]) -> bool {
+    if !cfg!(windows) || paths.is_empty() {
+        return false;
+    }
+    let quoted: Vec<String> = paths
+        .iter()
+        .take(120)
+        .map(|p| format!("'{}'", p.replace('\'', "''")))
+        .collect();
+    let arr_literal = quoted.join(",");
+    let ps_cmd = format!(
+        "Add-Type -AssemblyName Microsoft.VisualBasic; \
+         foreach ($p in @({arr_literal})) {{ \
+           try {{ \
+             if (Test-Path -LiteralPath $p -PathType Container) {{ \
+               [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p, 'OnlyErrorDialogs', 'SendToRecycleBin') \
+             }} elseif (Test-Path -LiteralPath $p -PathType Leaf) {{ \
+               [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p, 'OnlyErrorDialogs', 'SendToRecycleBin') \
+             }} \
+           }} catch {{}} \
+         }}"
+    );
+    let params = format!("-NoProfile -WindowStyle Hidden -Command \"{ps_cmd}\"");
+    if !shell_execute_elevated("powershell.exe", &params, 0) {
+        return false;
+    }
+    // Wait up to 9s for elevated recycle operation to finish moving items
+    for _ in 0..30 {
+        thread::sleep(Duration::from_millis(300));
+        if paths.iter().all(|p| !Path::new(p).exists()) {
+            return true;
+        }
+    }
+    true
 }
 
 pub fn run_storage_radar(treemap_path: &str) -> StorageRadarReport {
