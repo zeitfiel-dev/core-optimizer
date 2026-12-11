@@ -881,13 +881,102 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
 
 /* ==================== DNS, NETWORK, STORAGE & TOOLS ==================== */
-.dns-providers-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.dns-ranked-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.dns-providers-grid .list-row {
-  padding: 8px 11px;
+.dns-rank-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 170px 96px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.dns-rank-row.is-best {
+  border-color: var(--good-border);
+  background: var(--good-soft);
+}
+.dns-rank-row.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.dns-rank-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-sec);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dns-rank-row.is-best .dns-rank-num {
+  background: var(--good);
+  border-color: var(--good);
+  color: #FFFFFF;
+}
+.dns-ping-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dns-ping-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.dns-ping-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.dns-ping-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+}
+.dns-ping-fill.ok { background: var(--good); }
+.dns-ping-fill.warn { background: var(--warn); }
+.dns-ping-fill.bad { background: var(--bad); }
+.btn-active-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--good-border);
+  background: var(--good-soft);
+  color: var(--good);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: default;
+  width: 100%;
+}
+.dns-top-picks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--good-soft);
+  border: 1px solid var(--good-border);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 600;
 }
 .netq-targets-grid {
   display: grid;
@@ -1263,6 +1352,7 @@ dialog::backdrop {
 @media (max-width: 980px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modes-grid { grid-template-columns: 1fr; }
-  .home-bottom-grid, .two-col-grid, .boot-bars-grid, .dns-providers-grid { grid-template-columns: 1fr; }
+  .home-bottom-grid, .two-col-grid, .boot-bars-grid { grid-template-columns: 1fr; }
+  .dns-rank-row { grid-template-columns: 32px minmax(0, 1fr); }
   .netq-targets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

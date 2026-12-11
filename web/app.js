@@ -93,8 +93,17 @@
       dns_mode: 'Configuration',
       dns_dhcp: 'Automatic (DHCP)',
       dns_static: 'Manual DNS',
-      dns_fastest_pick: 'Fastest DNS for your line: {name} ({ms} ms)',
+      dns_fastest_pick: 'Fastest DNS for your connection: {name} ({ms} ms)',
+      dns_apply_fastest: 'Apply Fastest',
       dns_active_tag: 'Active',
+      dns_btn_active: 'Active ✓',
+      dns_rank_best: 'Fastest',
+      dns_qual_excellent: 'Excellent',
+      dns_qual_good: 'Good',
+      dns_qual_moderate: 'Moderate',
+      dns_qual_slow: 'Slow',
+      dns_qual_unreach: 'Unreachable',
+      dns_qual_measuring: 'Measuring...',
 
       netq_title: 'Connection Quality & Low-Latency Mode',
       netq_sub: 'Measure ping, jitter, packet loss, and bufferbloat.',
@@ -384,7 +393,16 @@
       dns_dhcp: 'Otomatik (DHCP)',
       dns_static: 'Özel DNS',
       dns_fastest_pick: 'Hattınız için en hızlı DNS: {name} ({ms} ms)',
+      dns_apply_fastest: 'En Hızlıyı Uygula',
       dns_active_tag: 'Aktif',
+      dns_btn_active: 'Aktif ✓',
+      dns_rank_best: 'En Hızlı',
+      dns_qual_excellent: 'Mükemmel',
+      dns_qual_good: 'İyi',
+      dns_qual_moderate: 'Orta',
+      dns_qual_slow: 'Yavaş',
+      dns_qual_unreach: 'Erişilemedi',
+      dns_qual_measuring: 'Ölçülüyor...',
 
       netq_title: 'Bağlantı Kalitesi ve Düşük Gecikme Modu',
       netq_sub: 'Ping, jitter, paket kaybı ve bufferbloat değerlerini ölçün.',
@@ -1300,10 +1318,43 @@
   }
 
   // ==================== SMART DNS & CONNECTION QUALITY ====================
+  let dnsBenchRunning = false;
+  async function runDnsBenchmark(silent = false) {
+    if (dnsBenchRunning) return;
+    dnsBenchRunning = true;
+    const btn = $('dnsBenchBtn');
+    if (btn) { btn.disabled = true; btn.classList.add('is-spinning'); }
+    if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_testing');
+    try {
+      state.dnsBench = await api('/api/dns/benchmark', { method: 'POST' });
+      if (state.dnsBench.network) state.dnsStatus = Object.assign({}, state.dnsStatus, state.dnsBench.network);
+      if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_ready_pill');
+      renderDnsView();
+    } catch (_) {
+      if (!silent) toast(t('err_request'), 'bad');
+      if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_ready_pill');
+    } finally {
+      dnsBenchRunning = false;
+      if (btn) { btn.disabled = false; btn.classList.remove('is-spinning'); }
+    }
+  }
+
+  async function applyDnsProvider(payload) {
+    const res = await api('/api/dns/apply', { method: 'POST', body: payload });
+    if (res.status) state.dnsStatus = res.status;
+    if (res.backups) state.backups = res.backups;
+    renderDnsView();
+    renderBackups();
+    toast(res.message || t('btn_apply'), res.ok ? 'ok' : 'warn');
+  }
+
   async function loadDnsStatus() {
     try {
       state.dnsStatus = await api('/api/dns/status');
       renderDnsView();
+      if (!state.dnsBench) {
+        runDnsBenchmark(true);
+      }
     } catch (_) {
       toast(t('err_request'), 'bad');
     }
@@ -1334,47 +1385,116 @@
     const snapBtn = $('dnsRevertSnapBtn');
     if (snapBtn) snapBtn.classList.toggle('hidden', !st.active_snapshot);
 
+    const activeIps = new Set(st.servers || []);
     const bench = state.dnsBench;
+    const hasBench = Boolean(bench && Array.isArray(bench.results) && bench.results.length);
+    const rawRows = hasBench ? bench.results.slice() : (st.providers || []).slice();
+    if (hasBench) {
+      rawRows.sort((a, b) => {
+        const ra = a.reachable && a.avg_ms != null ? 0 : 1;
+        const rb = b.reachable && b.avg_ms != null ? 0 : 1;
+        if (ra !== rb) return ra - rb;
+        return (Number(a.avg_ms) || 9999) - (Number(b.avg_ms) || 9999);
+      });
+    }
+
+    const best = hasBench ? rawRows.find((r) => r.reachable && r.avg_ms != null) : null;
     const picksBanner = $('dnsTopPicksBanner');
     if (picksBanner) {
-      const best = bench && Array.isArray(bench.results) ? bench.results.find((r) => r.ok && r.avg_ms != null) : null;
       if (best) {
-        picksBanner.textContent = t('dns_fastest_pick', { name: best.name, ms: Number(best.avg_ms).toFixed(1) });
+        const bestIsActive = activeIps.has(best.primary);
+        picksBanner.innerHTML = `
+          <span>${esc(t('dns_fastest_pick', { name: best.name, ms: Number(best.avg_ms).toFixed(1) }))}</span>
+          ${bestIsActive
+            ? `<span class="badge-pill ok">${esc(t('dns_btn_active'))}</span>`
+            : `<button type="button" class="btn-primary sm" id="dnsApplyFastestBtn">${esc(t('dns_apply_fastest'))}</button>`}`;
         picksBanner.classList.remove('hidden');
+        const fb = $('dnsApplyFastestBtn');
+        if (fb) {
+          fb.addEventListener('click', async () => {
+            fb.disabled = true;
+            try {
+              await applyDnsProvider({
+                provider_id: best.id || '',
+                primary: best.primary || '',
+                secondary: best.secondary || '',
+                label: best.name || '',
+              });
+            } catch (_) { toast(t('err_request'), 'bad'); }
+            finally { fb.disabled = false; }
+          });
+        }
       } else {
         picksBanner.classList.add('hidden');
       }
     }
 
-    const activeIps = new Set(st.servers || []);
-    const rows = bench && Array.isArray(bench.results) && bench.results.length
-      ? bench.results
-      : (st.providers || []);
+    const maxMs = Math.max(
+      ...rawRows.map((r) => (r.reachable && r.avg_ms != null ? Number(r.avg_ms) : 0)),
+      60
+    );
 
     const list = $('dnsProvidersList');
     if (list) {
-      list.innerHTML = rows.map((p) => {
+      list.innerHTML = rawRows.map((p, idx) => {
         const isActive = activeIps.has(p.primary);
-        const msTxt = p.avg_ms != null ? `${Number(p.avg_ms).toFixed(1)} ms` : '';
-        const msTone = p.avg_ms != null ? (p.avg_ms < 25 ? 'ok' : p.avg_ms < 60 ? 'warn' : 'bad') : '';
+        const reachable = p.avg_ms != null && (p.reachable !== false);
+        const msNum = reachable ? Number(p.avg_ms) : null;
+        const isBest = Boolean(best && best.primary === p.primary);
+        let qualTxt = t('dns_qual_measuring');
+        let tone = 'blue';
+        let barPct = 0;
+        if (hasBench) {
+          if (!reachable) {
+            qualTxt = t('dns_qual_unreach');
+            tone = 'bad';
+            barPct = 100;
+          } else if (isBest || msNum < 25) {
+            qualTxt = isBest ? t('dns_rank_best') : t('dns_qual_excellent');
+            tone = 'ok';
+            barPct = Math.max(12, Math.round((msNum / maxMs) * 100));
+          } else if (msNum < 50) {
+            qualTxt = t('dns_qual_good');
+            tone = 'blue';
+            barPct = Math.max(20, Math.round((msNum / maxMs) * 100));
+          } else if (msNum < 85) {
+            qualTxt = t('dns_qual_moderate');
+            tone = 'warn';
+            barPct = Math.max(30, Math.round((msNum / maxMs) * 100));
+          } else {
+            qualTxt = t('dns_qual_slow');
+            tone = 'bad';
+            barPct = Math.max(40, Math.round((msNum / maxMs) * 100));
+          }
+        }
+        const rowCls = isActive ? 'is-active' : isBest ? 'is-best' : '';
         return `
-          <div class="list-row">
+          <div class="dns-rank-row ${rowCls}">
+            <div class="dns-rank-num">#${idx + 1}</div>
             <div class="row-main">
               <div class="row-title">
-                <span>${esc(p.name)}</span>
-                ${isActive ? `<span class="badge-pill blue">${esc(t('dns_active_tag'))}</span>` : ''}
-                ${msTxt ? `<span class="badge-pill ${msTone}">${esc(msTxt)}</span>` : ''}
+                <strong>${esc(p.name)}</strong>
+                ${isBest ? `<span class="badge-pill ok">${esc(t('dns_rank_best'))}</span>` : ''}
               </div>
               <div class="row-sub">${esc(p.primary)}${p.secondary ? ` / ${esc(p.secondary)}` : ''}${p.tagline ? ` — ${esc(p.tagline)}` : ''}</div>
             </div>
-            <div class="row-actions">
-              <button type="button" class="${isActive ? 'btn-secondary' : 'btn-primary'} sm"
-                data-dns-apply="${esc(p.id || '')}"
-                data-dns-primary="${esc(p.primary || '')}"
-                data-dns-secondary="${esc(p.secondary || '')}"
-                data-dns-label="${esc(p.name || '')}">
-                ${esc(t('btn_apply'))}
-              </button>
+            <div class="dns-ping-col">
+              <div class="dns-ping-top">
+                <span class="badge-pill ${tone}">${msNum != null ? `${msNum.toFixed(1)} ms` : '—'}</span>
+                <span class="muted sm">${esc(qualTxt)}</span>
+              </div>
+              <div class="dns-ping-bar"><div class="dns-ping-fill ${tone}" style="width:${barPct}%"></div></div>
+            </div>
+            <div class="row-actions" style="justify-content:flex-end;">
+              ${isActive
+                ? `<button type="button" class="btn-active-state" disabled>${esc(t('dns_btn_active'))}</button>`
+                : `<button type="button" class="${isBest ? 'btn-primary' : 'btn-secondary'} sm" style="width:100%;"
+                    data-dns-apply="${esc(p.id || '')}"
+                    data-dns-primary="${esc(p.primary || '')}"
+                    data-dns-secondary="${esc(p.secondary || '')}"
+                    data-dns-label="${esc(p.name || '')}">
+                    ${esc(t('btn_apply'))}
+                  </button>`}
             </div>
           </div>`;
       }).join('');
@@ -1382,23 +1502,14 @@
         btn.addEventListener('click', async () => {
           btn.disabled = true;
           try {
-            const res = await api('/api/dns/apply', {
-              method: 'POST',
-              body: {
-                provider_id: btn.dataset.dnsApply,
-                primary: btn.dataset.dnsPrimary,
-                secondary: btn.dataset.dnsSecondary,
-                label: btn.dataset.dnsLabel,
-              },
+            await applyDnsProvider({
+              provider_id: btn.dataset.dnsApply,
+              primary: btn.dataset.dnsPrimary,
+              secondary: btn.dataset.dnsSecondary,
+              label: btn.dataset.dnsLabel,
             });
-            if (res.status) state.dnsStatus = res.status;
-            if (res.backups) state.backups = res.backups;
-            renderDnsView();
-            renderBackups();
-            toast(res.message || t('btn_apply'), res.ok ? 'ok' : 'warn');
           } catch (_) {
             toast(t('err_request'), 'bad');
-          } finally {
             btn.disabled = false;
           }
         });
@@ -2794,18 +2905,7 @@
       });
     }
     if ($('dnsBenchBtn')) {
-      $('dnsBenchBtn').addEventListener('click', async () => {
-        const btn = $('dnsBenchBtn');
-        btn.disabled = true;
-        if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_testing');
-        try {
-          state.dnsBench = await api('/api/dns/benchmark', { method: 'POST' });
-          if (state.dnsBench.network) state.dnsStatus = Object.assign({}, state.dnsStatus, state.dnsBench.network);
-          if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_ready_pill');
-          renderDnsView();
-        } catch (_) { toast(t('err_request'), 'bad'); }
-        finally { btn.disabled = false; }
-      });
+      $('dnsBenchBtn').addEventListener('click', () => runDnsBenchmark(false));
     }
     const revertDns = async (toAuto) => {
       try {
