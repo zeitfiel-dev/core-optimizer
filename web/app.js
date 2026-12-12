@@ -820,11 +820,21 @@
     const el = document.createElement('div');
     el.className = `toast ${tone}`;
     el.textContent = msg;
-    el.addEventListener('click', () => el.remove());
-    stack.appendChild(el);
-    setTimeout(() => {
+    const removeEl = () => {
       el.remove();
-    }, 4200);
+      if (stack.children.length === 0 && typeof stack.hidePopover === 'function') {
+        try { stack.hidePopover(); } catch (_) {}
+      }
+    };
+    el.addEventListener('click', removeEl);
+    stack.appendChild(el);
+    if (typeof stack.showPopover === 'function') {
+      try {
+        if (stack.matches(':popover-open')) stack.hidePopover();
+        stack.showPopover();
+      } catch (_) {}
+    }
+    setTimeout(removeEl, 4200);
   }
 
   // ==================== DIALOG HELPERS (modern-web-guidance: dialog) ====================

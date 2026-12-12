@@ -642,8 +642,8 @@
     </div>
   </dialog>
 
-  <!-- Toast Stack -->
-  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <!-- Toast Stack (Top-Layer Popover so alerts always render above open modals) -->
+  <div class="toast-stack" id="toastStack" popover="manual" aria-live="polite"></div>
   <!-- Anomaly Alert Stack -->
   <div class="anomaly-stack" id="anomalyAlertStack" aria-live="polite"></div>
 

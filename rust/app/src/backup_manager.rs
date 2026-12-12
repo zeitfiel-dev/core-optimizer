@@ -596,11 +596,14 @@ pub fn ensure_original_baseline(before_state: &Map<String, Value>) {
         return;
     }
     let created_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
-    store["original_baseline"] = json!({
-        "active": true,
-        "created_at": created_at,
-        "state": Value::Object(before_state.clone()),
-    });
+    store.insert(
+        "original_baseline".to_string(),
+        json!({
+            "active": true,
+            "created_at": created_at,
+            "state": Value::Object(before_state.clone()),
+        }),
+    );
     let _ = save_raw_store_unlocked(&mut store);
 }
 
@@ -735,7 +738,7 @@ pub fn restore_original_baseline() -> (bool, String) {
         ));
     }
 
-    store["original_baseline"] = json!({ "active": false });
+    store.insert("original_baseline".to_string(), json!({ "active": false }));
     let _ = save_raw_store_unlocked(&mut store);
     crate::settings_store::save_setting("active_capsule", json!(""));
 
@@ -1367,5 +1370,31 @@ mod tests {
         assert_eq!(sum.network_tweaks_count, 1);
         assert_eq!(sum.reverted_count, 1);
         assert_eq!(sum.total_snapshots_count, 4);
+    }
+
+    #[test]
+    fn original_baseline_insert_never_panics_on_missing_key() {
+        let mut store: Map<String, Value> = Map::new();
+        let mut before = Map::new();
+        before.insert("power_name".into(), json!("Balanced"));
+        store.insert(
+            "original_baseline".to_string(),
+            json!({ "active": true, "state": Value::Object(before) }),
+        );
+        assert_eq!(
+            store
+                .get("original_baseline")
+                .and_then(|v| v.get("active"))
+                .and_then(Value::as_bool),
+            Some(true)
+        );
+        store.insert("original_baseline".to_string(), json!({ "active": false }));
+        assert_eq!(
+            store
+                .get("original_baseline")
+                .and_then(|v| v.get("active"))
+                .and_then(Value::as_bool),
+            Some(false)
+        );
     }
 }
