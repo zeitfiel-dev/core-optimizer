@@ -2176,6 +2176,10 @@
       list.innerHTML = `<div class="muted sm">${esc(t('empty_downloads'))}</div>`;
       $('dlSelSummary').textContent = t('nothing_selected');
       $('recycleDownloadsBtn').disabled = true;
+      if ($('dlCleanTopBtn')) {
+        $('dlCleanTopBtn').disabled = true;
+        $('dlCleanTopBtn').textContent = t('btn_clean_now');
+      }
       return;
     }
     list.innerHTML = items.map((d) => {
@@ -2203,7 +2207,13 @@
         else state.selectedDownloadIds.delete(c.dataset.id);
       });
       $('dlSelSummary').textContent = n ? t('selected_summary', { n, size: formatBytes(bytes) }) : t('nothing_selected');
+      const lbl = n ? `${t('btn_clean_now')} (${n})` : t('btn_clean_now');
       $('recycleDownloadsBtn').disabled = n === 0;
+      $('recycleDownloadsBtn').textContent = lbl;
+      if ($('dlCleanTopBtn')) {
+        $('dlCleanTopBtn').disabled = n === 0;
+        $('dlCleanTopBtn').textContent = lbl;
+      }
     };
     list.querySelectorAll('.dl-chk').forEach((c) => c.addEventListener('change', updateDlSum));
     updateDlSum();
@@ -4282,6 +4292,18 @@
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
     }
+    if ($('dlSelectAllBtn')) {
+      $('dlSelectAllBtn').addEventListener('click', () => {
+        state.selectedDownloadIds = new Set((state.downloads || []).filter((d) => !d.protected).map((d) => d.item_id));
+        renderDownloadsList();
+      });
+    }
+    if ($('dlClearSelBtn')) {
+      $('dlClearSelBtn').addEventListener('click', () => {
+        state.selectedDownloadIds.clear();
+        renderDownloadsList();
+      });
+    }
     if ($('dlSelectRecBtn')) {
       $('dlSelectRecBtn').addEventListener('click', () => {
         state.selectedDownloadIds = new Set((state.downloads || []).filter((d) => d.default_selected && !d.protected).map((d) => d.item_id));
@@ -4289,28 +4311,39 @@
       });
     }
     if ($('dlRefreshBtn')) $('dlRefreshBtn').addEventListener('click', () => loadDownloadsLifecycle(true));
-    if ($('recycleDownloadsBtn')) {
-      $('recycleDownloadsBtn').addEventListener('click', async () => {
-        const targets = (state.downloads || []).filter((d) => state.selectedDownloadIds.has(d.item_id) && !d.protected);
-        if (!targets.length) return;
-        try {
-          const res = await api('/api/downloads/recycle', {
-            method: 'POST',
-            body: { item_ids: targets.map((d) => d.item_id), paths: targets.map((d) => d.path) },
-          });
-          state.downloads = res.items || [];
-          state.selectedDownloadIds.clear();
-          if (res.backups) state.backups = res.backups;
-          renderDownloadsList();
-          renderBackups();
-          const msg = res.ok
-            ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
-            : t('recycled_none');
-          if ($('dlFeedback')) $('dlFeedback').textContent = msg;
-          toast(msg, res.ok ? 'ok' : 'warn');
-        } catch (_) { toast(t('err_request'), 'bad'); }
-      });
-    }
+    const runRecycleSelectedDownloads = async () => {
+      const targets = (state.downloads || []).filter((d) => state.selectedDownloadIds.has(d.item_id) && !d.protected);
+      if (!targets.length) return;
+      const topBtn = $('dlCleanTopBtn');
+      const botBtn = $('recycleDownloadsBtn');
+      if (topBtn) { topBtn.disabled = true; topBtn.textContent = t('btn_cleaning'); }
+      if (botBtn) { botBtn.disabled = true; botBtn.textContent = t('btn_cleaning'); }
+      try {
+        const res = await api('/api/downloads/recycle', {
+          method: 'POST',
+          body: {
+            item_ids: targets.map((d) => d.item_id),
+            paths: targets.map((d) => d.path),
+            min_days: state.dlMinDays,
+          },
+        });
+        state.downloads = res.items || [];
+        state.selectedDownloadIds.clear();
+        if (res.backups) state.backups = res.backups;
+        renderDownloadsList();
+        renderBackups();
+        const msg = res.ok
+          ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
+          : t('recycled_none');
+        if ($('dlFeedback')) $('dlFeedback').textContent = msg;
+        toast(msg, res.ok ? 'ok' : 'warn');
+      } catch (_) {
+        toast(t('err_request'), 'bad');
+        renderDownloadsList();
+      }
+    };
+    if ($('dlCleanTopBtn')) $('dlCleanTopBtn').addEventListener('click', runRecycleSelectedDownloads);
+    if ($('recycleDownloadsBtn')) $('recycleDownloadsBtn').addEventListener('click', runRecycleSelectedDownloads);
     if ($('devDisksRefreshBtn')) $('devDisksRefreshBtn').addEventListener('click', () => loadDevDisks(true));
 
     // Backups buttons

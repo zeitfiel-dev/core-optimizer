@@ -28,7 +28,7 @@ use crate::capsules::{
 };
 use crate::i18n::{get_lang, set_lang, tr_en, tr_en_string};
 use crate::scanner::{
-    DiagnosticFinding, analyze_downloads_lifecycle, format_bytes, get_available_drives,
+    DiagnosticFinding, format_bytes, get_available_drives,
     get_live_system_metrics, get_top_ram_processes, get_villain_radar, launch_elevated_sfc_verify,
     resolve_official_driver_source, run_driver_scan, run_windows_integrity_scan,
     scan_c_drive_cleanup_items, scan_dev_disk_inventory, send_to_recycle_bin,
@@ -1662,6 +1662,11 @@ async fn api_downloads_recycle(
             json!({ "ok": false, "moved": 0, "freed_human": "0 B", "failed": raw_paths.len() }),
         );
     }
+    let min_days: i64 = body
+        .get("min_days")
+        .and_then(Value::as_i64)
+        .unwrap_or(30)
+        .clamp(0, 3650);
     let vp_clone = valid_paths.clone();
     let (moved, freed, failed, fresh_dl) = tokio::task::spawn_blocking(move || {
         let (moved, freed, failed) = send_to_recycle_bin(&vp_clone);
@@ -1681,7 +1686,7 @@ async fn api_downloads_recycle(
                 ),
             );
         }
-        let fresh = analyze_downloads_lifecycle(15.0);
+        let fresh = crate::scanner::analyze_downloads_lifecycle_days(min_days);
         (moved, freed, failed, fresh)
     })
     .await

@@ -288,17 +288,22 @@
             <div class="section-head compact" id="dlLifecycleBar">
               <div id="dlLifecycleStats"></div>
               <div class="head-actions">
+                <button type="button" class="btn-secondary sm" id="dlSelectAllBtn" data-i18n="btn_sel_all">Select All</button>
+                <button type="button" class="btn-ghost sm" id="dlClearSelBtn" data-i18n="btn_sel_none">Clear Selection</button>
                 <button type="button" class="btn-secondary sm" id="dlSelectRecBtn" data-i18n="btn_dl_select_rec">Select Recommended</button>
-                <button type="button" class="btn-secondary sm" id="dlRefreshBtn" data-i18n="btn_refresh">Refresh</button>
+                <button type="button" class="btn-primary sm" id="dlCleanTopBtn" data-i18n="btn_clean_now">Clean Selected</button>
               </div>
             </div>
-            <div class="clean-list" id="downloadsLifecycleList"></div>
+            <div class="clean-list dl-scroll-list" id="downloadsLifecycleList"></div>
             <div class="card-footer">
               <div>
                 <strong id="dlSelSummary">—</strong>
                 <div class="muted sm" id="dlFeedback" data-i18n="dl_safe_note">Selected files are moved safely to the Windows Recycle Bin.</div>
               </div>
-              <button type="button" class="btn-danger" id="recycleDownloadsBtn" data-i18n="btn_recycle_dups">Move to Recycle Bin</button>
+              <div class="row-inline">
+                <button type="button" class="btn-secondary sm" id="dlRefreshBtn" data-i18n="btn_refresh">Refresh</button>
+                <button type="button" class="btn-primary" id="recycleDownloadsBtn" data-i18n="btn_clean_now">Clean Selected</button>
+              </div>
             </div>
           </section>
         </div>
