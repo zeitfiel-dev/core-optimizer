@@ -128,7 +128,7 @@
       btn_undo_last: 'Undo Last',
       btn_scan_c: 'Rescan C:',
       tab_cookies: 'Caches & Temp',
-      tab_storage: 'Disk Map & SSD',
+      tab_storage: 'Disk & SSD Health',
       tab_dups: 'Duplicate Files',
       tab_downloads: 'Old Downloads',
       tab_devdisks: 'Dev Caches',
@@ -471,7 +471,7 @@
       btn_undo_last: 'Son Temizliği Geri Al',
       btn_scan_c: 'C: Yeniden Tara',
       tab_cookies: 'Önbellek ve Geçici',
-      tab_storage: 'Disk Haritası ve SSD',
+      tab_storage: 'Disk ve SSD Sağlığı',
       tab_dups: 'Çift Dosyalar',
       tab_downloads: 'Eski İndirilenler',
       tab_devdisks: 'Geliştirici Önbellekleri',
@@ -1841,41 +1841,13 @@
         </div>
       </div>`).join('');
 
-    const tm = rep.treemap || { breadcrumbs: [], nodes: [], root_path: 'C:\\' };
-    const crumbs = (tm.breadcrumbs || []).map((b) => `<button type="button" class="btn-ghost sm" data-tm-path="${esc(b.path)}">${esc(b.label)}</button>`).join(' / ');
-    const tiles = (tm.nodes || []).slice(0, 16).map((n) => `
-      <button type="button" class="treemap-tile" ${n.is_dir ? `data-tm-path="${esc(n.path)}"` : `data-open-path="${esc(n.path)}"`}>
-        <strong>${esc(n.name)}</strong>
-        <span class="muted sm">${esc(n.size_human)} (${Math.round(n.pct || 0)}%)</span>
-      </button>`).join('');
-
     stage.innerHTML = `
       <div class="stack-md">
         <div><h3>${esc(t('disk_drives'))}</h3><div class="dns-status-grid" style="margin-top:8px;">${drivesHtml}</div></div>
         ${smartHtml ? `<div><h3>${esc(t('disk_smart'))}</h3><div class="clean-list" style="margin-top:8px;">${smartHtml}</div></div>` : ''}
         ${heavyHtml ? `<div><h3>${esc(t('disk_heavy'))}</h3><div class="clean-list" style="margin-top:8px;">${heavyHtml}</div></div>` : ''}
-        <div>
-          <div class="section-head compact">
-            <h3>${esc(t('disk_map'))}</h3>
-            <div class="row-inline">
-              ${tm.parent_path ? `<button type="button" class="btn-secondary sm" data-tm-path="${esc(tm.parent_path)}">${esc(t('disk_up'))}</button>` : ''}
-              <button type="button" class="btn-secondary sm" data-open-path="${esc(tm.root_path || 'C:\\')}">${esc(t('btn_open_folder'))}</button>
-            </div>
-          </div>
-          <div class="row-inline muted sm">${crumbs}</div>
-          <div class="treemap-grid">${tiles}</div>
-        </div>
       </div>`;
 
-    stage.querySelectorAll('[data-tm-path]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        try {
-          const tmr = await api(`/api/tools/treemap?path=${encodeURIComponent(b.dataset.tmPath)}`);
-          state.storageRadar = Object.assign({}, state.storageRadar, { treemap: tmr });
-          renderStorageRadar(state.storageRadar);
-        } catch (_) { toast(t('err_request'), 'bad'); }
-      });
-    });
     stage.querySelectorAll('[data-open-path]').forEach((b) => {
       b.addEventListener('click', () => openPathInExplorer(b.dataset.openPath));
     });
