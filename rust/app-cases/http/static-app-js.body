@@ -76,7 +76,7 @@
       nav_dns: 'Smart DNS',
       nav_errors: 'Error Center',
       nav_backups: 'Backups',
-      nav_tools: 'Tools',
+      nav_tools: 'Apps',
 
       dns_title: 'Smart DNS & Network',
       dns_sub: 'Test DNS latency from your connection and apply with automatic backup.',
@@ -419,7 +419,7 @@
       nav_dns: 'Akıllı DNS',
       nav_errors: 'Hata Merkezi',
       nav_backups: 'Yedekler',
-      nav_tools: 'Araçlar',
+      nav_tools: 'Uygulamalar',
 
       dns_title: 'Akıllı DNS ve Ağ',
       dns_sub: 'Bağlantınızdan DNS gecikmelerini ölçün ve otomatik yedek alarak uygulayın.',
@@ -705,7 +705,7 @@
     capsulePrefs: {},
     activeNav: 'home',
     activeCleanTab: 'cookies',
-    activeTool: 'stutter',
+    activeTool: 'uninstaller',
     activeCapsuleId: '',
     originalBaseline: null,
     capsules: [],
@@ -947,8 +947,8 @@
     if (nav === 'errors') {
       viewId = 'tools';
       state.activeTool = 'stutter';
-    } else if (nav === 'tools' && subTool) {
-      state.activeTool = subTool;
+    } else if (nav === 'tools') {
+      state.activeTool = subTool || 'uninstaller';
     }
     state.activeNav = nav;
 
@@ -3873,7 +3873,15 @@
       b.addEventListener('click', () => navigateTo(b.dataset.nav));
     });
     document.querySelectorAll('#toolsSubTabs .tab-btn').forEach((b) => {
-      b.addEventListener('click', () => loadToolView(b.dataset.tool, false));
+      b.addEventListener('click', () => {
+        const tool = b.dataset.tool;
+        const navKey = tool === 'stutter' ? 'errors' : 'tools';
+        state.activeNav = navKey;
+        document.querySelectorAll('.bottom-nav .nav-btn').forEach((nb) => {
+          nb.classList.toggle('active', nb.dataset.nav === navKey);
+        });
+        loadToolView(tool, false);
+      });
     });
 
     // DNS & Network buttons

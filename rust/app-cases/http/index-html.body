@@ -359,15 +359,15 @@
       <!-- ==================== VIEW 5: TOOLS ==================== -->
       <section class="page-view" id="view-tools" data-view="tools">
         <div class="tab-bar wrap" id="toolsSubTabs">
-          <button type="button" class="tab-btn active" data-tool="stutter" data-i18n="tool_stutter">Error Center</button>
+          <button type="button" class="tab-btn active" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
           <button type="button" class="tab-btn" data-tool="startup" data-i18n="tool_startup">Startup Apps</button>
-          <button type="button" class="tab-btn" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
           <button type="button" class="tab-btn" data-tool="specs" data-i18n="tool_specs">Hardware</button>
           <button type="button" class="tab-btn" data-tool="thermal" data-i18n="tool_thermal">Temperatures</button>
           <button type="button" class="tab-btn" data-tool="drivers" data-i18n="tool_drv">Drivers</button>
           <button type="button" class="tab-btn" data-tool="integrity" data-i18n="tool_sys">System Integrity</button>
           <button type="button" class="tab-btn" data-tool="bloat" data-i18n="tool_bloat">Background Load</button>
           <button type="button" class="tab-btn" data-tool="optimizer" data-i18n="tool_opt">Tweaks</button>
+          <button type="button" class="tab-btn" data-tool="stutter" data-i18n="tool_stutter">Error Center</button>
         </div>
         <section class="surface-card tool-stage" id="toolStageContent"></section>
       </section>
@@ -396,8 +396,8 @@
         <span data-i18n="nav_backups">Backups</span>
       </button>
       <button type="button" class="nav-btn" data-nav="tools">
-        <i data-ci="sliders"></i>
-        <span data-i18n="nav_tools">Tools</span>
+        <i data-ci="apps"></i>
+        <span data-i18n="nav_tools">Apps</span>
       </button>
     </nav>
   </div>

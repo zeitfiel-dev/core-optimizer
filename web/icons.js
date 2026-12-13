@@ -20,6 +20,8 @@
       '<rect x="4" y="7" width="16" height="12" rx="4" fill="currentColor" fill-opacity="0.15"/><path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5"/><path d="M2 12h2M20 12h2"/>',
     sliders:
       '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2" fill="currentColor" fill-opacity="0.22"/><circle cx="16" cy="12" r="2.2" fill="currentColor" fill-opacity="0.22"/><circle cx="11" cy="18" r="2.2" fill="currentColor" fill-opacity="0.22"/>',
+    apps:
+      '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/>',
 
     // Header & Playback
     bell:
