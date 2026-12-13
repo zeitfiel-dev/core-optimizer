@@ -41,10 +41,6 @@ pub fn set_lang(lang: &str) -> &'static str {
     get_lang()
 }
 
-pub fn is_en() -> bool {
-    ACTIVE_LANG.load(Ordering::Relaxed) != CODE_TR
-}
-
 /// 5-language selector (TR / EN / FR / RU / ZH).
 pub fn tr5<'a>(
     tr_text: &'a str,
@@ -62,14 +58,22 @@ pub fn tr5<'a>(
     }
 }
 
-/// Active-language string selector (returns TR for Turkish, EN fallback for EN/FR/RU/ZH).
+/// Active-language string selector (TR / EN / FR / RU / ZH via static catalog).
 pub fn tr_en<'a>(tr_text: &'a str, en_text: &'a str) -> &'a str {
-    if is_en() { en_text } else { tr_text }
+    match get_lang() {
+        LANG_TR => tr_text,
+        LANG_EN => en_text,
+        lang => crate::i18n_catalog::translate_static(en_text, lang).unwrap_or(en_text),
+    }
 }
 
-/// Owned variant for formatted strings.
+/// Owned variant for formatted strings (TR / EN / FR / RU / ZH via dynamic translator).
 pub fn tr_en_string(tr_text: String, en_text: String) -> String {
-    if is_en() { en_text } else { tr_text }
+    match get_lang() {
+        LANG_TR => tr_text,
+        LANG_EN => en_text,
+        lang => crate::i18n_catalog::translate_dynamic(&en_text, lang),
+    }
 }
 
 /// Formats an integer with US comma thousands separators, matching Python's `f"{n:,}"`.

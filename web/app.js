@@ -314,6 +314,9 @@
       stutter_sev_crit: 'Critical',
       stutter_sev_warn: 'Warning',
       stutter_sev_info: 'Info',
+      stutter_24h: '24h',
+      stutter_72h: '72h',
+      stutter_7d: '7d',
       startup_search_ph: 'Search startup apps or tasks...',
       startup_all: 'All',
       startup_apps: 'Startup',
@@ -693,6 +696,9 @@
       stutter_sev_crit: 'Kritik',
       stutter_sev_warn: 'Uyarı',
       stutter_sev_info: 'Bilgi',
+      stutter_24h: '24s',
+      stutter_72h: '72s',
+      stutter_7d: '7g',
       startup_search_ph: 'Başlangıç uygulaması veya görev ara...',
       startup_all: 'Tümü',
       startup_apps: 'Başlangıç',
@@ -1071,6 +1077,9 @@
       stutter_sev_crit: 'Critique',
       stutter_sev_warn: 'Avertissement',
       stutter_sev_info: 'Info',
+      stutter_24h: '24h',
+      stutter_72h: '72h',
+      stutter_7d: '7j',
       startup_search_ph: 'Rechercher une appli ou tâche au démarrage...',
       startup_all: 'Tout',
       startup_apps: 'Démarrage',
@@ -1449,6 +1458,9 @@
       stutter_sev_crit: 'Критично',
       stutter_sev_warn: 'Предупреждение',
       stutter_sev_info: 'Инфо',
+      stutter_24h: '24ч',
+      stutter_72h: '72ч',
+      stutter_7d: '7д',
       startup_search_ph: 'Поиск программ или задач автозагрузки...',
       startup_all: 'Все',
       startup_apps: 'Автозагрузка',
@@ -1827,6 +1839,9 @@
       stutter_sev_crit: '严重',
       stutter_sev_warn: '警告',
       stutter_sev_info: '信息',
+      stutter_24h: '24小时',
+      stutter_72h: '72小时',
+      stutter_7d: '7天',
       startup_search_ph: '搜索启动应用或计划任务...',
       startup_all: '全部',
       startup_apps: '启动项',
@@ -2127,6 +2142,7 @@
         state.cleanupItems = res.cleanup_items;
         syncDefaultCleanupSelection();
       }
+      if (res.backups) state.backups = res.backups;
       state.scan = res.scan ?? null;
       state.isScanning = Boolean(res.is_scanning);
       state.scanMsg = res.scan_msg || '';
@@ -4385,9 +4401,9 @@
           </div>
           <div class="row-inline">
             <div class="seg-group">
-              <button type="button" class="seg-btn ${state.stutterHours === 24 ? 'active' : ''}" data-stutter-h="24">24h</button>
-              <button type="button" class="seg-btn ${state.stutterHours === 72 ? 'active' : ''}" data-stutter-h="72">72h</button>
-              <button type="button" class="seg-btn ${state.stutterHours === 168 ? 'active' : ''}" data-stutter-h="168">7d</button>
+              <button type="button" class="seg-btn ${state.stutterHours === 24 ? 'active' : ''}" data-stutter-h="24">${esc(t('stutter_24h'))}</button>
+              <button type="button" class="seg-btn ${state.stutterHours === 72 ? 'active' : ''}" data-stutter-h="72">${esc(t('stutter_72h'))}</button>
+              <button type="button" class="seg-btn ${state.stutterHours === 168 ? 'active' : ''}" data-stutter-h="168">${esc(t('stutter_7d'))}</button>
             </div>
             <button type="button" class="btn-secondary sm" id="stutterRefreshBtn">${esc(t('btn_refresh'))}</button>
           </div>

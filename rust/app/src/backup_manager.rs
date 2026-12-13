@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use walkdir::WalkDir;
 
-use crate::i18n::{fmt_thousands, tr_en, tr_en_string};
+use crate::i18n::{fmt_thousands, get_lang, tr_en, tr_en_string};
+use crate::i18n_catalog::localize_history_text;
 use crate::scanner::{DiskCleanupItem, format_bytes};
 use crate::settings_store::get_app_data_dir;
 use crate::win_helpers::{
@@ -240,10 +241,17 @@ pub fn update_snapshot_changes(
 pub fn list_backup_snapshots() -> Vec<BackupSnapshot> {
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let store = load_raw_store_unlocked();
+    let lang = get_lang();
     let mut out = Vec::new();
     if let Some(Value::Array(arr)) = store.get("snapshots") {
         for row in arr {
-            if let Ok(snap) = serde_json::from_value::<BackupSnapshot>(row.clone()) {
+            if let Ok(mut snap) = serde_json::from_value::<BackupSnapshot>(row.clone()) {
+                snap.label = localize_history_text(&snap.label, lang);
+                snap.changes_summary = snap
+                    .changes_summary
+                    .iter()
+                    .map(|c| localize_history_text(c, lang))
+                    .collect();
                 out.push(snap);
             }
         }
@@ -827,10 +835,12 @@ pub fn log_recycled_files(file_paths: &[String], total_bytes: u64, source_label:
 pub fn list_recycle_logs() -> Vec<RecycleLogEntry> {
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let store = load_raw_store_unlocked();
+    let lang = get_lang();
     let mut out = Vec::new();
     if let Some(Value::Array(arr)) = store.get("recycle_logs") {
         for row in arr {
-            if let Ok(entry) = serde_json::from_value::<RecycleLogEntry>(row.clone()) {
+            if let Ok(mut entry) = serde_json::from_value::<RecycleLogEntry>(row.clone()) {
+                entry.source_label = localize_history_text(&entry.source_label, lang);
                 out.push(entry);
             }
         }
@@ -1069,6 +1079,7 @@ pub fn list_disk_cleanup_backups() -> Vec<DiskCleanupBackup> {
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let store = load_raw_store_unlocked();
     let vault = get_cleanup_vault_dir();
+    let lang = get_lang();
     let mut out = Vec::new();
     if let Some(Value::Array(arr)) = store.get("cleanup_backups") {
         for row in arr {
@@ -1079,6 +1090,7 @@ pub fn list_disk_cleanup_backups() -> Vec<DiskCleanupBackup> {
                 {
                     b.purged = true;
                 }
+                b.label = localize_history_text(&b.label, lang);
                 out.push(b);
             }
         }

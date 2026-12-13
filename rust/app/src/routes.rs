@@ -1115,6 +1115,7 @@ async fn api_language(
             "scan_status": scan_status,
             "is_scanning": is_scanning,
             "cleanup_items": state.serialize_cleanup_items(),
+            "backups": state.serialize_backups(),
             "original_baseline": crate::backup_manager::get_original_baseline_info(),
         }),
     )
