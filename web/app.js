@@ -174,6 +174,10 @@
       dl_filter_14: '14+ days',
       dl_filter_all: 'All files',
       dl_stats_summary: '{n} file(s) • {size}',
+      ctx_show_location: 'Show in Folder',
+      ctx_copy_path: 'Copy File Path',
+      ctx_path_copied: 'File path copied to clipboard.',
+      ctx_recycle_one: 'Move to Recycle Bin',
       empty_devdisks: 'No large developer caches detected.',
       cookie_warn_tag: 'Signs out sites',
       protected_tag: 'Protected',
@@ -542,6 +546,10 @@
       dl_filter_14: '14+ Gün',
       dl_filter_all: 'Tüm Dosyalar',
       dl_stats_summary: '{n} dosya • {size}',
+      ctx_show_location: 'Dosya Konumunu Göster',
+      ctx_copy_path: 'Dosya Yolunu Kopyala',
+      ctx_path_copied: 'Dosya yolu panoya kopyalandı.',
+      ctx_recycle_one: 'Geri Dönüşüm Kutusu\'na Taşı',
       empty_devdisks: 'Büyük geliştirici önbelleği tespit edilmedi.',
       cookie_warn_tag: 'Oturumları kapatır',
       protected_tag: 'Korumalı',
@@ -2100,7 +2108,7 @@
         const key = `${c.item_id}||${c.path}`;
         const checked = state.selectedDupKeys.has(key);
         return `
-          <label class="list-row" style="cursor:pointer;">
+          <label class="list-row dup-file-row" data-dup-path="${esc(c.path)}" style="cursor:pointer;">
             <input type="checkbox" class="std-check dup-chk" data-key="${esc(key)}" data-bytes="${Number(c.size_bytes) || 0}" ${checked ? 'checked' : ''}>
             <div class="row-main">
               <div class="row-title"><span>${esc(g.title)}</span><span class="badge-pill">${esc(c.size_human)}</span></div>
@@ -2110,6 +2118,16 @@
       }).join('');
       return copies;
     }).join('');
+
+    list.querySelectorAll('.dup-file-row').forEach((row) => {
+      row.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        showFileContextMenu(ev.clientX, ev.clientY, {
+          path: row.dataset.dupPath || '',
+          canRecycle: false,
+        });
+      });
+    });
 
     const updateDupSum = () => {
       let n = 0; let bytes = 0;
@@ -2186,7 +2204,7 @@
       const checked = !d.protected && state.selectedDownloadIds.has(d.item_id);
       const extPill = d.extension ? `<span class="badge-pill">${esc(d.extension.toUpperCase())}</span>` : '';
       return `
-        <label class="list-row" style="cursor:${d.protected ? 'default' : 'pointer'};">
+        <label class="list-row dl-file-row" data-dl-id="${esc(d.item_id)}" data-dl-path="${esc(d.path)}" data-dl-prot="${d.protected ? '1' : '0'}" style="cursor:${d.protected ? 'default' : 'pointer'};">
           <input type="checkbox" class="std-check dl-chk" data-id="${esc(d.item_id)}" data-path="${esc(d.path)}" data-bytes="${Number(d.size_bytes) || 0}" ${checked ? 'checked' : ''} ${d.protected ? 'disabled' : ''}>
           <div class="row-main">
             <div class="row-title">
@@ -2199,6 +2217,37 @@
           </div>
         </label>`;
     }).join('');
+
+    list.querySelectorAll('.dl-file-row').forEach((row) => {
+      row.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        const filePath = row.dataset.dlPath || '';
+        const fileId = row.dataset.dlId || '';
+        const isProt = row.dataset.dlProt === '1';
+        showFileContextMenu(ev.clientX, ev.clientY, {
+          path: filePath,
+          canRecycle: !isProt && Boolean(fileId),
+          onRecycle: async () => {
+            try {
+              const res = await api('/api/downloads/recycle', {
+                method: 'POST',
+                body: { item_ids: [fileId], paths: [filePath], min_days: state.dlMinDays },
+              });
+              state.downloads = res.items || [];
+              state.selectedDownloadIds.delete(fileId);
+              if (res.backups) state.backups = res.backups;
+              renderDownloadsList();
+              renderBackups();
+              const msg = res.ok
+                ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
+                : t('recycled_none');
+              if ($('dlFeedback')) $('dlFeedback').textContent = msg;
+              toast(msg, res.ok ? 'ok' : 'warn');
+            } catch (_) { toast(t('err_request'), 'bad'); }
+          },
+        });
+      });
+    });
 
     const updateDlSum = () => {
       let n = 0; let bytes = 0;
@@ -3119,6 +3168,40 @@
   function closeGeekContextMenu() {
     const old = document.getElementById('geekCtxMenu');
     if (old) old.remove();
+  }
+
+  function showFileContextMenu(x, y, opts) {
+    closeGeekContextMenu();
+    if (!opts || !opts.path) return;
+    const menu = document.createElement('div');
+    menu.id = 'geekCtxMenu';
+    menu.className = 'geek-ctx-menu';
+    menu.innerHTML = `
+      <button type="button" class="geek-ctx-item primary" data-act="open">${esc(t('ctx_show_location'))}</button>
+      <button type="button" class="geek-ctx-item" data-act="copy">${esc(t('ctx_copy_path'))}</button>
+      ${opts.canRecycle ? `<div class="geek-ctx-sep"></div><button type="button" class="geek-ctx-item danger" data-act="recycle">${esc(t('ctx_recycle_one'))}</button>` : ''}
+    `;
+    document.body.appendChild(menu);
+    const mw = menu.offsetWidth || 210;
+    const mh = menu.offsetHeight || 110;
+    const left = Math.min(x, window.innerWidth - mw - 10);
+    const top = Math.min(y, window.innerHeight - mh - 10);
+    menu.style.left = `${Math.max(8, left)}px`;
+    menu.style.top = `${Math.max(8, top)}px`;
+
+    menu.querySelectorAll('.geek-ctx-item').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const act = btn.dataset.act;
+        closeGeekContextMenu();
+        if (act === 'open') {
+          await openPathInExplorer(opts.path);
+        } else if (act === 'copy') {
+          try { await navigator.clipboard.writeText(opts.path); toast(t('ctx_path_copied'), 'ok'); } catch (_) {}
+        } else if (act === 'recycle' && typeof opts.onRecycle === 'function') {
+          await opts.onRecycle();
+        }
+      });
+    });
   }
 
   function triggerAppUninstall(app) {

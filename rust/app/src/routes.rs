@@ -854,20 +854,35 @@ async fn api_tools_open_path(
             }),
         );
     }
-    let target_dir = if p.is_file() {
-        p.parent().unwrap_or(p).to_string_lossy().to_string()
+    let ok = if p.is_file() {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let safe_raw = raw.replace('"', "");
+            std::process::Command::new("explorer.exe")
+                .raw_arg(format!("/select,\"{safe_raw}\""))
+                .spawn()
+                .is_ok()
+        }
+        #[cfg(not(windows))]
+        {
+            let target_dir = p.parent().unwrap_or(p).to_string_lossy().to_string();
+            std::process::Command::new("explorer.exe")
+                .arg(&target_dir)
+                .spawn()
+                .is_ok()
+        }
     } else {
-        raw
+        std::process::Command::new("explorer.exe")
+            .arg(&raw)
+            .spawn()
+            .is_ok()
     };
-    let ok = std::process::Command::new("explorer.exe")
-        .arg(&target_dir)
-        .spawn()
-        .is_ok();
     json_response(
         StatusCode::OK,
         json!({
             "ok": ok,
-            "path": target_dir,
+            "path": raw,
             "message": if ok {
                 tr_en("Klasör Windows Gezgini'nde açıldı.", "Folder opened in Windows Explorer.")
             } else {

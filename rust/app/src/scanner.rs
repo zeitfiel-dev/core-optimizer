@@ -2036,7 +2036,13 @@ pub fn analyze_downloads_lifecycle_days(min_unused_days: i64) -> Vec<DownloadLif
             };
             let last_used_date = fmt_date(last_used_ts);
 
-            let matched_app = match_download_to_installed(&stem, &sigs);
+            let installer_exts = [".exe", ".msi", ".msix", ".appx", ".iso"];
+            let is_inst = installer_exts.contains(&ext.as_str());
+            let matched_app = if is_inst || is_arch {
+                match_download_to_installed(&stem, &sigs)
+            } else {
+                String::new()
+            };
             let is_project = matched_app.is_empty() && is_arch && looks_like_project_archive(&stem);
 
             let (status_key, status_label, priority_score, protected, default_selected, rec): (
