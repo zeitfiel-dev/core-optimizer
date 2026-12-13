@@ -98,6 +98,7 @@
       nav_errors: 'Error Center',
       nav_backups: 'Backups',
       nav_tools: 'Apps',
+      nav_system: 'System',
 
       dns_title: 'Smart DNS & Network',
       dns_sub: 'Test DNS latency from your connection and apply with automatic backup.',
@@ -474,6 +475,7 @@
       nav_errors: 'Hata Merkezi',
       nav_backups: 'Yedekler',
       nav_tools: 'Uygulamalar',
+      nav_system: 'Sistem',
 
       dns_title: 'Akıllı DNS ve Ağ',
       dns_sub: 'Bağlantınızdan DNS gecikmelerini ölçün ve otomatik yedek alarak uygulayın.',
@@ -1010,26 +1012,61 @@
   }
 
   // ==================== NAVIGATION ====================
+  const APPS_TOOLS = new Set(['uninstaller', 'startup', 'bloat']);
+  const SYSTEM_TOOLS = new Set(['specs', 'thermal', 'drivers', 'integrity', 'optimizer']);
+
+  function toolToSidebarNav(tool) {
+    if (tool === 'stutter') return 'errors';
+    if (SYSTEM_TOOLS.has(tool)) return 'system';
+    return 'apps';
+  }
+
+  function syncToolsSubTabsForGroup(group) {
+    const bar = $('toolsSubTabs');
+    if (!bar) return;
+    if (group === 'errors') {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.querySelectorAll('.tab-btn').forEach((b) => {
+      const belongs = b.dataset.group === group;
+      b.classList.toggle('hidden', !belongs);
+      b.classList.toggle('active', belongs && b.dataset.tool === state.activeTool);
+    });
+  }
+
   function navigateTo(nav, subTool = null) {
-    let viewId = nav;
-    if (nav === 'errors') {
+    let resolvedNav = nav;
+    if (nav === 'tools') {
+      resolvedNav = subTool ? toolToSidebarNav(subTool) : 'apps';
+    }
+    let viewId = resolvedNav;
+    if (resolvedNav === 'errors') {
       viewId = 'tools';
       state.activeTool = 'stutter';
-    } else if (nav === 'tools') {
-      state.activeTool = subTool || 'uninstaller';
+    } else if (resolvedNav === 'apps') {
+      viewId = 'tools';
+      state.activeTool = (subTool && APPS_TOOLS.has(subTool))
+        ? subTool
+        : (APPS_TOOLS.has(state.activeTool) ? state.activeTool : 'uninstaller');
+      if (!subTool) state.activeTool = 'uninstaller';
+    } else if (resolvedNav === 'system') {
+      viewId = 'tools';
+      state.activeTool = (subTool && SYSTEM_TOOLS.has(subTool))
+        ? subTool
+        : (SYSTEM_TOOLS.has(state.activeTool) ? state.activeTool : 'specs');
     }
-    state.activeNav = nav;
+    state.activeNav = resolvedNav;
 
     document.querySelectorAll('.page-view').forEach((v) => {
       v.classList.toggle('active', v.dataset.view === viewId);
     });
-    document.querySelectorAll('.bottom-nav .nav-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.nav === nav);
+    document.querySelectorAll('.side-nav .nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.nav === resolvedNav);
     });
     if (viewId === 'tools') {
-      document.querySelectorAll('#toolsSubTabs .tab-btn').forEach((b) => {
-        b.classList.toggle('active', b.dataset.tool === state.activeTool);
-      });
+      syncToolsSubTabsForGroup(resolvedNav);
     }
     const stage = $('mainStage');
     if (stage) stage.scrollTop = 0;
@@ -1048,7 +1085,7 @@
         try { state.backups = await api('/api/backups'); } catch (_) {}
       }
       renderBackups();
-    } else if (state.activeNav === 'tools' || state.activeNav === 'errors') {
+    } else if (state.activeNav === 'apps' || state.activeNav === 'system' || state.activeNav === 'errors') {
       await loadToolView(state.activeTool, force);
     }
   }
@@ -4255,18 +4292,19 @@
       b.addEventListener('click', () => navigateTo('tools', b.dataset.quickTool));
     });
 
-    // Bottom navigation & Tools sub-tabs
-    document.querySelectorAll('.bottom-nav .nav-btn').forEach((b) => {
+    // Left sidebar navigation & separated Apps/System sub-tabs
+    document.querySelectorAll('.side-nav .nav-btn').forEach((b) => {
       b.addEventListener('click', () => navigateTo(b.dataset.nav));
     });
     document.querySelectorAll('#toolsSubTabs .tab-btn').forEach((b) => {
       b.addEventListener('click', () => {
         const tool = b.dataset.tool;
-        const navKey = tool === 'stutter' ? 'errors' : 'tools';
+        const navKey = toolToSidebarNav(tool);
         state.activeNav = navKey;
-        document.querySelectorAll('.bottom-nav .nav-btn').forEach((nb) => {
+        document.querySelectorAll('.side-nav .nav-btn').forEach((nb) => {
           nb.classList.toggle('active', nb.dataset.nav === navKey);
         });
+        syncToolsSubTabsForGroup(navKey);
         loadToolView(tool, false);
       });
     });

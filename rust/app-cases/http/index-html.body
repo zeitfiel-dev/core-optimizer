@@ -48,8 +48,41 @@
       </div>
     </div>
 
-    <!-- Main Views -->
-    <main class="main-stage" id="mainStage">
+    <!-- App Body: Left Liquid Glass Sidebar + Main Content Stage -->
+    <div class="app-body">
+      <nav class="side-nav" id="sideNav" aria-label="Main Navigation">
+        <button type="button" class="nav-btn active" data-nav="home">
+          <i data-ci="shield-check"></i>
+          <span data-i18n="nav_home">Overview</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="cleanup">
+          <i data-ci="disk"></i>
+          <span data-i18n="nav_cleanup">Storage</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="apps">
+          <i data-ci="apps"></i>
+          <span data-i18n="nav_tools">Apps</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="dns">
+          <i data-ci="globe"></i>
+          <span data-i18n="nav_dns">Smart DNS</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="errors">
+          <i data-ci="radar"></i>
+          <span data-i18n="nav_errors">Error Center</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="system">
+          <i data-ci="cpu"></i>
+          <span data-i18n="nav_system">System</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="backups">
+          <i data-ci="history"></i>
+          <span data-i18n="nav_backups">Backups</span>
+        </button>
+      </nav>
+
+      <!-- Main Views -->
+      <main class="main-stage" id="mainStage">
       <!-- ==================== VIEW 1: OVERVIEW (ZERO-SCROLL LANDING) ==================== -->
       <section class="page-view active" id="view-home" data-view="home">
         <!-- Band 1: 4 Crisp Live Metrics -->
@@ -350,50 +383,24 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 5: TOOLS ==================== -->
+      <!-- ==================== VIEW 5: APPS / SYSTEM / ERROR CENTER ==================== -->
       <section class="page-view" id="view-tools" data-view="tools">
         <div class="tab-bar wrap" id="toolsSubTabs">
-          <button type="button" class="tab-btn active" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
-          <button type="button" class="tab-btn" data-tool="startup" data-i18n="tool_startup">Startup Apps</button>
-          <button type="button" class="tab-btn" data-tool="specs" data-i18n="tool_specs">Hardware</button>
-          <button type="button" class="tab-btn" data-tool="thermal" data-i18n="tool_thermal">Temperatures</button>
-          <button type="button" class="tab-btn" data-tool="drivers" data-i18n="tool_drv">Drivers</button>
-          <button type="button" class="tab-btn" data-tool="integrity" data-i18n="tool_sys">System Integrity</button>
-          <button type="button" class="tab-btn" data-tool="bloat" data-i18n="tool_bloat">Background Load</button>
-          <button type="button" class="tab-btn" data-tool="optimizer" data-i18n="tool_opt">Tweaks</button>
-          <button type="button" class="tab-btn" data-tool="stutter" data-i18n="tool_stutter">Error Center</button>
+          <!-- Apps Group -->
+          <button type="button" class="tab-btn active" data-group="apps" data-tool="uninstaller" data-i18n="tool_uninstaller">App Uninstaller</button>
+          <button type="button" class="tab-btn" data-group="apps" data-tool="startup" data-i18n="tool_startup">Startup Apps</button>
+          <button type="button" class="tab-btn" data-group="apps" data-tool="bloat" data-i18n="tool_bloat">Background Load</button>
+          <!-- System Group -->
+          <button type="button" class="tab-btn" data-group="system" data-tool="specs" data-i18n="tool_specs">Hardware</button>
+          <button type="button" class="tab-btn" data-group="system" data-tool="thermal" data-i18n="tool_thermal">Temperatures</button>
+          <button type="button" class="tab-btn" data-group="system" data-tool="drivers" data-i18n="tool_drv">Drivers</button>
+          <button type="button" class="tab-btn" data-group="system" data-tool="integrity" data-i18n="tool_sys">System Integrity</button>
+          <button type="button" class="tab-btn" data-group="system" data-tool="optimizer" data-i18n="tool_opt">Tweaks</button>
         </div>
         <section class="surface-card tool-stage" id="toolStageContent"></section>
       </section>
-    </main>
-
-    <!-- Clean Bottom Navigation Bar (No AI Assistant Tab) -->
-    <nav class="bottom-nav" aria-label="Main Navigation">
-      <button type="button" class="nav-btn active" data-nav="home">
-        <i data-ci="shield-check"></i>
-        <span data-i18n="nav_home">Overview</span>
-      </button>
-      <button type="button" class="nav-btn" data-nav="cleanup">
-        <i data-ci="disk"></i>
-        <span data-i18n="nav_cleanup">Storage</span>
-      </button>
-      <button type="button" class="nav-btn" data-nav="dns">
-        <i data-ci="globe"></i>
-        <span data-i18n="nav_dns">Smart DNS</span>
-      </button>
-      <button type="button" class="nav-btn" data-nav="errors">
-        <i data-ci="radar"></i>
-        <span data-i18n="nav_errors">Error Center</span>
-      </button>
-      <button type="button" class="nav-btn" data-nav="backups">
-        <i data-ci="history"></i>
-        <span data-i18n="nav_backups">Backups</span>
-      </button>
-      <button type="button" class="nav-btn" data-nav="tools">
-        <i data-ci="apps"></i>
-        <span data-i18n="nav_tools">Apps</span>
-      </button>
-    </nav>
+      </main>
+    </div>
   </div>
 
   <!-- Native Modal: Fix Plan Review & Execution -->
