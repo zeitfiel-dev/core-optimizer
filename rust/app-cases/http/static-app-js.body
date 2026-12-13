@@ -747,6 +747,7 @@
     activeCleanTab: 'cookies',
     activeTool: 'uninstaller',
     activeCapsuleId: '',
+    lastCapsuleSummary: '',
     originalBaseline: null,
     capsules: [],
     metrics: [],
@@ -1157,6 +1158,19 @@
         badge.className = 'badge-pill hidden';
       }
     }
+    const deltaCard = $('capsuleDeltaCard');
+    if (deltaCard) {
+      if (state.activeCapsuleId && state.lastCapsuleSummary) {
+        deltaCard.innerHTML = `
+          <span><strong>${esc(state.lastCapsuleSummary)}</strong></span>
+          ${hasOrig ? `<button type="button" class="btn-outline-warn sm" id="deltaRestoreOrigBtn">${esc(t('btn_restore_original'))}</button>` : ''}`;
+        deltaCard.classList.remove('hidden');
+        const rb = $('deltaRestoreOrigBtn');
+        if (rb) rb.addEventListener('click', restoreOriginalBaseline);
+      } else if (!state.activeCapsuleId) {
+        deltaCard.classList.add('hidden');
+      }
+    }
   }
 
   function renderModes() {
@@ -1400,17 +1414,21 @@
       const items = pv.items || [];
       $('dryRunList').innerHTML = items.map((it) => {
         const isOptIn = !it.default_selected && !it.already_optimal;
-        const checked = !it.already_optimal && (savedKeys ? savedKeys.has(it.key) : Boolean(it.default_selected));
-        const disabled = Boolean(it.already_optimal);
-        const badgeCls = it.already_optimal ? 'ok' : isOptIn ? 'warn' : 'blue';
-        const badgeTxt = it.already_optimal
+        const alreadyActive = Boolean(it.already_optimal);
+        // Keep already-applied items visibly CHECKED so the user clearly sees their remembered settings!
+        const checked = alreadyActive
+          ? true
+          : (savedKeys ? savedKeys.has(it.key) : Boolean(it.default_selected));
+        const disabled = alreadyActive;
+        const badgeCls = alreadyActive ? 'ok' : isOptIn ? 'warn' : 'blue';
+        const badgeTxt = alreadyActive
           ? t('dryrun_optimal_badge')
           : isOptIn
             ? t('dryrun_optin_badge')
             : t('dryrun_will_change');
         return `
           <label class="dryrun-row ${isOptIn ? 'is-optin' : ''}" style="cursor:${disabled ? 'default' : 'pointer'};">
-            <input type="checkbox" class="std-check dryrun-item-chk" data-key="${esc(it.key)}" data-default="${it.default_selected ? '1' : '0'}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+            <input type="checkbox" class="std-check dryrun-item-chk" data-key="${esc(it.key)}" data-default="${it.default_selected ? '1' : '0'}" data-already="${alreadyActive ? '1' : '0'}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
             <div class="row-main">
               <div class="row-title">
                 <span>${esc(it.name)}</span>
@@ -1423,6 +1441,7 @@
           </label>`;
       }).join('');
 
+      const allChecks = Array.from(dlg.querySelectorAll('.dryrun-item-chk'));
       const selectable = Array.from(dlg.querySelectorAll('.dryrun-item-chk:not(:disabled)'));
       const selectBar = $('dryRunSelectBar');
       const masterChk = $('dryRunSelectAllChk');
@@ -1431,12 +1450,13 @@
       if (selectBar) selectBar.classList.toggle('hidden', selectable.length === 0);
 
       const updateCount = () => {
-        const checkedCount = selectable.filter((c) => c.checked).length;
-        $('dryRunCountPill').textContent = `${checkedCount} / ${items.length}`;
-        $('dryRunApplyBtn').disabled = checkedCount === 0;
+        const totalChecked = allChecks.filter((c) => c.checked).length;
+        const actionableChecked = selectable.filter((c) => c.checked).length;
+        $('dryRunCountPill').textContent = `${totalChecked} / ${items.length}`;
+        $('dryRunApplyBtn').disabled = actionableChecked === 0;
         if (masterChk) {
-          masterChk.checked = selectable.length > 0 && checkedCount === selectable.length;
-          masterChk.indeterminate = checkedCount > 0 && checkedCount < selectable.length;
+          masterChk.checked = selectable.length > 0 && actionableChecked === selectable.length;
+          masterChk.indeterminate = actionableChecked > 0 && actionableChecked < selectable.length;
         }
       };
 
@@ -1470,7 +1490,8 @@
     const dlg = $('dryRunModal');
     const cid = state.pendingDryRunCapsuleId;
     if (!cid || !dlg) return;
-    const selectedKeys = Array.from(dlg.querySelectorAll('.dryrun-item-chk:checked')).map((c) => c.dataset.key);
+    const selectedKeys = Array.from(dlg.querySelectorAll('.dryrun-item-chk:not(:disabled):checked')).map((c) => c.dataset.key);
+    const rememberedKeys = Array.from(dlg.querySelectorAll('.dryrun-item-chk:checked')).map((c) => c.dataset.key);
     if (!selectedKeys.length) {
       toast(t('dryrun_none_selected'), 'warn');
       return;
@@ -1480,10 +1501,14 @@
     try {
       const res = await api('/api/capsule/run', {
         method: 'POST',
-        body: { capsule_id: cid, selected_keys: selectedKeys },
+        body: { capsule_id: cid, selected_keys: selectedKeys, remembered_keys: rememberedKeys },
       });
       dlg.close('applied');
       state.activeCapsuleId = res.active_capsule_id || cid;
+      state.lastCapsuleSummary = res.summary || state.lastCapsuleSummary;
+      if (state.capsulePrefs && typeof state.capsulePrefs === 'object') {
+        state.capsulePrefs[cid] = rememberedKeys;
+      }
       state.originalBaseline = res.original_baseline || state.originalBaseline;
       if (res.backups) state.backups = res.backups;
       if (res.ecoqos) state.ecoqos = res.ecoqos;
@@ -1493,6 +1518,7 @@
       if (deltaCard) {
         const summary = res.summary || '';
         const ramTxt = res.delta && res.delta.ram_delta_text ? ` • ${res.delta.ram_delta_text}` : '';
+        state.lastCapsuleSummary = `${summary}${ramTxt}`;
         deltaCard.innerHTML = `
           <span><strong>${esc(summary)}</strong>${esc(ramTxt)}</span>
           <button type="button" class="btn-outline-warn sm" id="deltaRestoreOrigBtn">${esc(t('btn_restore_original'))}</button>`;
@@ -1512,6 +1538,7 @@
     try {
       const res = await api('/api/capsule/restore-original', { method: 'POST' });
       state.activeCapsuleId = res.active_capsule_id || '';
+      state.lastCapsuleSummary = '';
       state.originalBaseline = res.original_baseline || null;
       if (res.backups) state.backups = res.backups;
       if (res.ecoqos) state.ecoqos = res.ecoqos;
@@ -4386,6 +4413,7 @@
       if (boot.capsule_prefs && typeof boot.capsule_prefs === 'object') state.capsulePrefs = boot.capsule_prefs;
       if (boot.ai_profile) state.optProfile = boot.ai_profile;
       state.activeCapsuleId = boot.active_capsule_id || '';
+      state.lastCapsuleSummary = boot.last_capsule_summary || '';
       state.originalBaseline = boot.original_baseline || null;
       state.capsules = boot.capsules || [];
       state.metrics = boot.metrics || [];

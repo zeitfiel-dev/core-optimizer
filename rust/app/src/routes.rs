@@ -330,6 +330,7 @@ async fn api_bootstrap(
         color_scheme,
         capsule_prefs,
         active_capsule_id,
+        last_capsule_summary,
         custom_apps,
         ai_profile,
         fan_profile,
@@ -346,6 +347,7 @@ async fn api_bootstrap(
             g.color_scheme.clone(),
             g.capsule_prefs.clone(),
             g.active_capsule_id.clone(),
+            g.last_capsule_summary.clone(),
             g.custom_apps.clone(),
             g.ai_profile.clone(),
             g.fan_profile.clone(),
@@ -366,6 +368,7 @@ async fn api_bootstrap(
             "color_scheme": color_scheme,
             "capsule_prefs": capsule_prefs,
             "active_capsule_id": active_capsule_id,
+            "last_capsule_summary": last_capsule_summary,
             "custom_apps": custom_apps,
             "ai_profile": ai_profile,
             "fan_profile": fan_profile,
@@ -1243,6 +1246,16 @@ async fn api_capsule_run(
                 .filter(|s| !s.is_empty())
                 .collect()
         });
+    let remembered_keys_vec: Option<Vec<String>> = body
+        .get("remembered_keys")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        });
     let selected_keys: Option<std::collections::HashSet<String>> = selected_keys_vec
         .as_ref()
         .map(|v| v.iter().cloned().collect());
@@ -1265,8 +1278,16 @@ async fn api_capsule_run(
     .expect("capsule run");
     if let Ok(mut g) = state.inner.lock() {
         g.active_capsule_id = cid.clone();
-        if let Some(ref kv) = selected_keys_vec {
-            g.capsule_prefs.insert(cid.clone(), kv.clone());
+        g.last_capsule_summary = res.summary.clone();
+        if let Some(ref rk) = remembered_keys_vec {
+            g.capsule_prefs.insert(cid.clone(), rk.clone());
+        } else if let Some(ref kv) = selected_keys_vec {
+            let entry = g.capsule_prefs.entry(cid.clone()).or_default();
+            for k in kv {
+                if !entry.contains(k) {
+                    entry.push(k.clone());
+                }
+            }
         }
     }
     state.auto_capsule.notify_manual_override();
@@ -1307,6 +1328,7 @@ async fn api_capsule_restore_original(
     if ok {
         if let Ok(mut g) = state.inner.lock() {
             g.active_capsule_id.clear();
+            g.last_capsule_summary.clear();
         }
         state.persist_fixes_state();
     }

@@ -123,6 +123,7 @@ pub struct CoreOptimizerInner {
     pub color_scheme: String,
     pub capsule_prefs: HashMap<String, Vec<String>>,
     pub active_capsule_id: String,
+    pub last_capsule_summary: String,
     pub custom_apps: Vec<String>,
     pub ai_profile: String,
     pub fan_profile: String,
@@ -215,6 +216,11 @@ impl AppState {
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_string(),
+            last_capsule_summary: saved
+                .get("last_capsule_summary")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
             custom_apps: str_vec("custom_capsule_apps"),
             ai_profile: normalize_profile_key(
                 saved
@@ -265,8 +271,26 @@ impl AppState {
             let inner_bg = state.inner.clone();
             std::thread::spawn(move || {
                 let specs = get_system_specs();
-                if let Ok(mut guard) = inner_bg.lock() {
-                    guard.system_specs = Some(specs);
+                let restore_ecoqos_cap = {
+                    if let Ok(mut guard) = inner_bg.lock() {
+                        guard.system_specs = Some(specs);
+                        let cap = guard.active_capsule_id.clone();
+                        let wants_eco = matches!(cap.as_str(), "gaming" | "work" | "editing" | "workstation")
+                            && guard
+                                .capsule_prefs
+                                .get(&cap)
+                                .map(|keys| keys.iter().any(|k| k == "ecoqos"))
+                                .unwrap_or(true);
+                        if wants_eco { Some(cap) } else { None }
+                    } else {
+                        None
+                    }
+                };
+                if let Some(cap_id) = restore_ecoqos_cap {
+                    let eco_st = crate::ecoqos::get_ecoqos_status(false);
+                    if eco_st.enabled {
+                        let _ = crate::ecoqos::apply_ecoqos_for_capsule(&cap_id, "");
+                    }
                 }
             });
         }
@@ -296,6 +320,7 @@ impl AppState {
                 json!(g.applied_opt_ids.iter().collect::<Vec<_>>()),
             );
             m.insert("active_capsule".into(), json!(g.active_capsule_id));
+            m.insert("last_capsule_summary".into(), json!(g.last_capsule_summary));
             m.insert("color_scheme".into(), json!(g.color_scheme));
             m.insert("capsule_prefs".into(), json!(g.capsule_prefs));
             m.insert("fan_profile".into(), json!(g.fan_profile));
