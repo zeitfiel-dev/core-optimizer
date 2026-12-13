@@ -103,7 +103,10 @@
         <div class="home-bottom-grid">
           <section class="surface-card">
             <div class="section-head compact">
-              <h2 data-i18n="home_issues_title">Recommended Fixes</h2>
+              <div class="title-with-ico">
+                <h2 data-i18n="home_issues_title">System Scan Summary</h2>
+                <span class="badge-pill" id="homeScanSummaryPill"></span>
+              </div>
               <button type="button" class="btn-ghost sm" id="openAiPlanBtn">
                 <span data-i18n="btn_review_all">Review All</span>
               </button>

@@ -59,13 +59,33 @@
       modes_title: 'Performance Modes',
       modes_sub: 'Every change is previewed for your approval first and backed up automatically.',
       mode_active_pill: 'Active: {name}',
-      home_issues_title: 'Recommended Fixes',
+      home_issues_title: 'System Scan Summary',
       home_tools_title: 'Featured & Quick Tools',
       badge_featured: 'Featured',
       hero_dns_title: 'Smart DNS & Latency',
       hero_stutter_title: 'Stutter & Crash Center',
       btn_review_all: 'Review All',
-      all_clear_msg: 'Your system looks clean — no urgent fixes needed.',
+      all_clear_msg: 'All 6 scanned areas look healthy — no urgent fixes needed.',
+      scan_pill_running: 'Scanning {pct}%',
+      scan_pill_fixes: '6 areas • {n} fixable',
+      scan_pill_clean: '6 areas • All clean',
+      scan_live_intro: 'Checking 6 system areas for cache clutter, startup lag, and health issues:',
+      scan_step_metrics: 'CPU, RAM & Disk Health',
+      scan_step_junk: 'Temp & Browser Caches',
+      scan_step_dl: 'Old Downloads & Installers',
+      scan_step_dups: 'Duplicate Files (SHA-256)',
+      scan_step_startup: 'Startup Apps & Boot Load',
+      scan_step_bg: 'Background Services & Security',
+      scan_st_done: 'Checked ✓',
+      scan_st_active: 'Scanning...',
+      scan_st_wait: 'Queued',
+      scan_audit_clean: 'Clean ✓',
+      scan_audit_none: 'None ✓',
+      scan_audit_apps: '{n} apps',
+      scan_audit_svcs: '{n} services',
+      scan_audit_def_on: 'Defender On',
+      scan_audit_def_off: 'Defender Off',
+      scan_fixable_heading: 'Fixable Findings ({n})',
       qt_storage_sub: 'Temp & browser caches',
       qt_dns_sub: 'Find fastest DNS & lower ping',
       qt_startup_sub: 'Boot apps & speed',
@@ -402,13 +422,33 @@
       modes_title: 'Performans Modları',
       modes_sub: 'Her değişiklik önce onayınıza sunulur ve otomatik olarak yedeklenir.',
       mode_active_pill: 'Aktif: {name}',
-      home_issues_title: 'Önerilen Düzeltmeler',
+      home_issues_title: 'Sistem Tarama Özeti',
       home_tools_title: 'Öne Çıkanlar ve Hızlı Araçlar',
       badge_featured: 'Öne Çıkan',
       hero_dns_title: 'Akıllı DNS ve Ping Testi',
       hero_stutter_title: 'Hata ve Kasma Merkezi',
       btn_review_all: 'Tümünü İncele',
-      all_clear_msg: 'Sisteminiz temiz görünüyor — acil düzeltme gerekmiyor.',
+      all_clear_msg: 'Taranan 6 alanda acil sorun bulunmadı — sistem sağlıklı.',
+      scan_pill_running: 'Taranıyor %{pct}',
+      scan_pill_fixes: '6 alan tarandı • {n} düzeltilebilir',
+      scan_pill_clean: '6 alan tarandı • Temiz ✓',
+      scan_live_intro: 'Sisteminiz 6 alanda taranıyor — temizlenebilir ve düzeltilebilir öğeler belirleniyor:',
+      scan_step_metrics: 'CPU, RAM ve Disk Durumu',
+      scan_step_junk: 'Geçici Dosya & Önbellekler',
+      scan_step_dl: 'Eski İndirilenler & Kurulumlar',
+      scan_step_dups: 'Çift (Kopya) Dosyalar',
+      scan_step_startup: 'Başlangıç Uygulamaları',
+      scan_step_bg: 'Arka Plan Servisleri & Güvenlik',
+      scan_st_done: 'Tarandı ✓',
+      scan_st_active: 'Taranıyor...',
+      scan_st_wait: 'Sırada',
+      scan_audit_clean: 'Temiz ✓',
+      scan_audit_none: 'Yok ✓',
+      scan_audit_apps: '{n} uygulama',
+      scan_audit_svcs: '{n} servis',
+      scan_audit_def_on: 'Defender Aktif',
+      scan_audit_def_off: 'Defender Kapalı',
+      scan_fixable_heading: 'Düzeltilebilecek Bulgular ({n})',
       qt_storage_sub: 'Geçici ve önbellek',
       qt_dns_sub: 'En hızlı DNS ve düşük ping',
       qt_startup_sub: 'Açılış hızı yönetimi',
@@ -1156,35 +1196,170 @@
 
   function renderFindings() {
     const list = $('hubFindingsList');
+    const pill = $('homeScanSummaryPill');
+    const reviewBtn = $('openAiPlanBtn');
     if (!list) return;
-    if (!state.scan) {
-      list.innerHTML = `<div class="muted sm">${esc(t('status_scanning'))}</div>`;
-      return;
-    }
-    const pending = (state.scan.findings || []).filter((f) => !f.applied);
-    if (!pending.length) {
-      list.innerHTML = `<div class="empty-ok-state"><i data-ci="shield-check"></i><span>${esc(t('all_clear_msg'))}</span></div>`;
-      hydrateIcons(list);
-      return;
-    }
-    list.innerHTML = pending.slice(0, 4).map((f) => {
-      const impLow = String(f.impact || '').toLowerCase();
-      const tone = impLow.includes('high') || impLow.includes('yüksek') ? 'bad' : impLow.includes('med') || impLow.includes('orta') ? 'warn' : 'blue';
-      const canFix = f.action_type && f.action_type !== 'none';
-      return `
-        <div class="finding-row">
-          <div class="row-main">
-            <div class="row-title">
-              <span>${esc(f.title)}</span>
-              <span class="badge-pill ${tone}">${esc(f.impact)}</span>
-            </div>
-            <div class="row-sub">${esc(f.description)}</div>
-          </div>
-          <div class="row-actions">
-            ${canFix ? `<button type="button" class="btn-secondary sm" data-inspect-finding="${esc(f.rec_id)}">${esc(t('btn_fix'))}</button>` : ''}
-          </div>
+
+    // 1. Live Step-by-Step Transparency while scanning (answers: "What is it scanning right now?")
+    if (state.isScanning || !state.scan) {
+      const pct = Math.max(0, Math.min(100, Math.round(Number(state.scanPct) || 0)));
+      if (pill) {
+        pill.textContent = t('scan_pill_running', { pct });
+        pill.className = 'badge-pill blue';
+      }
+      if (reviewBtn) reviewBtn.classList.add('hidden');
+
+      const steps = [
+        { min: 10, next: 28, label: t('scan_step_metrics') },
+        { min: 28, next: 45, label: t('scan_step_junk') },
+        { min: 45, next: 62, label: t('scan_step_dl') },
+        { min: 62, next: 78, label: t('scan_step_dups') },
+        { min: 78, next: 90, label: t('scan_step_startup') },
+        { min: 90, next: 101, label: t('scan_step_bg') },
+      ];
+      const rows = steps.map((st, idx) => {
+        const done = pct >= st.next;
+        const active = !done && (pct >= st.min || (idx === 0 && pct < st.min));
+        const cls = done ? 'done' : active ? 'active' : 'wait';
+        const statusTxt = done ? t('scan_st_done') : active ? t('scan_st_active') : t('scan_st_wait');
+        return `
+          <div class="scan-step-chip ${cls}">
+            <span class="scan-step-dot" aria-hidden="true"></span>
+            <span class="scan-step-name">${esc(st.label)}</span>
+            <span class="scan-step-state">${esc(statusTxt)}</span>
+          </div>`;
+      }).join('');
+
+      list.innerHTML = `
+        <div class="scan-live-box">
+          <div class="muted sm">${esc(state.scanMsg || t('scan_live_intro'))}</div>
+          <div class="scan-steps-grid">${rows}</div>
         </div>`;
-    }).join('');
+      return;
+    }
+
+    // 2. Post-scan: Show exact 6 scanned areas + actionable fixable findings
+    const s = state.scan;
+    const realPending = (s.findings || []).filter((f) => !f.applied && f.rec_id !== 'find_healthy');
+    const fixablePending = realPending.filter((f) => f.action_type && f.action_type !== 'none');
+
+    if (pill) {
+      if (realPending.length > 0) {
+        pill.textContent = t('scan_pill_fixes', { n: realPending.length });
+        pill.className = 'badge-pill warn';
+      } else {
+        pill.textContent = t('scan_pill_clean');
+        pill.className = 'badge-pill ok';
+      }
+    }
+    if (reviewBtn) {
+      reviewBtn.classList.toggle('hidden', fixablePending.length === 0);
+    }
+
+    const junkBytes = Number(s.total_junk_bytes || 0);
+    const junkHot = junkBytes >= 150 * 1024 * 1024;
+    const dupCnt = Number(s.total_duplicate_files || 0);
+    const dlCnt = Number(s.downloads_recommended_count || s.large_downloads_count || 0);
+    const suCnt = Number(s.startup_count || 0);
+    const svcCnt = Number(s.running_services_count || 0);
+    const defOn = s.defender_enabled !== false;
+    const hasVillain = realPending.some((f) => String(f.rec_id || '').includes('villain'));
+
+    const auditTiles = [
+      {
+        title: t('scan_step_junk'),
+        val: junkBytes > 0 ? (s.total_junk_human || formatBytes(junkBytes)) : t('scan_audit_clean'),
+        tone: junkHot ? 'warn' : 'ok',
+        nav: 'cleanup',
+        sub: 'cookies',
+      },
+      {
+        title: t('scan_step_dups'),
+        val: dupCnt > 0 ? `${dupCnt} (${s.total_duplicate_human || ''})` : t('scan_audit_none'),
+        tone: dupCnt > 0 ? 'warn' : 'ok',
+        nav: 'cleanup',
+        sub: 'dups',
+      },
+      {
+        title: t('scan_step_dl'),
+        val: dlCnt > 0 ? `${dlCnt} (${s.large_downloads_human || ''})` : t('scan_audit_clean'),
+        tone: dlCnt > 0 ? 'warn' : 'ok',
+        nav: 'cleanup',
+        sub: 'downloads',
+      },
+      {
+        title: t('scan_step_startup'),
+        val: t('scan_audit_apps', { n: suCnt }),
+        tone: suCnt >= 7 ? 'warn' : 'ok',
+        nav: 'tools',
+        sub: 'startup',
+      },
+      {
+        title: t('scan_step_bg'),
+        val: t('scan_audit_svcs', { n: svcCnt }),
+        tone: hasVillain ? 'warn' : 'ok',
+        nav: 'tools',
+        sub: 'bloat',
+      },
+      {
+        title: t('scan_step_metrics'),
+        val: defOn ? t('scan_audit_def_on') : t('scan_audit_def_off'),
+        tone: defOn ? 'ok' : 'bad',
+        nav: 'cleanup',
+        sub: 'storage',
+      },
+    ];
+
+    const auditHtml = `
+      <div class="scan-audit-grid">
+        ${auditTiles.map((a) => `
+          <button type="button" class="scan-audit-tile tone-${a.tone}" data-audit-nav="${a.nav}" data-audit-sub="${a.sub}">
+            <span class="scan-audit-label">${esc(a.title)}</span>
+            <strong class="scan-audit-val">${esc(a.val)}</strong>
+          </button>`).join('')}
+      </div>`;
+
+    let findingsHtml = '';
+    if (!realPending.length) {
+      findingsHtml = `<div class="empty-ok-state"><i data-ci="shield-check"></i><span>${esc(t('all_clear_msg'))}</span></div>`;
+    } else {
+      findingsHtml = `
+        <div class="scan-fixable-head">${esc(t('scan_fixable_heading', { n: realPending.length }))}</div>
+        ${realPending.slice(0, 4).map((f) => {
+          const impLow = String(f.impact || '').toLowerCase();
+          const tone = impLow.includes('high') || impLow.includes('yüksek') ? 'bad' : impLow.includes('med') || impLow.includes('orta') ? 'warn' : 'blue';
+          const canFix = f.action_type && f.action_type !== 'none';
+          return `
+            <div class="finding-row">
+              <div class="row-main">
+                <div class="row-title">
+                  <span>${esc(f.title)}</span>
+                  <span class="badge-pill ${tone}">${esc(f.impact)}</span>
+                </div>
+                <div class="row-sub">${esc(f.description)}</div>
+              </div>
+              <div class="row-actions">
+                ${canFix ? `<button type="button" class="btn-secondary sm" data-inspect-finding="${esc(f.rec_id)}">${esc(t('btn_fix'))}</button>` : ''}
+              </div>
+            </div>`;
+        }).join('')}`;
+    }
+
+    list.innerHTML = `${auditHtml}${findingsHtml}`;
+    hydrateIcons(list);
+
+    list.querySelectorAll('[data-audit-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nav = btn.dataset.auditNav;
+        const sub = btn.dataset.auditSub;
+        if (nav === 'cleanup') {
+          state.activeCleanTab = sub || 'cookies';
+          navigateTo('cleanup');
+        } else if (nav === 'tools') {
+          navigateTo('tools', sub || 'uninstaller');
+        }
+      });
+    });
     list.querySelectorAll('[data-inspect-finding]').forEach((btn) => {
       btn.addEventListener('click', () => openFixPlanModal([btn.dataset.inspectFinding]));
     });
@@ -3797,6 +3972,7 @@
         }
       } else {
         renderMetrics();
+        if (state.isScanning) renderFindings();
         renderRestoreOriginalVisibility();
       }
       renderAnomalies();
@@ -3818,6 +3994,7 @@
           state.scanMsg = t('status_scanning');
           state.scanPath = 'C:\\';
           renderMetrics();
+          renderFindings();
           ensureFastScanPolling();
         } catch (_) { toast(t('err_request'), 'bad'); }
       });
@@ -4229,6 +4406,7 @@
       renderCleanupList();
       renderBackups();
       renderAnomalies();
+      if (state.isScanning) ensureFastScanPolling();
     } catch (_) {
       applyI18n();
     }
