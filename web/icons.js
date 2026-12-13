@@ -50,6 +50,14 @@
       '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" fill-opacity="0.15"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>',
     ram:
       '<rect x="3" y="7" width="18" height="9" rx="2" fill="currentColor" fill-opacity="0.14"/><path d="M7 10.5v2M10.3 10.5v2M13.7 10.5v2M17 10.5v2M6 16v2.5M10 16v2.5M14 16v2.5M18 16v2.5"/>',
+    gpu:
+      '<rect x="2.5" y="6" width="19" height="11" rx="2.4" fill="currentColor" fill-opacity="0.15"/><circle cx="8.5" cy="11.5" r="2.7"/><circle cx="15.5" cy="11.5" r="2.7"/><circle cx="8.5" cy="11.5" r="0.7" fill="currentColor"/><circle cx="15.5" cy="11.5" r="0.7" fill="currentColor"/><path d="M5.5 17v2.5M9 17v2.5M14.5 17v2.5M2.5 8.5V4.5"/>',
+    motherboard:
+      '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="currentColor" fill-opacity="0.14"/><rect x="6.5" y="6.5" width="5.5" height="5.5" rx="1"/><path d="M15 6.5v6M17.5 6.5v6M6.5 15.5h8M6.5 18h5.5M15.5 16.5h2"/>',
+    bios:
+      '<rect x="6" y="6" width="12" height="12" rx="2.2" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6V8.5M12 15.5v-1.1M9.6 12H8.5M15.5 12h-1.1M9 3.5V6M12 3.5V6M15 3.5V6M9 18v2.5M12 18v2.5M15 18v2.5M3.5 9H6M3.5 15H6M18 9h2.5M18 15h2.5"/>',
+    os:
+      '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6" fill="currentColor" fill-opacity="0.18"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6" fill="currentColor" fill-opacity="0.14"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6" fill="currentColor" fill-opacity="0.14"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6" fill="currentColor" fill-opacity="0.18"/>',
     thermometer:
       '<path d="M14 14.2V5.5a2 2 0 1 0-4 0v8.7a4 4 0 1 0 4 0Z" fill="currentColor" fill-opacity="0.15"/><circle cx="12" cy="17" r="1.5" fill="currentColor"/><path d="M12 10v5.5"/>',
     target:

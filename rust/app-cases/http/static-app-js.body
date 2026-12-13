@@ -360,6 +360,9 @@
       specs_mobo: 'Motherboard',
       specs_bios: 'BIOS',
       specs_os: 'Operating System',
+      specs_sub: 'Hardware components & platform overview',
+      specs_copy_btn: 'Copy Specs',
+      specs_copied: 'Hardware specs copied to clipboard.',
       specs_top_ram: 'Top Memory Processes',
       free_gb_unit: '{free} GB free / {total} GB',
       proc_count_unit: '{n} processes • {mb} MB',
@@ -733,6 +736,9 @@
       specs_mobo: 'Anakart',
       specs_bios: 'BIOS',
       specs_os: 'İşletim Sistemi',
+      specs_sub: 'Sistem bileşenleri ve platform özeti',
+      specs_copy_btn: 'Özellikleri Kopyala',
+      specs_copied: 'Donanım özellikleri panoya kopyalandı.',
       specs_top_ram: 'En Çok Bellek Kullanan İşlemler',
       free_gb_unit: '{free} GB boş / {total} GB',
       proc_count_unit: '{n} işlem • {mb} MB',
@@ -3654,24 +3660,103 @@
     }
   }
 
-  // ---- Tool 3: Hardware Specs ----
+  // ---- Tool 3: Hardware Specs (3D Liquid Glass Component Cards with Dedicated Icons) ----
+  function parseSpecMeta(kind, rawVal) {
+    const val = String(rawVal || '—').trim();
+    if (!val || val === '—') return { main: '—', chips: [] };
+    if (kind === 'cpu') {
+      const m = val.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      const vendor = /amd|ryzen/i.test(val) ? 'AMD' : /intel|core/i.test(val) ? 'Intel' : '';
+      if (m) {
+        return { main: m[1].trim(), chips: [vendor, m[2].trim()].filter(Boolean) };
+      }
+      return { main: val, chips: vendor ? [vendor] : [] };
+    }
+    if (kind === 'ram') {
+      const parts = val.split('•').map((s) => s.trim()).filter(Boolean);
+      if (parts.length >= 2) return { main: parts[0], chips: parts.slice(1) };
+      return { main: val, chips: [] };
+    }
+    if (kind === 'gpu') {
+      const vendor = /nvidia|geforce|rtx|gtx/i.test(val) ? 'NVIDIA' : /amd|radeon/i.test(val) ? 'AMD' : /intel|arc/i.test(val) ? 'Intel' : '';
+      return { main: val, chips: vendor ? [vendor] : [] };
+    }
+    if (kind === 'mobo') {
+      const vendorMatch = val.match(/^(ASUSTeK COMPUTER INC\.|Micro-Star International Co\., Ltd\.|Gigabyte Technology Co\., Ltd\.|ASRock|MSI|ASUS|Gigabyte|Lenovo|HP|Dell Inc\.)\s+(.+)$/i);
+      if (vendorMatch) {
+        const cleanVendor = vendorMatch[1].replace(/COMPUTER INC\.|Co\., Ltd\.|Technology|Inc\./gi, '').trim();
+        return { main: vendorMatch[2].trim(), chips: [cleanVendor] };
+      }
+      return { main: val, chips: [] };
+    }
+    if (kind === 'bios') {
+      const m = val.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if (m) return { main: `v${m[1].trim()}`, chips: [m[2].trim()] };
+      return { main: val, chips: [] };
+    }
+    if (kind === 'os') {
+      const m = val.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if (m) return { main: m[1].trim(), chips: [m[2].trim()] };
+      return { main: val, chips: [] };
+    }
+    return { main: val, chips: [] };
+  }
+
   function renderSpecsTool(stage) {
     const sp = state.specs || {};
-    const rows = [
-      [t('specs_cpu'), sp.cpu_name],
-      [t('specs_ram'), sp.ram_total],
-      [t('specs_gpu'), sp.gpu_name],
-      [t('specs_mobo'), sp.motherboard],
-      [t('specs_bios'), sp.bios_version],
-      [t('specs_os'), sp.os_version],
+    const cards = [
+      { kind: 'cpu', ico: 'cpu', tag: 'CPU', label: t('specs_cpu'), raw: sp.cpu_name, tone: 'emerald' },
+      { kind: 'ram', ico: 'ram', tag: 'RAM', label: t('specs_ram'), raw: sp.ram_total, tone: 'cyan' },
+      { kind: 'gpu', ico: 'gpu', tag: 'GPU', label: t('specs_gpu'), raw: sp.gpu_name, tone: 'teal' },
+      { kind: 'mobo', ico: 'motherboard', tag: 'BOARD', label: t('specs_mobo'), raw: sp.motherboard, tone: 'indigo' },
+      { kind: 'bios', ico: 'bios', tag: 'BIOS', label: t('specs_bios'), raw: sp.bios_version, tone: 'amber' },
+      { kind: 'os', ico: 'os', tag: 'OS', label: t('specs_os'), raw: sp.os_version, tone: 'sky' },
     ];
+
+    const cardsHtml = cards.map((c) => {
+      const parsed = parseSpecMeta(c.kind, c.raw);
+      const chipsHtml = parsed.chips.length
+        ? `<div class="hw-chips">${parsed.chips.map((ch) => `<span class="hw-chip">${esc(ch)}</span>`).join('')}</div>`
+        : '';
+      return `
+        <article class="hw-glass-card tone-${c.tone}">
+          <div class="hw-card-top">
+            <span class="hw-ico-badge"><i data-ci="${c.ico}"></i></span>
+            <span class="hw-tag-pill">${esc(c.tag)}</span>
+          </div>
+          <div class="hw-card-body">
+            <span class="hw-label">${esc(c.label)}</span>
+            <strong class="hw-value" title="${esc(c.raw || '—')}">${esc(parsed.main)}</strong>
+            ${chipsHtml}
+          </div>
+        </article>`;
+    }).join('');
+
     stage.innerHTML = `
       <div class="stack-md">
-        <h3>${esc(t('tool_specs'))}</h3>
-        <div class="specs-grid">
-          ${rows.map(([k, v]) => `<div class="metric-box"><span class="muted sm">${esc(k)}</span><strong>${esc(v || '—')}</strong></div>`).join('')}
+        <div class="section-head compact">
+          <div>
+            <h2>${esc(t('tool_specs'))}</h2>
+            <p class="muted sm">${esc(t('specs_sub'))}</p>
+          </div>
+          <button type="button" class="btn-secondary sm" id="copySpecsBtn"><i data-ci="copy"></i> <span>${esc(t('specs_copy_btn'))}</span></button>
         </div>
+        <div class="specs-grid hw-showcase-grid">${cardsHtml}</div>
       </div>`;
+    hydrateIcons(stage);
+
+    const copyBtn = $('copySpecsBtn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const text = cards.map((c) => `${c.label}: ${c.raw || '—'}`).join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          toast(t('specs_copied'), 'ok');
+        } catch (_) {
+          toast(t('err_request'), 'warn');
+        }
+      });
+    }
   }
 
   // ---- Tool 4: Temperatures ----
