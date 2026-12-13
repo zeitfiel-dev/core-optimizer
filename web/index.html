@@ -244,7 +244,6 @@
         <div class="tab-bar" role="tablist" aria-label="Storage sections">
           <button type="button" role="tab" id="cleanTabCookies" aria-selected="true" class="tab-btn active" data-clean-tab="cookies" data-i18n="tab_cookies">Caches &amp; Temp</button>
           <button type="button" role="tab" id="cleanTabStorage" aria-selected="false" class="tab-btn" data-clean-tab="storage" data-i18n="tab_storage">Disk &amp; SSD Health</button>
-          <button type="button" role="tab" id="cleanTabDuplicates" aria-selected="false" class="tab-btn" data-clean-tab="duplicates" data-i18n="tab_dups">Duplicate Files</button>
           <button type="button" role="tab" id="cleanTabDownloads" aria-selected="false" class="tab-btn" data-clean-tab="downloads" data-i18n="tab_downloads">Old Downloads</button>
           <button type="button" role="tab" id="cleanTabDevDisks" aria-selected="false" class="tab-btn" data-clean-tab="devdisks" data-i18n="tab_devdisks">Dev Caches</button>
         </div>
@@ -268,19 +267,6 @@
 
         <div role="tabpanel" aria-labelledby="cleanTabStorage" id="cleanupStoragePanel" hidden>
           <section class="surface-card tool-stage" id="cleanupStorageStage"></section>
-        </div>
-
-        <div role="tabpanel" aria-labelledby="cleanTabDuplicates" id="cleanupDuplicatesPanel" hidden>
-          <section class="surface-card">
-            <div class="clean-list" id="duplicatesList"></div>
-            <div class="card-footer">
-              <div>
-                <strong id="dupSelSummary">—</strong>
-                <div class="muted sm" id="dupFeedback" data-i18n="dup_safe_note">Selected copies are moved to the Windows Recycle Bin, not permanently deleted.</div>
-              </div>
-              <button type="button" class="btn-danger" id="recycleDupsBtn" data-i18n="btn_recycle_dups">Move to Recycle Bin</button>
-            </div>
-          </section>
         </div>
 
         <div role="tabpanel" aria-labelledby="cleanTabDownloads" id="cleanupDownloadsPanel" hidden>

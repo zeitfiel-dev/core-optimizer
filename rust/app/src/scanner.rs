@@ -2319,6 +2319,7 @@ fn full_hash(path: &Path) -> Option<[u8; 32]> {
     Some(hasher.finalize().into())
 }
 
+#[allow(dead_code)]
 pub fn scan_duplicates_for_drive(
     drive_letter: &str,
     min_file_bytes: u64,
@@ -2583,30 +2584,12 @@ where
     let (large_downloads_count, large_downloads_bytes) = scan_large_downloads();
     let downloads_lifecycle = analyze_downloads_lifecycle(15.0);
 
-    progress_cb(
-        62,
-        tr_en("Kopya dosyalar taranıyor...", "Scanning duplicate files..."),
-        tr_en("Taranıyor...", "Scanning..."),
-    );
-    let mut duplicate_groups = Vec::new();
-    for drv in get_available_drives() {
-        duplicate_groups.extend(scan_duplicates_for_drive(
-            &drv.letter,
-            51_200,
-            4,
-            12_000,
-            60,
-        ));
-    }
-    let total_duplicate_files: usize = duplicate_groups.iter().map(|g| g.copies.len()).sum();
-    let total_duplicate_bytes: u64 = duplicate_groups
-        .iter()
-        .flat_map(|g| g.copies.iter())
-        .map(|c| c.size_bytes)
-        .sum();
+    let duplicate_groups = Vec::new();
+    let total_duplicate_files: usize = 0;
+    let total_duplicate_bytes: u64 = 0;
 
     progress_cb(
-        78,
+        68,
         tr_en(
             "Geliştirici diskleri ve başlangıç öğeleri inceleniyor...",
             "Inspecting dev disks & startup items...",

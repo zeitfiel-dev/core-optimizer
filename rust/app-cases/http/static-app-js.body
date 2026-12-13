@@ -73,7 +73,8 @@
       scan_step_metrics: 'CPU, RAM & Disk Health',
       scan_step_junk: 'Temp & Browser Caches',
       scan_step_dl: 'Old Downloads & Installers',
-      scan_step_dups: 'Duplicate Files (SHA-256)',
+      scan_step_dups: 'Disk & SSD Space',
+      scan_step_security: 'Windows Security',
       scan_step_startup: 'Startup Apps & Boot Load',
       scan_step_bg: 'Background Services & Security',
       scan_st_done: 'Checked ✓',
@@ -445,7 +446,8 @@
       scan_step_metrics: 'CPU, RAM ve Disk Durumu',
       scan_step_junk: 'Geçici Dosya & Önbellekler',
       scan_step_dl: 'Eski İndirilenler & Kurulumlar',
-      scan_step_dups: 'Çift (Kopya) Dosyalar',
+      scan_step_dups: 'Disk & SSD Alanı',
+      scan_step_security: 'Windows Güvenliği',
       scan_step_startup: 'Başlangıç Uygulamaları',
       scan_step_bg: 'Arka Plan Servisleri & Güvenlik',
       scan_st_done: 'Tarandı ✓',
@@ -1245,10 +1247,10 @@
       const steps = [
         { min: 10, next: 28, label: t('scan_step_metrics') },
         { min: 28, next: 45, label: t('scan_step_junk') },
-        { min: 45, next: 62, label: t('scan_step_dl') },
-        { min: 62, next: 78, label: t('scan_step_dups') },
-        { min: 78, next: 90, label: t('scan_step_startup') },
-        { min: 90, next: 101, label: t('scan_step_bg') },
+        { min: 45, next: 65, label: t('scan_step_dl') },
+        { min: 65, next: 80, label: t('scan_step_startup') },
+        { min: 80, next: 90, label: t('scan_step_bg') },
+        { min: 90, next: 101, label: t('scan_step_security') },
       ];
       const rows = steps.map((st, idx) => {
         const done = pct >= st.next;
@@ -1291,12 +1293,14 @@
 
     const junkBytes = Number(s.total_junk_bytes || 0);
     const junkHot = junkBytes >= 150 * 1024 * 1024;
-    const dupCnt = Number(s.total_duplicate_files || 0);
     const dlCnt = Number(s.downloads_recommended_count || s.large_downloads_count || 0);
     const suCnt = Number(s.startup_count || 0);
     const svcCnt = Number(s.running_services_count || 0);
     const defOn = s.defender_enabled !== false;
     const hasVillain = realPending.some((f) => String(f.rec_id || '').includes('villain'));
+    const diskMetric = (state.metrics || []).find((m) => String(m.name || '').toLowerCase().includes('disk'));
+    const diskSubVal = diskMetric ? (diskMetric.subtext || diskMetric.value_text || t('scan_audit_clean')) : t('scan_audit_clean');
+    const diskPct = diskMetric ? Number(diskMetric.percent || 0) : 0;
 
     const auditTiles = [
       {
@@ -1305,13 +1309,6 @@
         tone: junkHot ? 'warn' : 'ok',
         nav: 'cleanup',
         sub: 'cookies',
-      },
-      {
-        title: t('scan_step_dups'),
-        val: dupCnt > 0 ? `${dupCnt} (${s.total_duplicate_human || ''})` : t('scan_audit_none'),
-        tone: dupCnt > 0 ? 'warn' : 'ok',
-        nav: 'cleanup',
-        sub: 'dups',
       },
       {
         title: t('scan_step_dl'),
@@ -1335,11 +1332,18 @@
         sub: 'bloat',
       },
       {
-        title: t('scan_step_metrics'),
-        val: defOn ? t('scan_audit_def_on') : t('scan_audit_def_off'),
-        tone: defOn ? 'ok' : 'bad',
+        title: t('scan_step_dups'),
+        val: diskSubVal,
+        tone: diskPct >= 90 ? 'bad' : diskPct >= 80 ? 'warn' : 'ok',
         nav: 'cleanup',
         sub: 'storage',
+      },
+      {
+        title: t('scan_step_security'),
+        val: defOn ? t('scan_audit_def_on') : t('scan_audit_def_off'),
+        tone: defOn ? 'ok' : 'bad',
+        nav: 'tools',
+        sub: 'integrity',
       },
     ];
 
@@ -1980,7 +1984,6 @@
     const panels = {
       cookies: 'cleanupCookiesPanel',
       storage: 'cleanupStoragePanel',
-      duplicates: 'cleanupDuplicatesPanel',
       downloads: 'cleanupDownloadsPanel',
       devdisks: 'cleanupDevDisksPanel',
     };
@@ -1998,8 +2001,6 @@
       renderCleanupList();
     } else if (tab === 'storage') {
       await loadStorageRadar(force);
-    } else if (tab === 'duplicates') {
-      renderDuplicatesList();
     } else if (tab === 'downloads') {
       await loadDownloadsLifecycle(force);
     } else if (tab === 'devdisks') {
@@ -2091,55 +2092,6 @@
       const res = await api('/api/tools/open-path', { method: 'POST', body: { path } });
       if (!res.ok) toast(res.message || t('err_request'), 'warn');
     } catch (_) { toast(t('err_request'), 'bad'); }
-  }
-
-  function renderDuplicatesList() {
-    const list = $('duplicatesList');
-    if (!list) return;
-    const groups = (state.scan && state.scan.duplicate_groups) || [];
-    if (!groups.length) {
-      list.innerHTML = `<div class="muted sm">${esc(t('empty_dups'))}</div>`;
-      $('dupSelSummary').textContent = t('nothing_selected');
-      $('recycleDupsBtn').disabled = true;
-      return;
-    }
-    list.innerHTML = groups.map((g) => {
-      const copies = (g.copies || []).map((c) => {
-        const key = `${c.item_id}||${c.path}`;
-        const checked = state.selectedDupKeys.has(key);
-        return `
-          <label class="list-row dup-file-row" data-dup-path="${esc(c.path)}" style="cursor:pointer;">
-            <input type="checkbox" class="std-check dup-chk" data-key="${esc(key)}" data-bytes="${Number(c.size_bytes) || 0}" ${checked ? 'checked' : ''}>
-            <div class="row-main">
-              <div class="row-title"><span>${esc(g.title)}</span><span class="badge-pill">${esc(c.size_human)}</span></div>
-              <div class="code-preview">${esc(c.path)}</div>
-            </div>
-          </label>`;
-      }).join('');
-      return copies;
-    }).join('');
-
-    list.querySelectorAll('.dup-file-row').forEach((row) => {
-      row.addEventListener('contextmenu', (ev) => {
-        ev.preventDefault();
-        showFileContextMenu(ev.clientX, ev.clientY, {
-          path: row.dataset.dupPath || '',
-          canRecycle: false,
-        });
-      });
-    });
-
-    const updateDupSum = () => {
-      let n = 0; let bytes = 0;
-      list.querySelectorAll('.dup-chk').forEach((c) => {
-        if (c.checked) { n += 1; bytes += Number(c.dataset.bytes) || 0; state.selectedDupKeys.add(c.dataset.key); }
-        else state.selectedDupKeys.delete(c.dataset.key);
-      });
-      $('dupSelSummary').textContent = n ? t('selected_summary', { n, size: formatBytes(bytes) }) : t('nothing_selected');
-      $('recycleDupsBtn').disabled = n === 0;
-    };
-    list.querySelectorAll('.dup-chk').forEach((c) => c.addEventListener('change', updateDupSum));
-    updateDupSum();
   }
 
   async function loadDownloadsLifecycle(force = false) {
@@ -4293,11 +4245,6 @@
             await loadDownloadsLifecycle(true);
           } else if (state.activeCleanTab === 'devdisks') {
             await loadDevDisks(true);
-          } else if (state.activeCleanTab === 'duplicates') {
-            await api('/api/scan/start', { method: 'POST' });
-            state.isScanning = true;
-            state.scanPct = 20;
-            ensureFastScanPolling();
           }
 
           await new Promise((r) => setTimeout(r, 260));
@@ -4354,27 +4301,6 @@
     if ($('cleanupUndoTopBtn')) $('cleanupUndoTopBtn').addEventListener('click', undoCleanup);
     if ($('cleanupUndoFooterBtn')) $('cleanupUndoFooterBtn').addEventListener('click', undoCleanup);
 
-    if ($('recycleDupsBtn')) {
-      $('recycleDupsBtn').addEventListener('click', async () => {
-        const pairs = Array.from(state.selectedDupKeys).map((k) => k.split('||'));
-        const item_ids = pairs.map((p) => p[0]);
-        const paths = pairs.map((p) => p[1]);
-        if (!paths.length) return;
-        try {
-          const res = await api('/api/duplicates/recycle', { method: 'POST', body: { item_ids, paths } });
-          state.selectedDupKeys.clear();
-          if (res.scan) state.scan = res.scan;
-          if (res.backups) state.backups = res.backups;
-          renderDuplicatesList();
-          renderBackups();
-          const msg = res.ok
-            ? t('recycled_summary', { n: res.moved || 0, size: res.freed_human || '0 B' })
-            : t('recycled_none');
-          if ($('dupFeedback')) $('dupFeedback').textContent = msg;
-          toast(msg, res.ok ? 'ok' : 'warn');
-        } catch (_) { toast(t('err_request'), 'bad'); }
-      });
-    }
     if ($('dlSelectAllBtn')) {
       $('dlSelectAllBtn').addEventListener('click', () => {
         state.selectedDownloadIds = new Set((state.downloads || []).filter((d) => !d.protected).map((d) => d.item_id));
