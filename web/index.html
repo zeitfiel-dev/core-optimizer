@@ -22,10 +22,6 @@
           <i data-ci="refresh"></i>
           <span data-i18n="btn_scan">Scan PC</span>
         </button>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="tr">TR</button>
-        </div>
         <button type="button" id="appSettingsBtn" class="icon-btn" title="Settings" aria-label="Settings">
           <i data-ci="sliders"></i>
           <span class="update-dot hidden" id="appUpdateDot" aria-hidden="true"></span>
@@ -517,17 +513,32 @@
         <span class="badge-pill" id="appVersionBadge">v0.1.0</span>
       </div>
       <div class="dialog-body settings-stack">
-        <!-- Appearance (Light default / Dark / System) -->
+        <!-- Appearance (Dark Emerald default / Warm Cream Light / System) -->
         <div class="settings-row">
           <div>
             <strong data-i18n="set_theme_title">Appearance</strong>
-            <div class="muted sm" data-i18n="set_theme_sub">Choose Light (default), Dark, or follow Windows.</div>
+            <div class="muted sm" data-i18n="set_theme_sub">Choose Dark Emerald (default), Warm Cream Light, or follow Windows.</div>
           </div>
           <div class="seg-group" id="colorSchemeSwitch" role="group" aria-label="Appearance">
             <button type="button" class="seg-btn active" data-scheme="light" data-i18n="theme_light">Light</button>
             <button type="button" class="seg-btn" data-scheme="dark" data-i18n="theme_dark">Dark</button>
             <button type="button" class="seg-btn" data-scheme="light dark" data-i18n="theme_system">System</button>
           </div>
+        </div>
+
+        <!-- Language Selector (TR / EN / FR / RU / ZH) -->
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="set_lang_title">Language</strong>
+            <div class="muted sm" data-i18n="set_lang_sub">Choose the interface language for Core Optimizer.</div>
+          </div>
+          <select class="auto-cap-select" id="settingsLangSelect" aria-label="Language">
+            <option value="tr">Türkçe (TR)</option>
+            <option value="en">English (EN)</option>
+            <option value="fr">Français (FR)</option>
+            <option value="ru">Русский (RU)</option>
+            <option value="zh">简体中文 (ZH)</option>
+          </select>
         </div>
 
         <!-- Live Background Protection -->

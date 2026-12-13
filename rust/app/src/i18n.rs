@@ -1,29 +1,68 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 pub const LANG_TR: &str = "tr";
 pub const LANG_EN: &str = "en";
+pub const LANG_FR: &str = "fr";
+pub const LANG_RU: &str = "ru";
+pub const LANG_ZH: &str = "zh";
 
-static IS_ENGLISH: AtomicBool = AtomicBool::new(false);
+const CODE_TR: u8 = 0;
+const CODE_EN: u8 = 1;
+const CODE_FR: u8 = 2;
+const CODE_RU: u8 = 3;
+const CODE_ZH: u8 = 4;
+
+static ACTIVE_LANG: AtomicU8 = AtomicU8::new(CODE_TR);
 
 pub fn get_lang() -> &'static str {
-    if IS_ENGLISH.load(Ordering::Relaxed) {
-        LANG_EN
-    } else {
-        LANG_TR
+    match ACTIVE_LANG.load(Ordering::Relaxed) {
+        CODE_EN => LANG_EN,
+        CODE_FR => LANG_FR,
+        CODE_RU => LANG_RU,
+        CODE_ZH => LANG_ZH,
+        _ => LANG_TR,
     }
 }
 
 pub fn set_lang(lang: &str) -> &'static str {
-    let en = lang.trim().to_ascii_lowercase().starts_with("en");
-    IS_ENGLISH.store(en, Ordering::Relaxed);
-    if en { LANG_EN } else { LANG_TR }
+    let low = lang.trim().to_ascii_lowercase();
+    let code = if low.starts_with("fr") {
+        CODE_FR
+    } else if low.starts_with("ru") {
+        CODE_RU
+    } else if low.starts_with("zh") || low.starts_with("cn") {
+        CODE_ZH
+    } else if low.starts_with("en") {
+        CODE_EN
+    } else {
+        CODE_TR
+    };
+    ACTIVE_LANG.store(code, Ordering::Relaxed);
+    get_lang()
 }
 
 pub fn is_en() -> bool {
-    IS_ENGLISH.load(Ordering::Relaxed)
+    ACTIVE_LANG.load(Ordering::Relaxed) != CODE_TR
 }
 
-/// Active-language string selector mirroring Python's `i18n.L(tr_text, en_text)`.
+/// 5-language selector (TR / EN / FR / RU / ZH).
+pub fn tr5<'a>(
+    tr_text: &'a str,
+    en_text: &'a str,
+    fr_text: &'a str,
+    ru_text: &'a str,
+    zh_text: &'a str,
+) -> &'a str {
+    match ACTIVE_LANG.load(Ordering::Relaxed) {
+        CODE_TR => tr_text,
+        CODE_FR => fr_text,
+        CODE_RU => ru_text,
+        CODE_ZH => zh_text,
+        _ => en_text,
+    }
+}
+
+/// Active-language string selector (returns TR for Turkish, EN fallback for EN/FR/RU/ZH).
 pub fn tr_en<'a>(tr_text: &'a str, en_text: &'a str) -> &'a str {
     if is_en() { en_text } else { tr_text }
 }
@@ -59,6 +98,15 @@ mod tests {
         set_lang("en-US");
         assert_eq!(get_lang(), "en");
         assert_eq!(tr_en("Merhaba", "Hello"), "Hello");
+        set_lang("fr");
+        assert_eq!(get_lang(), "fr");
+        assert_eq!(tr5("Merhaba", "Hello", "Bonjour", "Привет", "你好"), "Bonjour");
+        set_lang("ru");
+        assert_eq!(get_lang(), "ru");
+        assert_eq!(tr5("Merhaba", "Hello", "Bonjour", "Привет", "你好"), "Привет");
+        set_lang("zh-CN");
+        assert_eq!(get_lang(), "zh");
+        assert_eq!(tr5("Merhaba", "Hello", "Bonjour", "Привет", "你好"), "你好");
         set_lang("tr");
     }
 

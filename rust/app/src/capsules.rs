@@ -157,93 +157,130 @@ pub struct FindingAutoFixPlan {
 }
 
 pub fn get_capsule_specs(_custom_apps: Option<&[String]>) -> Vec<CapsuleSpec> {
+    use crate::i18n::tr5;
     vec![
         CapsuleSpec {
             capsule_id: CAPSULE_GAMING.into(),
             icon: "gamepad".into(),
-            title: tr_en("Oyun", "Gaming").into(),
-            subtitle: tr_en(
+            title: tr5("Oyun", "Gaming", "Jeu", "Игры", "游戏模式").into(),
+            subtitle: tr5(
                 "Düşük gecikme, Oyun Modu ve arka plan yükünü hafifletme",
                 "Lower latency, Game Mode, and reduced background load",
+                "Latence réduite, mode Jeu et charge en arrière-plan allégée",
+                "Низкая задержка, Игровой режим и снижение фоновой нагрузки",
+                "更低延迟、开启游戏模式并减轻后台负载",
             )
             .into(),
             accent_color: "#2563EB".into(),
             highlights: vec![
-                tr_en(
+                tr5(
                     "Windows Oyun Modu açık, Xbox Game DVR kapalı",
                     "Windows Game Mode on, Xbox Game DVR off",
+                    "Mode Jeu Windows activé, Xbox Game DVR désactivé",
+                    "Игровой режим Windows включён, Xbox Game DVR отключён",
+                    "开启 Windows 游戏模式，关闭 Xbox Game DVR",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "Arka plan uygulamalarına EcoQoS öncelik düşürme",
                     "EcoQoS throttling for background browser and helper apps",
+                    "Limitation EcoQoS pour les navigateurs et apps en arrière-plan",
+                    "Ограничение EcoQoS для фоновых браузеров и служб",
+                    "对后台浏览器与辅助进程启用 EcoQoS 效率模式",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "Güç Planı değişikliği isteğe bağlıdır (onayınız gerekir)",
                     "Power Plan changes are opt-in and require your approval",
+                    "Le changement de mode d'alimentation nécessite votre accord",
+                    "Смена схемы питания выполняется только с вашего согласия",
+                    "电源计划更改为可选项，需经您确认",
                 )
                 .into(),
             ],
-            badge: tr_en("FPS & Gecikme", "Gaming").into(),
+            badge: tr5("FPS & Gecikme", "Gaming", "Jeu", "Игры", "游戏").into(),
         },
         CapsuleSpec {
             capsule_id: CAPSULE_BALANCED.into(),
             icon: "leaf".into(),
-            title: tr_en("Dengeli", "Balanced").into(),
-            subtitle: tr_en(
+            title: tr5("Dengeli", "Balanced", "Équilibré", "Сбалансированный", "均衡模式").into(),
+            subtitle: tr5(
                 "Günlük tarayıcı, medya ve sessiz masaüstü kullanımı",
                 "Quiet everyday browsing, media, and smooth desktop use",
+                "Navigation quotidienne silencieuse, médias et bureau fluide",
+                "Тихая повседневная работа, браузер, медиа и плавный рабочий стол",
+                "安静的日常浏览、影音娱乐与流畅桌面体验",
             )
             .into(),
             accent_color: "#16A34A".into(),
             highlights: vec![
-                tr_en(
+                tr5(
                     "Standart masaüstü görsel akıcılığı ve sessiz çalışma",
                     "Standard desktop visuals and quiet operation",
+                    "Effets visuels standard et fonctionnement silencieux",
+                    "Стандартные визуальные эффекты и тихая работа",
+                    "保留标准桌面视觉流畅度与静音运行",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "Arka plan EcoQoS kısıtlamalarını normal önceliğe döndürür",
                     "Restores background apps to normal CPU priority",
+                    "Rétablit la priorité CPU normale des apps en arrière-plan",
+                    "Возвращает фоновым приложениям обычный приоритет ЦП",
+                    "将后台应用恢复为正常 CPU 优先级",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "DNS önbelleği yenileme ve geri alınabilir geçici dosya temizliği",
                     "DNS cache flush and reversible temp cleanup",
+                    "Vidage du cache DNS et nettoyage temporaire réversible",
+                    "Очистка кэша DNS и обратимая очистка временных файлов",
+                    "刷新 DNS 缓存并可恢复地清理临时文件",
                 )
                 .into(),
             ],
-            badge: tr_en("Günlük", "Everyday").into(),
+            badge: tr5("Günlük", "Everyday", "Quotidien", "Повседневный", "日常").into(),
         },
         CapsuleSpec {
             capsule_id: CAPSULE_WORK.into(),
             icon: "briefcase".into(),
-            title: tr_en("İş & Üretim", "Work & Creator").into(),
-            subtitle: tr_en(
+            title: tr5("İş & Üretim", "Work & Creator", "Travail & Création", "Работа и творчество", "工作与创作").into(),
+            subtitle: tr5(
                 "Video kurgu, tasarım, yazılım geliştirme ve çoklu görev",
                 "Steady throughput for editing, coding, and multitasking",
+                "Performances stables pour le montage, le code et le multitâche",
+                "Стабильная производительность для монтажа, кода и многозадачности",
+                "为视频剪辑、编程开发与多任务提供稳定性能",
             )
             .into(),
             accent_color: "#0284C7".into(),
             highlights: vec![
-                tr_en(
+                tr5(
                     "GPU kodlayıcı için Game DVR kapalı, net masaüstü korunur",
                     "Game DVR off to free GPU encoder while keeping crisp visuals",
+                    "Game DVR désactivé pour libérer l'encodeur GPU sans perte visuelle",
+                    "Game DVR отключён для разгрузки GPU при чётком интерфейсе",
+                    "关闭 Game DVR 释放 GPU 编码器，同时保持清晰界面",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "Arka plan sekmelerine EcoQoS verimlilik önceliği",
                     "EcoQoS background efficiency for idle browser tabs",
+                    "Efficacité EcoQoS en arrière-plan pour les onglets inactifs",
+                    "Режим EcoQoS для неактивных вкладок браузера в фоне",
+                    "对空闲浏览器标签页启用 EcoQoS 后台节能",
                 )
                 .into(),
-                tr_en(
+                tr5(
                     "Proje ve geliştirici klasörleri tamamen korunur",
                     "Project files and developer folders stay untouched",
+                    "Les projets et dossiers de développement restent intacts",
+                    "Файлы проектов и папки разработчика остаются нетронутыми",
+                    "完全保护项目文件与开发者目录不受影响",
                 )
                 .into(),
             ],
-            badge: tr_en("Kurgu & Kod", "Productivity").into(),
+            badge: tr5("Kurgu & Kod", "Productivity", "Productivité", "Продуктивность", "生产力").into(),
         },
     ]
 }
