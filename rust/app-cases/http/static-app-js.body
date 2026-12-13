@@ -1887,19 +1887,58 @@
     const targetsList = $('netQualityTargetsList');
     if (targetsSec && targetsList && q && Array.isArray(q.targets_ranked) && q.targets_ranked.length) {
       targetsSec.classList.remove('hidden');
-      targetsList.innerHTML = q.targets_ranked.slice(0, 6).map((r) => {
+      const curServers = new Set(((state.dnsStatus && state.dnsStatus.current_servers) || []).map((s) => String(s).trim()));
+      const DNS_IP_MAP = {
+        '1.1.1.1': { id: 'cloudflare', secondary: '1.0.0.1' },
+        '8.8.8.8': { id: 'google', secondary: '8.8.4.4' },
+        '9.9.9.9': { id: 'quad9', secondary: '149.112.112.112' },
+        '94.140.14.14': { id: 'adguard', secondary: '94.140.15.15' },
+        '208.67.222.222': { id: 'opendns', secondary: '208.67.220.220' },
+        '4.2.2.1': { id: '', secondary: '4.2.2.2' },
+      };
+      targetsList.innerHTML = q.targets_ranked.slice(0, 6).map((r, idx) => {
         const name = r.target_name || r.name || 'DNS';
-        const ip = r.target_ip || r.ip || '';
+        const ip = String(r.target_ip || r.ip || '').trim();
+        const meta = DNS_IP_MAP[ip] || { id: '', secondary: '' };
+        const isActive = Boolean(ip && curServers.has(ip));
+        const isBest = idx === 0 && r.avg_ms != null;
         const tone = r.avg_ms != null ? (r.avg_ms < 25 ? 'ok' : r.avg_ms < 60 ? 'blue' : 'warn') : '';
+        const cardCls = isActive ? 'is-active' : isBest ? 'is-best' : '';
         return `
-        <div class="netq-target-card">
+        <div class="netq-target-card ${cardCls}">
           <div class="row-main">
             <div class="row-title"><span>${esc(name)}</span><span class="muted sm">${esc(ip)}</span></div>
             <div class="row-sub">${esc(r.region || '')}</div>
           </div>
-          <span class="badge-pill ${tone}">${r.avg_ms != null ? `${r.avg_ms} ms` : '—'}</span>
+          <div class="netq-target-right">
+            <span class="badge-pill ${tone}">${r.avg_ms != null ? `${r.avg_ms} ms` : '—'}</span>
+            ${isActive
+              ? `<button type="button" class="btn-active-state xs" disabled>${esc(t('dns_btn_active'))}</button>`
+              : `<button type="button" class="${isBest ? 'btn-primary' : 'btn-secondary'} xs"
+                  data-netq-dns-id="${esc(meta.id)}"
+                  data-netq-dns-primary="${esc(ip)}"
+                  data-netq-dns-secondary="${esc(meta.secondary)}"
+                  data-netq-dns-label="${esc(name)}">${esc(t('btn_apply'))}</button>`}
+          </div>
         </div>`;
       }).join('');
+
+      targetsList.querySelectorAll('[data-netq-dns-primary]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            await applyDnsProvider({
+              provider_id: btn.dataset.netqDnsId || '',
+              primary: btn.dataset.netqDnsPrimary || '',
+              secondary: btn.dataset.netqDnsSecondary || '',
+              label: btn.dataset.netqDnsLabel || '',
+            });
+          } catch (_) {
+            toast(t('err_request'), 'bad');
+            btn.disabled = false;
+          }
+        });
+      });
     } else if (targetsSec) {
       targetsSec.classList.add('hidden');
     }
