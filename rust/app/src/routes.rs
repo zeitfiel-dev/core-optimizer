@@ -525,9 +525,16 @@ async fn api_downloads_lifecycle(
     if !check_token(&state, &headers, &qs) {
         return unauthorized();
     }
-    let items = tokio::task::spawn_blocking(|| analyze_downloads_lifecycle(15.0))
-        .await
-        .unwrap_or_default();
+    let min_days: i64 = qs
+        .get("days")
+        .and_then(|s| s.parse::<i64>().ok())
+        .unwrap_or(30)
+        .clamp(0, 3650);
+    let items = tokio::task::spawn_blocking(move || {
+        crate::scanner::analyze_downloads_lifecycle_days(min_days)
+    })
+    .await
+    .unwrap_or_default();
     let rec_bytes: u64 = items
         .iter()
         .filter(|i| i.default_selected)
@@ -540,6 +547,7 @@ async fn api_downloads_lifecycle(
         StatusCode::OK,
         json!({
             "ok": true,
+            "min_days": min_days,
             "items": items,
             "recommended_count": rec_count,
             "recommended_human": format_bytes(rec_bytes),

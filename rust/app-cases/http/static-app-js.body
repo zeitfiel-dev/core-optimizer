@@ -168,7 +168,12 @@
       nothing_selected: 'Nothing selected',
       empty_cleanup: 'No temporary cache items found right now.',
       empty_dups: 'No duplicate files found on drive C:.',
-      empty_downloads: 'No old large installers or archives found in Downloads.',
+      empty_downloads: 'No forgotten or unopened files found in Downloads for this period.',
+      dl_filter_30: '30+ days unopened',
+      dl_filter_60: '60+ days',
+      dl_filter_14: '14+ days',
+      dl_filter_all: 'All files',
+      dl_stats_summary: '{n} file(s) • {size}',
       empty_devdisks: 'No large developer caches detected.',
       cookie_warn_tag: 'Signs out sites',
       protected_tag: 'Protected',
@@ -531,7 +536,12 @@
       nothing_selected: 'Öğe seçilmedi',
       empty_cleanup: 'Şu anda temizlenecek geçici önbellek bulunamadı.',
       empty_dups: 'C: sürücüsünde çift dosya bulunamadı.',
-      empty_downloads: 'İndirilenler klasöründe eski büyük kurulum/arşiv dosyası bulunamadı.',
+      empty_downloads: 'Seçilen sürede İndirilenler klasöründe açılmamış/unutulmuş dosya bulunamadı.',
+      dl_filter_30: '30+ Gün Açılmayanlar',
+      dl_filter_60: '60+ Gün',
+      dl_filter_14: '14+ Gün',
+      dl_filter_all: 'Tüm Dosyalar',
+      dl_stats_summary: '{n} dosya • {size}',
       empty_devdisks: 'Büyük geliştirici önbelleği tespit edilmedi.',
       cookie_warn_tag: 'Oturumları kapatır',
       protected_tag: 'Korumalı',
@@ -772,6 +782,7 @@
     dnsBench: null,
     netQuality: null,
     downloads: null,
+    dlMinDays: 30,
     devDisks: null,
     storageRadar: null,
     stutterHours: 168,
@@ -2119,7 +2130,7 @@
     if (!force && state.downloads) { renderDownloadsList(); return; }
     list.innerHTML = `<div class="muted">${esc(t('loading'))}</div>`;
     try {
-      const res = await api('/api/downloads/lifecycle');
+      const res = await api(`/api/downloads/lifecycle?days=${state.dlMinDays}`);
       state.downloads = res.items || [];
       state.selectedDownloadIds = new Set(state.downloads.filter((d) => d.default_selected && !d.protected).map((d) => d.item_id));
       renderDownloadsList();
@@ -2130,8 +2141,37 @@
 
   function renderDownloadsList() {
     const list = $('downloadsLifecycleList');
+    const statsEl = $('dlLifecycleStats');
     const items = state.downloads || [];
     if (!list) return;
+
+    if (statsEl) {
+      const totalB = items.reduce((acc, d) => acc + (Number(d.size_bytes) || 0), 0);
+      const opts = [
+        [30, t('dl_filter_30')],
+        [60, t('dl_filter_60')],
+        [14, t('dl_filter_14')],
+        [0, t('dl_filter_all')],
+      ];
+      statsEl.innerHTML = `
+        <div class="row-inline">
+          <div class="seg-group" role="group">
+            ${opts.map(([dVal, lbl]) => `<button type="button" class="seg-btn ${state.dlMinDays === dVal ? 'active' : ''}" data-dl-days="${dVal}">${esc(lbl)}</button>`).join('')}
+          </div>
+          <span class="badge-pill blue">${esc(t('dl_stats_summary', { n: items.length, size: formatBytes(totalB) }))}</span>
+        </div>`;
+      statsEl.querySelectorAll('[data-dl-days]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const next = Number(b.dataset.dlDays);
+          if (next !== state.dlMinDays) {
+            state.dlMinDays = next;
+            state.downloads = null;
+            loadDownloadsLifecycle(true);
+          }
+        });
+      });
+    }
+
     if (!items.length) {
       list.innerHTML = `<div class="muted sm">${esc(t('empty_downloads'))}</div>`;
       $('dlSelSummary').textContent = t('nothing_selected');
@@ -2140,12 +2180,14 @@
     }
     list.innerHTML = items.map((d) => {
       const checked = !d.protected && state.selectedDownloadIds.has(d.item_id);
+      const extPill = d.extension ? `<span class="badge-pill">${esc(d.extension.toUpperCase())}</span>` : '';
       return `
         <label class="list-row" style="cursor:${d.protected ? 'default' : 'pointer'};">
           <input type="checkbox" class="std-check dl-chk" data-id="${esc(d.item_id)}" data-path="${esc(d.path)}" data-bytes="${Number(d.size_bytes) || 0}" ${checked ? 'checked' : ''} ${d.protected ? 'disabled' : ''}>
           <div class="row-main">
             <div class="row-title">
               <span>${esc(d.name)}</span>
+              ${extPill}
               <span class="badge-pill">${esc(d.size_human)}</span>
               <span class="badge-pill ${d.protected ? 'ok' : 'warn'}">${esc(d.protected ? t('protected_tag') : d.status_label)}</span>
             </div>

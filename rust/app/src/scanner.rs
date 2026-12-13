@@ -157,7 +157,9 @@ pub struct DownloadLifecycleItem {
     pub size_human: String,
     pub created_at: String,
     pub modified_at: String,
+    pub last_accessed_at: String,
     pub age_days: i64,
+    pub untouched_days: i64,
     pub installed_match: String,
     pub status_key: String,
     pub status_label: String,
@@ -1940,13 +1942,21 @@ fn looks_like_project_archive(stem: &str) -> bool {
         .any(|m| PROJECT_ARCHIVE_SIGNALS.contains(&m.as_str()))
 }
 
-pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleItem> {
+pub fn analyze_downloads_lifecycle(_min_size_mb: f64) -> Vec<DownloadLifecycleItem> {
+    analyze_downloads_lifecycle_days(30)
+}
+
+/// Windows Storage Sense-style Downloads lifecycle analyzer:
+/// Finds ALL forgotten/untouched files in Downloads (PDFs, images, videos, docs, archives,
+/// installers, etc.) not opened or modified for at least `min_unused_days` (default 30 days).
+/// Pass `0` to inspect all regular files in Downloads.
+pub fn analyze_downloads_lifecycle_days(min_unused_days: i64) -> Vec<DownloadLifecycleItem> {
     let dl_dir = home_dir().join("Downloads");
     if !dl_dir.is_dir() {
         return Vec::new();
     }
-    let min_bytes = (min_size_mb * 1024.0 * 1024.0) as u64;
-    let installer_exts = [".exe", ".msi", ".msix", ".appx", ".iso"];
+    let min_bytes: u64 = 4 * 1024; // Ignore tiny 0-byte / stub files (< 4 KB)
+    let ignored_exts = [".crdownload", ".part", ".tmp", ".opdownload", ".partial", ".ini"];
     let archive_exts = [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"];
     let sigs = collect_installed_app_signatures();
     let now_ts = SystemTime::now()
@@ -1961,6 +1971,11 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
             if p.is_symlink() || !p.is_file() {
                 continue;
             }
+            let name = entry.file_name().to_string_lossy().to_string();
+            let name_low = name.to_ascii_lowercase();
+            if name_low == "desktop.ini" || name_low == "thumbs.db" || name.starts_with("~$") {
+                continue;
+            }
             let Ok(meta) = entry.metadata() else { continue };
             let sz = meta.len();
             if sz < min_bytes {
@@ -1970,12 +1985,10 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
                 .extension()
                 .map(|e| format!(".{}", e.to_string_lossy().to_ascii_lowercase()))
                 .unwrap_or_default();
-            let is_inst = installer_exts.contains(&ext.as_str());
-            let is_arch = archive_exts.contains(&ext.as_str());
-            if !is_inst && !is_arch {
+            if ignored_exts.contains(&ext.as_str()) {
                 continue;
             }
-            let name = entry.file_name().to_string_lossy().to_string();
+            let is_arch = archive_exts.contains(&ext.as_str());
             let stem = p
                 .file_stem()
                 .map(|s| s.to_string_lossy().to_string())
@@ -1992,87 +2005,20 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_secs() as i64)
                 .unwrap_or(now_ts);
-            let age_days = ((now_ts - ctime.max(mtime)) / 86_400).max(0);
-            let matched_app = match_download_to_installed(&stem, &sigs);
-            let is_project = matched_app.is_empty() && is_arch && looks_like_project_archive(&stem);
+            let atime = meta
+                .accessed()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(mtime);
 
-            let (status_key, status_label, priority_score, protected, default_selected, rec) =
-                if age_days < 14 {
-                    (
-                        "recent_active",
-                        tr_en("Yeni / Aktif", "New / Active"),
-                        5,
-                        true,
-                        false,
-                        tr_en(
-                            "Son 14 günde indirilmiş — korunur.",
-                            "Downloaded within 14 days — protected.",
-                        ),
-                    )
-                } else if is_project {
-                    (
-                        "protected_project",
-                        tr_en(
-                            "Proje / Kaynak Arşivi • Korunur",
-                            "Project / Source Archive • Protected",
-                        ),
-                        10,
-                        true,
-                        false,
-                        tr_en(
-                            "Proje veya yedek arşivi görünüyor — otomatik seçilmez.",
-                            "Looks like a project or backup archive — protected.",
-                        ),
-                    )
-                } else if !matched_app.is_empty() && age_days >= 30 {
-                    (
-                        "installed_old",
-                        tr_en("Kurulu Görünüyor • Eski", "Appears Installed • Old"),
-                        100,
-                        false,
-                        true,
-                        tr_en(
-                            "Uygulama zaten kurulu ve dosya 30+ günlük — Geri Dönüşüm Kutusuna taşınabilir.",
-                            "App appears installed and file is 30+ days old — safe to recycle.",
-                        ),
-                    )
-                } else if age_days >= 60 {
-                    (
-                        "stale_archive",
-                        tr_en("Eski Arşiv/Kurulum", "Old Archive/Installer"),
-                        75,
-                        false,
-                        true,
-                        tr_en(
-                            "60+ günlük eski kurulum/arşiv — Geri Dönüşüm Kutusuna taşınabilir.",
-                            "60+ day old installer/archive — candidate for Recycle Bin.",
-                        ),
-                    )
-                } else if !matched_app.is_empty() {
-                    (
-                        "installed_recent",
-                        tr_en("Kurulu Görünüyor", "Appears Installed"),
-                        65,
-                        false,
-                        false,
-                        tr_en(
-                            "Kurulu bir uygulamayla eşleşiyor — isterseniz silebilirsiniz.",
-                            "Matches an installed app — optional cleanup.",
-                        ),
-                    )
-                } else {
-                    (
-                        "aging_file",
-                        tr_en("Bekleyen Kurulum/Arşiv", "Aging Installer/Archive"),
-                        35,
-                        false,
-                        false,
-                        tr_en(
-                            "İnceleyip gerekmiyorsa temizleyebilirsiniz.",
-                            "Review and recycle if no longer needed.",
-                        ),
-                    )
-                };
+            let last_used_ts = atime.max(mtime).max(ctime);
+            let untouched_days = ((now_ts - last_used_ts) / 86_400).max(0);
+            let age_days = ((now_ts - ctime) / 86_400).max(0);
+
+            if min_unused_days > 0 && untouched_days < min_unused_days {
+                continue;
+            }
 
             let fmt_ts = |secs: i64| -> String {
                 DateTime::from_timestamp(secs, 0)
@@ -2083,6 +2029,156 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
                     })
                     .unwrap_or_default()
             };
+            let fmt_date = |secs: i64| -> String {
+                DateTime::from_timestamp(secs, 0)
+                    .map(|dt| dt.with_timezone(&Local).format("%Y-%m-%d").to_string())
+                    .unwrap_or_default()
+            };
+            let last_used_date = fmt_date(last_used_ts);
+
+            let matched_app = match_download_to_installed(&stem, &sigs);
+            let is_project = matched_app.is_empty() && is_arch && looks_like_project_archive(&stem);
+
+            let (status_key, status_label, priority_score, protected, default_selected, rec): (
+                &str,
+                String,
+                i64,
+                bool,
+                bool,
+                String,
+            ) = if untouched_days < 14 {
+                (
+                    "recent_active",
+                    tr_en("Son 14 Günde Kullanıldı", "Used Within 14 Days").to_string(),
+                    5,
+                    true,
+                    false,
+                    tr_en_string(
+                        format!(
+                            "Son erişim: {last_used_date} ({untouched_days} gün önce) — yakın zamanda kullanıldığı için korunur."
+                        ),
+                        format!(
+                            "Last opened: {last_used_date} ({untouched_days}d ago) — protected as recently used."
+                        ),
+                    ),
+                )
+            } else if is_project {
+                (
+                    "protected_project",
+                    tr_en(
+                        "Proje / Yedek Arşivi • Korunur",
+                        "Project / Backup Archive • Protected",
+                    )
+                    .to_string(),
+                    10,
+                    true,
+                    false,
+                    tr_en_string(
+                        format!(
+                            "Son erişim: {last_used_date} ({untouched_days} gündür açılmadı) — proje/yedek arşivi görünüyor, otomatik seçilmez."
+                        ),
+                        format!(
+                            "Last opened: {last_used_date} ({untouched_days}d untouched) — looks like a project/backup archive, protected."
+                        ),
+                    ),
+                )
+            } else if !matched_app.is_empty() && untouched_days >= 30 {
+                (
+                    "installed_old",
+                    tr_en_string(
+                        format!("Kurulu • {untouched_days} Gündür Açılmadı"),
+                        format!("Installed • {untouched_days}d Unused"),
+                    ),
+                    100,
+                    false,
+                    true,
+                    tr_en_string(
+                        format!(
+                            "'{matched_app}' zaten kurulu ve dosya {untouched_days} gündür açılmadı (son: {last_used_date}) — Geri Dönüşüm Kutusu'na taşınabilir."
+                        ),
+                        format!(
+                            "'{matched_app}' appears installed and untouched for {untouched_days} days (last: {last_used_date}) — safe to recycle."
+                        ),
+                    ),
+                )
+            } else if untouched_days >= 60 {
+                (
+                    "forgotten_old",
+                    tr_en_string(
+                        format!("Unutulmuş • {untouched_days} Gündür Açılmadı"),
+                        format!("Forgotten • {untouched_days}d Unused"),
+                    ),
+                    85,
+                    false,
+                    true,
+                    tr_en_string(
+                        format!(
+                            "Son açılma: {last_used_date} ({untouched_days} gündür hiç açılmadı) — uzun süredir kullanılmıyor, Geri Dönüşüm Kutusu'na taşınabilir."
+                        ),
+                        format!(
+                            "Last opened: {last_used_date} (untouched for {untouched_days} days) — forgotten download, safe to recycle."
+                        ),
+                    ),
+                )
+            } else if untouched_days >= 30 {
+                (
+                    "forgotten_30d",
+                    tr_en_string(
+                        format!("{untouched_days} Gündür Açılmadı"),
+                        format!("{untouched_days}d Unopened"),
+                    ),
+                    75,
+                    false,
+                    true,
+                    tr_en_string(
+                        format!(
+                            "Son açılma: {last_used_date} ({untouched_days} gündür açılmamış) — 30+ gündür kullanılmıyor, Geri Dönüşüm Kutusu'na taşınabilir."
+                        ),
+                        format!(
+                            "Last opened: {last_used_date} (unopened for {untouched_days} days) — unused for 30+ days, candidate for Recycle Bin."
+                        ),
+                    ),
+                )
+            } else if !matched_app.is_empty() {
+                (
+                    "installed_recent",
+                    tr_en_string(
+                        format!("Kurulu Görünüyor • {untouched_days} Gün"),
+                        format!("Appears Installed • {untouched_days}d"),
+                    ),
+                    60,
+                    false,
+                    false,
+                    tr_en_string(
+                        format!(
+                            "'{matched_app}' ile eşleşiyor (son erişim: {last_used_date}) — isterseniz silebilirsiniz."
+                        ),
+                        format!(
+                            "Matches '{matched_app}' (last opened: {last_used_date}) — optional cleanup."
+                        ),
+                    ),
+                )
+            } else {
+                (
+                    "aging_file",
+                    tr_en_string(
+                        format!("{untouched_days} Gündür Açılmadı"),
+                        format!("{untouched_days}d Unused"),
+                    ),
+                    35,
+                    false,
+                    false,
+                    tr_en_string(
+                        format!(
+                            "Son açılma: {last_used_date} ({untouched_days} gün önce) — gerekmiyorsa temizleyebilirsiniz."
+                        ),
+                        format!(
+                            "Last opened: {last_used_date} ({untouched_days} days ago) — review and recycle if unneeded."
+                        ),
+                    ),
+                )
+            };
+
             let abs_str = p.to_string_lossy().to_string();
             let mut hasher = Sha256::new();
             hasher.update(abs_str.to_ascii_lowercase().as_bytes());
@@ -2098,14 +2194,16 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
                 size_human: format_bytes(sz),
                 created_at: fmt_ts(ctime),
                 modified_at: fmt_ts(mtime),
+                last_accessed_at: fmt_ts(last_used_ts),
                 age_days,
+                untouched_days,
                 installed_match: matched_app,
                 status_key: status_key.into(),
-                status_label: status_label.into(),
+                status_label,
                 priority_score,
                 protected,
                 default_selected,
-                recommendation: rec.into(),
+                recommendation: rec,
             });
         }
     }
@@ -2113,14 +2211,14 @@ pub fn analyze_downloads_lifecycle(min_size_mb: f64) -> Vec<DownloadLifecycleIte
     out.sort_by(|a, b| {
         (
             std::cmp::Reverse(a.priority_score),
+            std::cmp::Reverse(a.untouched_days),
             std::cmp::Reverse(a.size_bytes),
-            std::cmp::Reverse(a.age_days),
             a.name.to_ascii_lowercase(),
         )
             .cmp(&(
                 std::cmp::Reverse(b.priority_score),
+                std::cmp::Reverse(b.untouched_days),
                 std::cmp::Reverse(b.size_bytes),
-                std::cmp::Reverse(b.age_days),
                 b.name.to_ascii_lowercase(),
             ))
     });
@@ -2696,25 +2794,32 @@ where
         });
     }
 
-    if large_downloads_count > 0 || downloads_lifecycle.iter().any(|d| d.default_selected) {
+    let stale_dl_bytes: u64 = downloads_lifecycle
+        .iter()
+        .filter(|d| !d.protected)
+        .map(|d| d.size_bytes)
+        .sum();
+    let stale_dl_count = downloads_lifecycle.iter().filter(|d| !d.protected).count();
+    let effective_dl_bytes = stale_dl_bytes.max(large_downloads_bytes);
+    if stale_dl_count > 0 || large_downloads_count > 0 {
         score -= 5;
         findings.push(DiagnosticFinding {
             rec_id: "find_large_dl".into(),
             category: "Fazlalık".into(),
             title: tr_en_string(
                 format!(
-                    "İndirilenlerde Eski / Büyük Kurulum Dosyaları ({})",
-                    format_bytes(large_downloads_bytes)
+                    "30+ Gündür Açılmayan İndirilenler ({stale_dl_count} dosya • {})",
+                    format_bytes(effective_dl_bytes)
                 ),
                 format!(
-                    "Old / Large Installers in Downloads ({})",
-                    format_bytes(large_downloads_bytes)
+                    "Downloads Unopened for 30+ Days ({stale_dl_count} files • {})",
+                    format_bytes(effective_dl_bytes)
                 ),
             ),
             impact: "Düşük".into(),
             description: tr_en(
-                "Artık gerekmeyen kurulum ve arşiv dosyaları temizlenebilir.",
-                "Unneeded installers and archives can be recycled.",
+                "30+ gündür hiç açılmamış unutulmuş dosyalar Geri Dönüşüm Kutusu'na taşınabilir.",
+                "Forgotten files unopened for 30+ days can be safely recycled.",
             )
             .into(),
             action_type: "open_downloads".into(),
