@@ -2416,7 +2416,7 @@
             ${bullets ? `<ul class="mode-bullets" style="margin-top:8px;">${bullets}</ul>` : ''}
           </div>
           <div class="mode-actions">
-            <button type="button" class="${active ? 'btn-secondary' : 'btn-primary'}" data-mode-id="${esc(c.capsule_id)}">
+            <button type="button" class="${active ? 'btn-primary' : 'btn-secondary'}" data-mode-id="${esc(c.capsule_id)}">
               ${esc(active ? t('btn_active_reconfig') : t('btn_review_apply'))}
             </button>
           </div>
