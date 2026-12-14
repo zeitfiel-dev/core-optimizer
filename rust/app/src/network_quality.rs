@@ -852,7 +852,7 @@ pub fn apply_hklm_registry_ops(ops: &[RegistryDwordOp]) -> (bool, String) {
         }
     }
     let ps_cmd = ps_lines.join("; ");
-    let params = format!("-NoProfile -WindowStyle Hidden -Command \"{ps_cmd}\"");
+    let params = format!("-NoProfile -NonInteractive -Command \"{ps_cmd}\"");
     if !shell_execute_elevated("powershell.exe", &params, 0) {
         return (
             false,

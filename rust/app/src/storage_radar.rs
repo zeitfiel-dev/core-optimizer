@@ -1297,7 +1297,7 @@ fn recycle_paths_elevated(paths: &[String]) -> bool {
            }} catch {{}} \
          }}"
     );
-    let params = format!("-NoProfile -WindowStyle Hidden -Command \"{ps_cmd}\"");
+    let params = format!("-NoProfile -NonInteractive -Command \"{ps_cmd}\"");
     if !shell_execute_elevated("powershell.exe", &params, 0) {
         return false;
     }

@@ -1336,7 +1336,7 @@ fn scan_store_apps() -> Vec<InstalledApp> {
     }
     let ps = "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage -and $_.SignatureKind -ne 'System' -and -not $_.NonRemovable } | Select-Object Name, PackageFullName, Publisher, Version, InstallLocation | ConvertTo-Json -Compress";
     let (ok, out, _) = run_hidden_output(
-        &["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+        &["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
         10.0,
     );
     if !ok || out.trim().is_empty() {
@@ -2028,7 +2028,7 @@ pub fn run_standard_uninstall(app_id: &str) -> UninstallLaunchResult {
         }
         let ps = format!("Remove-AppxPackage -Package '{pkg}'");
         let (ok, _, err) = run_hidden_output(
-            &["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &ps],
+            &["powershell", "-NoProfile", "-NonInteractive", "-Command", &ps],
             60.0,
         );
         thread::sleep(Duration::from_millis(600));
@@ -2278,7 +2278,7 @@ fn purge_elevated_batch(fs_paths: &[String], reg_paths: &[String]) -> bool {
         return false;
     }
     let script = lines.join("; ");
-    let params = format!("-NoProfile -WindowStyle Hidden -Command \"{script}\"");
+    let params = format!("-NoProfile -NonInteractive -Command \"{script}\"");
     let (ok, _) = shell_execute_wait("powershell.exe", &params, true, 0, 25_000);
     if !ok {
         // Fallback to fire-and-poll shell_execute_elevated if ShellExecuteExW failed

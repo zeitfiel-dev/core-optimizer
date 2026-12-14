@@ -607,6 +607,27 @@ pub fn lookup_part1(en: &str, lang: &str) -> Option<&'static str> {
 
         // ---- capsules.rs ----
         "Unknown" => ("Inconnu", "Неизвестно", "未知"),
+        "Background RAM" => ("RAM d’arrière-plan", "Фоновая ОЗУ", "后台内存"),
+        "Background RAM Relief" => (
+            "Allègement de la RAM d’arrière-plan",
+            "Разгрузка фоновой ОЗУ",
+            "后台内存释放",
+        ),
+        "Background helpers active" => (
+            "Assistants d’arrière-plan actifs",
+            "Фоновые службы активны",
+            "后台进程运行中",
+        ),
+        "Trim idle background helper memory" => (
+            "Libérer la mémoire des assistants inactifs",
+            "Сжать память простаивающих фоновых служб",
+            "释放闲置后台辅助进程内存",
+        ),
+        "Frees idle memory from background helpers without closing apps (never touches games, Discord, OBS, or Power Plan)." => (
+            "Libère la mémoire inutilisée sans fermer vos applis (ne touche jamais aux jeux, Discord, OBS ni au plan d’alimentation).",
+            "Освобождает неиспользуемую память без закрытия программ (не трогает игры, Discord, OBS и схему питания).",
+            "不关闭应用即可释放闲置后台内存（绝不触碰游戏、Discord、OBS 及电源计划）。",
+        ),
         "Active Windows Power Plan" => (
             "Plan d’alimentation Windows actif",
             "Активная схема питания Windows",

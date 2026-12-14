@@ -3252,7 +3252,7 @@ mod tests {
             assert_eq!(exp_json["ok"], json!(true));
             assert!(exp_json["title"].as_str().unwrap_or("").contains("EcoQoS"));
 
-            // 8. Capsule Preview verifies Power Plan is strictly opt-in (default_selected=false)
+            // 8. Capsule Preview verifies Power Plan is NEVER touched and safe RAM Relief is present
             let (st_pv, pv_body) = raw_http(
                 port,
                 "POST",
@@ -3266,11 +3266,15 @@ mod tests {
             let items = pv_json["preview"]["items"]
                 .as_array()
                 .expect("preview items");
-            let pp = items
+            assert!(
+                !items.iter().any(|x| x["key"] == "power_plan"),
+                "capsules must never touch power_plan"
+            );
+            let ram = items
                 .iter()
-                .find(|x| x["key"] == "power_plan")
-                .expect("power_plan preview row");
-            assert_eq!(pp["default_selected"], json!(false));
+                .find(|x| x["key"] == "ram_trim")
+                .expect("ram_trim preview row");
+            assert_eq!(ram["default_selected"], json!(true));
         })
         .await
         .expect("smoke task");

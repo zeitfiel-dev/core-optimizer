@@ -47,9 +47,7 @@ windows-sys = { version = "0.59", features = [
 winresource = "0.1"
 
 [profile.release]
-opt-level = 2
-lto = "thin"
-codegen-units = 1
-strip = "debuginfo"
+opt-level = 3
+debug = false
 
 [workspace]

@@ -21,8 +21,7 @@ use crate::scanner::{
 };
 use crate::settings_store::{load_settings, save_setting, save_settings};
 use crate::win_helpers::{
-    POWER_BALANCED, POWER_HIGH, hidden_command, read_hkcu_dword, run_hidden_command,
-    set_active_power_scheme, write_hkcu_dword, write_hkcu_str,
+    hidden_command, read_hkcu_dword, run_hidden_command, write_hkcu_dword, write_hkcu_str,
 };
 
 pub const CAPSULE_GAMING: &str = "gaming";
@@ -531,23 +530,68 @@ fn boost_selected_processes(apps: &[String]) -> usize {
     boosted
 }
 
+fn trim_idle_background_ram(exclude_app: &str) -> (usize, f64) {
+    const SAFE_BG_HELPERS: &[&str] = &[
+        "chrome.exe",
+        "msedge.exe",
+        "opera.exe",
+        "brave.exe",
+        "firefox.exe",
+        "msedgewebview2.exe",
+        "widgets.exe",
+        "widgetservice.exe",
+        "teams.exe",
+        "ms-teams.exe",
+        "onedrive.exe",
+        "steamwebhelper.exe",
+        "epicwebhelper.exe",
+        "searchapp.exe",
+        "searchhost.exe",
+        "phoneexperiencehost.exe",
+        "ccxprocess.exe",
+        "creative cloud.exe",
+        "adobeipcbroker.exe",
+        "googleupdate.exe",
+        "updater.exe",
+    ];
+    let ex_low = exclude_app.trim().to_ascii_lowercase();
+    let my_pid = std::process::id();
+    let mut sys = System::new();
+    sys.refresh_memory();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    let ram_before = sys.used_memory() as f64 / (1024.0 * 1024.0);
+    let mut trimmed = 0usize;
+
+    for (pid, proc_info) in sys.processes() {
+        let p = pid.as_u32();
+        if p <= 4 || p == my_pid {
+            continue;
+        }
+        let pname = proc_info.name().to_string_lossy().to_ascii_lowercase();
+        if !ex_low.is_empty() && pname == ex_low {
+            continue;
+        }
+        if SAFE_BG_HELPERS.contains(&pname.as_str()) {
+            #[cfg(windows)]
+            if empty_process_working_set(p) {
+                trimmed += 1;
+            }
+            #[cfg(not(windows))]
+            let _ = &mut trimmed;
+        }
+    }
+    std::thread::sleep(Duration::from_millis(120));
+    sys.refresh_memory();
+    let ram_after = sys.used_memory() as f64 / (1024.0 * 1024.0);
+    (trimmed, (ram_before - ram_after).max(0.0))
+}
+
 pub fn preview_capsule_changes(
     capsule_id: &str,
     scan_result: Option<&ScanResult>,
     custom_apps: Option<&[String]>,
 ) -> CapsuleDryRunPreview {
     let cur = capture_windows_settings_state();
-    let cur_guid = cur
-        .get("power_guid")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let cur_power_name = cur
-        .get("power_name")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| tr_en("Bilinmiyor", "Unknown"))
-        .to_string();
     let cur_gm = cur.get("game_mode").and_then(Value::as_i64).unwrap_or(1);
     let cur_dvr = cur.get("game_dvr").and_then(Value::as_i64).unwrap_or(1);
     let cur_cap = cur.get("app_capture").and_then(Value::as_i64).unwrap_or(1);
@@ -598,37 +642,33 @@ pub fn preview_capsule_changes(
     let mut items = Vec::new();
     let mut matching_running = 0usize;
 
-    // 1) power_plan (ALL — OPT-IN ONLY! Unchecked by default so custom power plans are never overwritten without consent)
-    let (tgt_guid, tgt_name) = if matches!(
+    // 1) ram_trim (gaming, work, editing, workstation — Power Plan, voltage & fan curves are NEVER modified)
+    if matches!(
         capsule_id,
-        CAPSULE_GAMING | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_CUSTOM
+        CAPSULE_GAMING | CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION
     ) {
-        (POWER_HIGH, tr_en("Yüksek Performans", "High Performance"))
-    } else {
-        (POWER_BALANCED, tr_en("Dengeli", "Balanced"))
-    };
-    let power_opt = cur_guid == tgt_guid;
-    items.push(DryRunSettingChange {
-        key: "power_plan".into(),
-        category: tr_en("Güç Planı", "Power Plan").into(),
-        name: tr_en("Windows Aktif Güç Planı", "Active Windows Power Plan").into(),
-        current_value: cur_power_name,
-        target_value: tgt_name.into(),
-        already_optimal: power_opt,
-        status_label: if power_opt {
-            status_lbl(true)
-        } else {
-            tr_en("İsteğe Bağlı (Onay Gerekir)", "Optional (Requires Approval)").into()
-        },
-        reversible: true,
-        default_selected: false,
-        opt_in_warning: tr_en(
-            "Özel güç planınız varsa işaretsiz bırakın — işaretlerseniz fan devri artabilir. Orijinal planınız her zaman yedeklenir.",
-            "Leave unchecked to keep your custom Power Plan untouched. Enabling High Performance may increase fan speed. Your original plan is always backed up.",
-        )
-        .into(),
-        detail: format!("powercfg /setactive ({}...)", &tgt_guid[..8]),
-    });
+        items.push(DryRunSettingChange {
+            key: "ram_trim".into(),
+            category: tr_en("Arka Plan RAM", "Background RAM").into(),
+            name: tr_en("Arka Plan RAM Rahatlatma", "Background RAM Relief").into(),
+            current_value: tr_en("Arka plan belleği aktif", "Background helpers active").into(),
+            target_value: tr_en(
+                "Boşta bekleyen yardımcı bellekleri rahatlat",
+                "Trim idle background helper memory",
+            )
+            .into(),
+            already_optimal: false,
+            status_label: status_lbl(false),
+            reversible: true,
+            default_selected: true,
+            opt_in_warning: String::new(),
+            detail: tr_en(
+                "Tarayıcı/yardımcı süreçleri kapatmadan boşta tuttukları belleği serbest bırakır (oyun, Discord, OBS ve güç planına dokunmaz).",
+                "Frees idle memory from background helpers without closing apps (never touches games, Discord, OBS, or Power Plan).",
+            )
+            .into(),
+        });
+    }
 
     // 2) game_mode (gaming, work, editing, custom)
     if matches!(
@@ -976,11 +1016,14 @@ pub fn run_capsule_with_selection(
         cap_label.clone()
     };
 
-    // Power Plan is strictly OPT-IN: never touched unless explicitly included in `selected_keys`.
+    // Power Plan, voltage & fan curves are NEVER touched by Performance Modes.
     let should_apply = |key: &str| -> bool {
+        if key == "power_plan" {
+            return false;
+        }
         match selected_keys {
             Some(set) => set.contains(key),
-            None => key != "power_plan",
+            None => true,
         }
     };
 
@@ -1013,20 +1056,6 @@ pub fn run_capsule_with_selection(
 
     match capsule_id {
         CAPSULE_GAMING => {
-            if should_apply("power_plan") {
-                let (ok, err) = set_active_power_scheme(POWER_HIGH);
-                if ok {
-                    changes.push(
-                        tr_en(
-                            "Güç Planı → Yüksek Performans",
-                            "Power Plan → High Performance",
-                        )
-                        .into(),
-                    );
-                } else {
-                    warnings.push(err);
-                }
-            }
             if should_apply("game_mode") {
                 let (ok, err) =
                     write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
@@ -1069,6 +1098,15 @@ pub fn run_capsule_with_selection(
             if should_apply("dns_cache") {
                 flush_dns(&mut changes, &mut warnings);
             }
+            if should_apply("ram_trim") {
+                let (cnt, mb) = trim_idle_background_ram(trigger_app);
+                if cnt > 0 {
+                    changes.push(tr_en_string(
+                        format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb:.0} MB)"),
+                        format!("Background RAM → {cnt} idle helpers trimmed (~{mb:.0} MB)"),
+                    ));
+                }
+            }
             if crate::ecoqos::is_ecoqos_enabled() {
                 let (recs, summary) =
                     crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_GAMING, trigger_app);
@@ -1082,14 +1120,6 @@ pub fn run_capsule_with_selection(
             }
         }
         CAPSULE_BALANCED => {
-            if should_apply("power_plan") {
-                let (ok, err) = set_active_power_scheme(POWER_BALANCED);
-                if ok {
-                    changes.push(tr_en("Güç Planı → Dengeli", "Power Plan → Balanced").into());
-                } else {
-                    warnings.push(err);
-                }
-            }
             if should_apply("game_dvr") {
                 let (ok1, _) = write_hkcu_dword(r"System\GameConfigStore", "GameDVR_Enabled", 0);
                 let (ok2, _) = write_hkcu_dword(
@@ -1129,20 +1159,6 @@ pub fn run_capsule_with_selection(
             }
         }
         CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION => {
-            if should_apply("power_plan") {
-                let (ok, err) = set_active_power_scheme(POWER_HIGH);
-                if ok {
-                    changes.push(
-                        tr_en(
-                            "Güç Planı → Yüksek Performans",
-                            "Power Plan → High Performance",
-                        )
-                        .into(),
-                    );
-                } else {
-                    warnings.push(err);
-                }
-            }
             if should_apply("game_mode") {
                 let (ok, _) =
                     write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
@@ -1183,6 +1199,24 @@ pub fn run_capsule_with_selection(
             if should_apply("dns_cache") {
                 flush_dns(&mut changes, &mut warnings);
             }
+            if should_apply("ram_trim") {
+                let (cnt, mb) = trim_idle_background_ram(trigger_app);
+                if cnt > 0 {
+                    changes.push(tr_en_string(
+                        format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb:.0} MB)"),
+                        format!("Background RAM → {cnt} idle helpers trimmed (~{mb:.0} MB)"),
+                    ));
+                }
+            }
+            if is_auto_trigger && !trigger_app.is_empty() {
+                let boosted = boost_selected_processes(&[trigger_app.to_string()]);
+                if boosted > 0 {
+                    changes.push(tr_en_string(
+                        format!("Öncelik Odaklama → {trigger_app} (Normalin Üstü)"),
+                        format!("Focus Priority → {trigger_app} (Above Normal)"),
+                    ));
+                }
+            }
             if crate::ecoqos::is_ecoqos_enabled() {
                 let (recs, summary) =
                     crate::ecoqos::apply_ecoqos_for_capsule(CAPSULE_EDITING, trigger_app);
@@ -1196,20 +1230,6 @@ pub fn run_capsule_with_selection(
             }
         }
         CAPSULE_CUSTOM => {
-            if should_apply("power_plan") {
-                let (ok, err) = set_active_power_scheme(POWER_HIGH);
-                if ok {
-                    changes.push(
-                        tr_en(
-                            "Güç Planı → Yüksek Performans",
-                            "Power Plan → High Performance",
-                        )
-                        .into(),
-                    );
-                } else {
-                    warnings.push(err);
-                }
-            }
             if should_apply("game_mode") {
                 let (ok, _) =
                     write_hkcu_dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
@@ -2437,6 +2457,12 @@ const DEFAULT_EDITING_EXES: &[&str] = &[
     "unity.exe",
     "obs64.exe",
     "capcut.exe",
+    "handbrake.exe",
+    "fl64.exe",
+    "ableton live 11 suite.exe",
+    "ableton live 12 suite.exe",
+    "vegas210.exe",
+    "vegas220.exe",
 ];
 
 const DEFAULT_WORKSTATION_EXES: &[&str] = &[
@@ -2472,10 +2498,10 @@ pub fn match_process_to_capsule(
         return Some(CAPSULE_GAMING);
     }
     if DEFAULT_EDITING_EXES.contains(&norm.as_str()) {
-        return Some(CAPSULE_EDITING);
+        return Some(CAPSULE_WORK);
     }
     if DEFAULT_WORKSTATION_EXES.contains(&norm.as_str()) {
-        return Some(CAPSULE_WORKSTATION);
+        return Some(CAPSULE_WORK);
     }
     None
 }
@@ -2523,7 +2549,7 @@ impl AutoCapsuleWatcher {
         let raw_mode = saved
             .get("auto_capsule_mode")
             .and_then(Value::as_str)
-            .unwrap_or(AUTO_CAPSULE_MODE_SUGGEST);
+            .unwrap_or(AUTO_CAPSULE_MODE_AUTO);
         let mode = if raw_mode == AUTO_CAPSULE_MODE_AUTO {
             AUTO_CAPSULE_MODE_AUTO.to_string()
         } else {
@@ -2800,6 +2826,10 @@ mod tests {
             assert!(
                 !preview.items.iter().any(|c| c.key == "cooling_policy"),
                 "capsule '{cid}' must not touch cooling_policy"
+            );
+            assert!(
+                !preview.items.iter().any(|c| c.key == "power_plan"),
+                "capsule '{cid}' must not touch power_plan"
             );
         }
     }

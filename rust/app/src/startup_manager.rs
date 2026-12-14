@@ -944,7 +944,7 @@ fn apply_scheduled_task_state(task_path: &str, enable: bool) -> (bool, String) {
              Stop-ScheduledTask -TaskPath '{dir_esc}' -TaskName '{name_esc}' -ErrorAction SilentlyContinue"
         )
     };
-    let ps_args = format!("-NoProfile -WindowStyle Hidden -Command \"{ps_cmd}\"");
+    let ps_args = format!("-NoProfile -NonInteractive -Command \"{ps_cmd}\"");
     if !shell_execute_elevated("powershell.exe", &ps_args, 0) {
         return (
             false,

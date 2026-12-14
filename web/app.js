@@ -57,7 +57,27 @@
       no_issues: 'No urgent issues',
 
       modes_title: 'Performance Modes',
-      modes_sub: 'Every change is previewed for your approval first and backed up automatically.',
+      modes_sub: 'Zero Power Plan, voltage, or fan changes — every tweak is previewed and backed up automatically.',
+      sf_title: 'Smart Auto Performance',
+      sf_sub: 'Automatically lightens background load when a game or editor (DaVinci, Premiere, etc.) opens, and restores on exit — never touches Power Plan, voltage, or fans.',
+      sf_watching: 'Watching',
+      sf_active_app: 'Focused: {app}',
+      sf_off_badge: 'Off',
+      sf_configure: 'Configure',
+      sf_revert_now: 'Restore Now',
+      sf_modal_title: 'Smart Auto Performance',
+      sf_modal_sub: 'Game & creative app detection with automatic safe revert',
+      sf_safety_note: 'Power Plan, voltage, and BIOS fan curves are never modified. Game executables are never altered (Anti-Cheat safe).',
+      sf_mode_label: 'Trigger Behavior',
+      sf_mode_sub: 'Apply automatically when detected or ask first.',
+      sf_mode_auto: 'Auto Apply (Recommended)',
+      sf_mode_suggest: 'Suggest Only',
+      sf_autorevert_title: 'Auto-Restore on Exit',
+      sf_autorevert_sub: 'Restore desktop effects & background priority 12s after the app closes.',
+      sf_custom_title: 'Custom Tracked Apps (.exe)',
+      sf_custom_sub: 'Popular games & editors (Valorant, CS2, DaVinci Resolve, Premiere, Blender...) are built-in. Add extra .exe names below:',
+      sf_custom_add: 'Add',
+      sf_saved_toast: 'Smart Auto Performance updated.',
       mode_active_pill: 'Active: {name}',
       home_issues_title: 'System Scan Summary',
       home_tools_title: 'Featured & Quick Tools',
@@ -101,7 +121,7 @@
       nav_system: 'System',
 
       dns_title: 'Smart DNS & Network',
-      dns_sub: 'Test DNS latency from your connection and apply with automatic backup.',
+      dns_sub: 'Measures DNS domain-lookup speed (first connection response) and applies with automatic backup.',
       btn_dns_flush: 'Flush DNS',
       btn_dns_bench: 'Test DNS Speed',
       dns_list_title: 'DNS Providers',
@@ -128,7 +148,7 @@
       dns_qual_measuring: 'Measuring...',
 
       netq_title: 'Connection Quality & Low-Latency Mode',
-      netq_sub: 'Measure ping, jitter, packet loss, and bufferbloat.',
+      netq_sub: 'Independent of DNS — measures live ICMP ping, jitter, bufferbloat, and tunes Windows TCP/IP packet flow.',
       netq_ready_pill: 'Ready',
       btn_netq_test: 'Run Quality Test',
       netq_servers_title: 'Servers Ranked by Ping',
@@ -252,7 +272,7 @@
       dryrun_will_change: 'Will update',
       dryrun_meta_orig: 'Your original Windows settings are saved automatically. You can restore them anytime with "Restore Original".',
       dryrun_none_selected: 'Select at least one item to apply.',
-      dryrun_select_all: 'Select All (incl. Power Plan)',
+      dryrun_select_all: 'Select All',
       dryrun_select_safe: 'Recommended Only',
       dryrun_saved_note: 'Restored your last selection for this mode.',
 
@@ -440,7 +460,27 @@
       no_issues: 'Acil sorun yok',
 
       modes_title: 'Performans Modları',
-      modes_sub: 'Her değişiklik önce onayınıza sunulur ve otomatik olarak yedeklenir.',
+      modes_sub: 'Güç Planı, voltaj ve fan eğrilerine dokunmaz — her değişiklik onayınızla uygulanır ve yedeklenir.',
+      sf_title: 'Akıllı Otomatik Performans',
+      sf_sub: 'Oyun veya kurgu uygulaması (DaVinci, Premiere vb.) açılınca arka plan yükünü otomatik hafifletir, kapanınca normale döner — güç planına, voltaja ve fanlara dokunmaz.',
+      sf_watching: 'İzleniyor',
+      sf_active_app: 'Odakta: {app}',
+      sf_off_badge: 'Kapalı',
+      sf_configure: 'Ayarla',
+      sf_revert_now: 'Şimdi Geri Al',
+      sf_modal_title: 'Akıllı Otomatik Performans',
+      sf_modal_sub: 'Oyun ve kurgu uygulaması algılama + güvenli otomatik geri dönüş',
+      sf_safety_note: 'Güç Planı, voltaj ve BIOS fan eğrileri asla değiştirilmez. Oyun süreçlerine dokunulmaz (Anti-Cheat güvenli).',
+      sf_mode_label: 'Tetikleme Davranışı',
+      sf_mode_sub: 'Algılandığında otomatik uygula veya önce öner.',
+      sf_mode_auto: 'Otomatik Uygula (Önerilen)',
+      sf_mode_suggest: 'Sadece Öner',
+      sf_autorevert_title: 'Çıkışta Otomatik Geri Dön',
+      sf_autorevert_sub: 'Uygulama kapandıktan 12 sn sonra masaüstü efektleri ve öncelikleri normale döndürür.',
+      sf_custom_title: 'Özel Takip Edilecek Uygulamalar (.exe)',
+      sf_custom_sub: 'Popüler oyunlar ve kurgu araçları (Valorant, CS2, DaVinci Resolve, Premiere, Blender...) hazır tanımlıdır. Ekstra .exe ekleyebilirsiniz:',
+      sf_custom_add: 'Ekle',
+      sf_saved_toast: 'Akıllı Otomatik Performans güncellendi.',
       mode_active_pill: 'Aktif: {name}',
       home_issues_title: 'Sistem Tarama Özeti',
       home_tools_title: 'Öne Çıkanlar ve Hızlı Araçlar',
@@ -484,7 +524,7 @@
       nav_system: 'Sistem',
 
       dns_title: 'Akıllı DNS ve Ağ',
-      dns_sub: 'Bağlantınızdan DNS gecikmelerini ölçün ve otomatik yedek alarak uygulayın.',
+      dns_sub: 'DNS alan adı çözümleme hızını (ilk bağlantı tepkisi) ölçer ve otomatik yedek alarak uygular.',
       btn_dns_flush: 'DNS Temizle',
       btn_dns_bench: 'DNS Hızını Ölç',
       dns_list_title: 'DNS Sağlayıcıları',
@@ -511,7 +551,7 @@
       dns_qual_measuring: 'Ölçülüyor...',
 
       netq_title: 'Bağlantı Kalitesi ve Düşük Gecikme Modu',
-      netq_sub: 'Ping, jitter, paket kaybı ve bufferbloat değerlerini ölçün.',
+      netq_sub: 'DNS’ten bağımsızdır — gerçek ICMP ping, jitter, bufferbloat ölçer ve Windows TCP/IP paket akışını hızlandırır.',
       netq_ready_pill: 'Hazır',
       btn_netq_test: 'Kalite Testini Başlat',
       netq_servers_title: 'Ping Süresine Göre Sunucular',
@@ -635,7 +675,7 @@
       dryrun_will_change: 'Güncellenecek',
       dryrun_meta_orig: 'Orijinal Windows ayarlarınız otomatik kaydedilir. İstediğiniz zaman "Orijinale Dön" ile geri alabilirsiniz.',
       dryrun_none_selected: 'Uygulamak için en az bir seçenek işaretleyin.',
-      dryrun_select_all: 'Tümünü Seç (Güç Planı dahil)',
+      dryrun_select_all: 'Tümünü Seç',
       dryrun_select_safe: 'Sadece Önerilenler',
       dryrun_saved_note: 'Bu mod için son seçiminiz hatırlandı.',
 
@@ -823,7 +863,27 @@
       no_issues: 'Aucun problème urgent',
 
       modes_title: 'Modes de performance',
-      modes_sub: 'Chaque modification est présentée avant application et sauvegardée automatiquement.',
+      modes_sub: 'Ne touche jamais au plan d’alimentation, à la tension ni aux ventilateurs — chaque réglage est sauvegardé.',
+      sf_title: 'Performance automatique intelligente',
+      sf_sub: 'Allège automatiquement l’arrière-plan à l’ouverture d’un jeu ou logiciel créatif (DaVinci, Premiere…) et rétablit à la fermeture — sans toucher au plan d’alimentation ni aux ventilateurs.',
+      sf_watching: 'Surveillance',
+      sf_active_app: 'Actif : {app}',
+      sf_off_badge: 'Désactivé',
+      sf_configure: 'Configurer',
+      sf_revert_now: 'Rétablir maintenant',
+      sf_modal_title: 'Performance automatique intelligente',
+      sf_modal_sub: 'Détection des jeux et logiciels créatifs avec retour automatique sûr',
+      sf_safety_note: 'Le plan d’alimentation, la tension et les courbes BIOS des ventilateurs ne sont jamais modifiés. Les jeux ne sont pas altérés (sûr Anti-Cheat).',
+      sf_mode_label: 'Comportement',
+      sf_mode_sub: 'Appliquer automatiquement dès détection ou proposer d’abord.',
+      sf_mode_auto: 'Appliquer auto (recommandé)',
+      sf_mode_suggest: 'Suggérer uniquement',
+      sf_autorevert_title: 'Retour automatique à la fermeture',
+      sf_autorevert_sub: 'Rétablit effets et priorités 12 s après la fermeture de l’application.',
+      sf_custom_title: 'Applications personnalisées (.exe)',
+      sf_custom_sub: 'Jeux et éditeurs populaires (Valorant, CS2, DaVinci Resolve, Premiere, Blender…) inclus. Ajoutez d’autres .exe :',
+      sf_custom_add: 'Ajouter',
+      sf_saved_toast: 'Performance automatique mise à jour.',
       mode_active_pill: 'Actif : {name}',
       home_issues_title: 'Résumé de l’analyse système',
       home_tools_title: 'Outils phares et accès rapide',
@@ -867,7 +927,7 @@
       nav_system: 'Système',
 
       dns_title: 'DNS intelligent et réseau',
-      dns_sub: 'Testez la latence DNS depuis votre connexion et appliquez avec sauvegarde automatique.',
+      dns_sub: 'Mesure la vitesse de résolution DNS (première connexion) et applique avec sauvegarde automatique.',
       btn_dns_flush: 'Vider le cache DNS',
       btn_dns_bench: 'Tester la vitesse DNS',
       dns_list_title: 'Fournisseurs DNS',
@@ -894,7 +954,7 @@
       dns_qual_measuring: 'Mesure...',
 
       netq_title: 'Qualité de connexion et mode faible latence',
-      netq_sub: 'Mesurez le ping, la gigue (jitter), la perte de paquets et le bufferbloat.',
+      netq_sub: 'Indépendant du DNS — mesure le ping ICMP, la gigue, le bufferbloat et optimise les paquets TCP/IP Windows.',
       netq_ready_pill: 'Prêt',
       btn_netq_test: 'Lancer le test qualité',
       netq_servers_title: 'Serveurs classés par ping',
@@ -1018,7 +1078,7 @@
       dryrun_will_change: 'Sera mis à jour',
       dryrun_meta_orig: 'Vos réglages Windows d’origine sont sauvegardés automatiquement. Vous pouvez les rétablir à tout moment via « Rétablir l’origine ».',
       dryrun_none_selected: 'Sélectionnez au moins un élément à appliquer.',
-      dryrun_select_all: 'Tout sélectionner (plan d’alimentation inclus)',
+      dryrun_select_all: 'Tout sélectionner',
       dryrun_select_safe: 'Recommandés uniquement',
       dryrun_saved_note: 'Votre dernière sélection pour ce mode a été restaurée.',
 
@@ -1205,7 +1265,27 @@
       no_issues: 'Срочных проблем нет',
 
       modes_title: 'Режимы производительности',
-      modes_sub: 'Каждое изменение сначала показывается на подтверждение и автоматически сохраняется в резервную копию.',
+      modes_sub: 'Не меняет схему питания, напряжение и вентиляторы — каждое изменение подтверждается и резервируется.',
+      sf_title: 'Умная автопроизводительность',
+      sf_sub: 'Автоматически снижает фоновую нагрузку при запуске игры или редактора (DaVinci, Premiere и др.) и возвращает всё при выходе — без изменения схемы питания и вентиляторов.',
+      sf_watching: 'Мониторинг',
+      sf_active_app: 'Фокус: {app}',
+      sf_off_badge: 'Выкл.',
+      sf_configure: 'Настроить',
+      sf_revert_now: 'Вернуть сейчас',
+      sf_modal_title: 'Умная автопроизводительность',
+      sf_modal_sub: 'Распознавание игр и творческих программ с безопасным автооткатом',
+      sf_safety_note: 'Схема питания, напряжение и кривые вентиляторов BIOS никогда не изменяются. Процессы игр не затрагиваются (безопасно для античита).',
+      sf_mode_label: 'Режим срабатывания',
+      sf_mode_sub: 'Применять автоматически при запуске или сначала предлагать.',
+      sf_mode_auto: 'Автоприменение (рекомендуется)',
+      sf_mode_suggest: 'Только предлагать',
+      sf_autorevert_title: 'Автовозврат при закрытии',
+      sf_autorevert_sub: 'Возвращает эффекты рабочего стола и приоритеты через 12 с после выхода.',
+      sf_custom_title: 'Свои отслеживаемые программы (.exe)',
+      sf_custom_sub: 'Популярные игры и редакторы (Valorant, CS2, DaVinci Resolve, Premiere, Blender…) уже встроены. Добавьте свои .exe:',
+      sf_custom_add: 'Добавить',
+      sf_saved_toast: 'Умная автопроизводительность обновлена.',
       mode_active_pill: 'Активен: {name}',
       home_issues_title: 'Сводка проверки системы',
       home_tools_title: 'Основные и быстрые инструменты',
@@ -1249,7 +1329,7 @@
       nav_system: 'Система',
 
       dns_title: 'Умный DNS и сеть',
-      dns_sub: 'Измерьте задержку DNS для вашего подключения и примените с автоматическим резервированием.',
+      dns_sub: 'Измеряет скорость DNS-запросов (первичное подключение) и применяет с автобэкапом.',
       btn_dns_flush: 'Очистить кэш DNS',
       btn_dns_bench: 'Тест скорости DNS',
       dns_list_title: 'DNS-провайдеры',
@@ -1276,7 +1356,7 @@
       dns_qual_measuring: 'Измерение...',
 
       netq_title: 'Качество связи и режим низкой задержки',
-      netq_sub: 'Измерение пинга, джиттера, потери пакетов и bufferbloat.',
+      netq_sub: 'Не зависит от DNS — измеряет ICMP-пинг, джиттер, bufferbloat и ускоряет поток пакетов TCP/IP Windows.',
       netq_ready_pill: 'Готово',
       btn_netq_test: 'Запустить тест качества',
       netq_servers_title: 'Серверы по рейтингу пинга',
@@ -1400,7 +1480,7 @@
       dryrun_will_change: 'Будет обновлено',
       dryrun_meta_orig: 'Исходные настройки Windows сохраняются автоматически. Их можно вернуть в любой момент кнопкой «Вернуть исходные».',
       dryrun_none_selected: 'Выберите хотя бы один пункт для применения.',
-      dryrun_select_all: 'Выбрать всё (включая схему питания)',
+      dryrun_select_all: 'Выбрать всё',
       dryrun_select_safe: 'Только рекомендуемые',
       dryrun_saved_note: 'Восстановлен ваш последний выбор для этого режима.',
 
@@ -1587,7 +1667,27 @@
       no_issues: '暂无紧急问题',
 
       modes_title: '性能模式',
-      modes_sub: '每项更改均先由您预览确认，并自动创建安全备份。',
+      modes_sub: '绝不修改电源计划、电压或风扇曲线 — 每项更改均先确认并自动备份。',
+      sf_title: '智能自动性能',
+      sf_sub: '检测到游戏或剪辑软件（DaVinci、Premiere 等）启动时自动减轻后台负载，退出后自动恢复 — 绝不触碰电源计划、电压或风扇。',
+      sf_watching: '监测中',
+      sf_active_app: '聚焦中：{app}',
+      sf_off_badge: '已关闭',
+      sf_configure: '配置',
+      sf_revert_now: '立即恢复',
+      sf_modal_title: '智能自动性能',
+      sf_modal_sub: '自动识别游戏与创作软件并在退出时安全还原',
+      sf_safety_note: '绝不修改电源计划、电压及 BIOS 风扇曲线，也不修改游戏进程（反作弊安全）。',
+      sf_mode_label: '触发方式',
+      sf_mode_sub: '检测到目标应用时自动应用，或仅弹出建议。',
+      sf_mode_auto: '自动应用（推荐）',
+      sf_mode_suggest: '仅提示建议',
+      sf_autorevert_title: '退出时自动还原',
+      sf_autorevert_sub: '应用关闭 12 秒后自动恢复桌面特效与后台优先级。',
+      sf_custom_title: '自定义追踪应用 (.exe)',
+      sf_custom_sub: '已内置热门游戏与剪辑软件（Valorant、CS2、DaVinci Resolve、Premiere、Blender 等），可在下方添加其他 .exe：',
+      sf_custom_add: '添加',
+      sf_saved_toast: '智能自动性能设置已更新。',
       mode_active_pill: '当前模式：{name}',
       home_issues_title: '系统扫描摘要',
       home_tools_title: '特色与快捷工具',
@@ -1631,7 +1731,7 @@
       nav_system: '系统',
 
       dns_title: '智能 DNS 与网络',
-      dns_sub: '实时测速各 DNS 延迟，并在自动备份后一键应用。',
+      dns_sub: '测量 DNS 域名解析速度（首次连接响应），并在自动备份后一键应用。',
       btn_dns_flush: '刷新 DNS 缓存',
       btn_dns_bench: '测试 DNS 速度',
       dns_list_title: 'DNS 服务商',
@@ -1658,7 +1758,7 @@
       dns_qual_measuring: '测速中...',
 
       netq_title: '连接质量与低延迟模式',
-      netq_sub: '检测延迟 (Ping)、抖动 (Jitter)、丢包率与缓冲膨胀。',
+      netq_sub: '与 DNS 独立 — 测量实时 ICMP 延迟、抖动与缓冲膨胀，并优化 Windows TCP/IP 数据包传输。',
       netq_ready_pill: '就绪',
       btn_netq_test: '运行质量测试',
       netq_servers_title: '按延迟排序的服务器',
@@ -1782,7 +1882,7 @@
       dryrun_will_change: '将更新',
       dryrun_meta_orig: '您的原始 Windows 设置会自动备份，随时可点击“恢复初始设置”一键还原。',
       dryrun_none_selected: '请至少选择一项要应用的设置。',
-      dryrun_select_all: '全选（含电源计划）',
+      dryrun_select_all: '全选',
       dryrun_select_safe: '仅选推荐项',
       dryrun_saved_note: '已恢复您上次在此模式下的选择。',
 
@@ -1955,6 +2055,8 @@
     guardEnabled: true,
     anomalies: [],
     ecoqos: null,
+    autoCapsule: null,
+    customApps: [],
     dnsStatus: null,
     dnsBench: null,
     netQuality: null,
@@ -2402,7 +2504,66 @@
     }
   }
 
+  function renderSmartFocus() {
+    const bar = $('smartFocusBar');
+    const pill = $('smartFocusStatusPill');
+    const toggleBtn = $('smartFocusToggleBtn');
+    const revertBtn = $('smartFocusRevertBtn');
+    if (!bar || !pill || !toggleBtn) return;
+    const ac = state.autoCapsule || { enabled: false, mode: 'auto', revert_enabled: true };
+    const isOn = Boolean(ac.enabled);
+    const hasActiveTrigger = Boolean(ac.active_snapshot_id && ac.trigger_app);
+    bar.classList.toggle('is-on', isOn || hasActiveTrigger);
+    if (hasActiveTrigger) {
+      pill.textContent = t('sf_active_app', { app: ac.trigger_app });
+      pill.className = 'badge-pill ok';
+    } else if (isOn) {
+      pill.textContent = t('sf_watching');
+      pill.className = 'badge-pill blue';
+    } else {
+      pill.textContent = t('sf_off_badge');
+      pill.className = 'badge-pill';
+    }
+    toggleBtn.textContent = isOn ? t('guard_on') : t('guard_off');
+    toggleBtn.className = isOn ? 'btn-primary sm' : 'btn-secondary sm';
+    if (revertBtn) revertBtn.classList.toggle('hidden', !hasActiveTrigger);
+  }
+
+  function renderSmartFocusCustomApps() {
+    const list = $('sfCustomAppsList');
+    if (!list) return;
+    const apps = state.customApps || [];
+    list.innerHTML = apps.map((a) => `
+      <span class="sf-chip">
+        <span>${esc(a)}</span>
+        <button type="button" data-sf-rm="${esc(a)}" aria-label="Remove">×</button>
+      </span>`).join('');
+    list.querySelectorAll('[data-sf-rm]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const next = (state.customApps || []).filter((x) => x !== b.dataset.sfRm);
+        try {
+          const res = await api('/api/apps/custom', { method: 'POST', body: { apps: next } });
+          state.customApps = res.custom_apps || next;
+          renderSmartFocusCustomApps();
+          toast(t('sf_saved_toast'), 'ok');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    });
+  }
+
+  function openSmartFocusModal() {
+    const dlg = $('smartFocusModal');
+    if (!dlg) return;
+    const ac = state.autoCapsule || { enabled: true, mode: 'auto', revert_enabled: true };
+    if ($('sfModeSelect')) $('sfModeSelect').value = ac.mode === 'suggest' ? 'suggest' : 'auto';
+    if ($('sfAutoRevertChk')) $('sfAutoRevertChk').checked = ac.revert_enabled !== false;
+    if ($('sfModalBadge')) $('sfModalBadge').textContent = ac.enabled ? t('guard_on') : t('guard_off');
+    renderSmartFocusCustomApps();
+    showModalSafe(dlg);
+  }
+
   function renderModes() {
+    renderSmartFocus();
     const wrap = $('capsuleCardsList');
     if (!wrap) return;
     const iconFor = { gaming: 'gamepad', balanced: 'leaf', work: 'laptop' };
@@ -5644,6 +5805,10 @@
       state.activeCapsuleId = res.active_capsule_id || '';
       state.originalBaseline = res.original_baseline || null;
       if (res.ecoqos) state.ecoqos = res.ecoqos;
+      if (res.auto_capsule) {
+        state.autoCapsule = res.auto_capsule;
+        renderSmartFocus();
+      }
       state.anomalies = res.anomalies || [];
 
       if ((wasScanning && !state.isScanning) || (!state.scan && res.has_scan)) {
@@ -5702,6 +5867,80 @@
     if ($('openAiPlanBtn')) $('openAiPlanBtn').addEventListener('click', () => openFixPlanModal());
     if ($('restoreOriginalBtn')) $('restoreOriginalBtn').addEventListener('click', restoreOriginalBaseline);
     if ($('backupsRestoreOrigBtn')) $('backupsRestoreOrigBtn').addEventListener('click', restoreOriginalBaseline);
+
+    // Smart Auto Performance (Smart Focus)
+    setupDialog($('smartFocusModal'));
+    if ($('smartFocusToggleBtn')) {
+      $('smartFocusToggleBtn').addEventListener('click', async () => {
+        const cur = state.autoCapsule || { enabled: false, mode: 'auto', revert_enabled: true };
+        const nextOn = !cur.enabled;
+        try {
+          const res = await api('/api/auto-capsule/config', {
+            method: 'POST',
+            body: { enabled: nextOn, mode: nextOn ? (cur.mode || 'auto') : cur.mode },
+          });
+          if (res.auto_capsule) state.autoCapsule = res.auto_capsule;
+          renderSmartFocus();
+          toast(t('sf_saved_toast'), 'ok');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    }
+    if ($('smartFocusConfigBtn')) $('smartFocusConfigBtn').addEventListener('click', openSmartFocusModal);
+    if ($('sfModalCloseBtn')) $('sfModalCloseBtn').addEventListener('click', () => $('smartFocusModal').close(''));
+    if ($('smartFocusRevertBtn')) {
+      $('smartFocusRevertBtn').addEventListener('click', async () => {
+        try {
+          const res = await api('/api/auto-capsule/revert-now', { method: 'POST' });
+          if (res.auto_capsule) state.autoCapsule = res.auto_capsule;
+          if (res.backups) state.backups = res.backups;
+          state.activeCapsuleId = res.active_capsule_id || '';
+          renderHome();
+          renderBackups();
+          toast(res.message || t('restored_orig_ok'), res.ok ? 'ok' : 'warn');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    }
+    if ($('sfModeSelect')) {
+      $('sfModeSelect').addEventListener('change', async (e) => {
+        try {
+          const res = await api('/api/auto-capsule/config', { method: 'POST', body: { mode: e.target.value } });
+          if (res.auto_capsule) state.autoCapsule = res.auto_capsule;
+          renderSmartFocus();
+          toast(t('sf_saved_toast'), 'ok');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    }
+    if ($('sfAutoRevertChk')) {
+      $('sfAutoRevertChk').addEventListener('change', async (e) => {
+        try {
+          const res = await api('/api/auto-capsule/config', { method: 'POST', body: { revert_enabled: e.target.checked } });
+          if (res.auto_capsule) state.autoCapsule = res.auto_capsule;
+          renderSmartFocus();
+          toast(t('sf_saved_toast'), 'ok');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    }
+    if ($('sfAddCustomAppBtn')) {
+      $('sfAddCustomAppBtn').addEventListener('click', async () => {
+        const inp = $('sfCustomAppInput');
+        const raw = (inp ? inp.value : '').trim();
+        if (!raw) return;
+        const normalized = raw.toLowerCase().endsWith('.exe') ? raw : `${raw}.exe`;
+        const cur = state.customApps || [];
+        if (cur.some((x) => x.toLowerCase() === normalized.toLowerCase())) {
+          if (inp) inp.value = '';
+          return;
+        }
+        const next = [...cur, normalized];
+        try {
+          const res = await api('/api/apps/custom', { method: 'POST', body: { apps: next } });
+          state.customApps = res.custom_apps || next;
+          if (inp) inp.value = '';
+          renderSmartFocusCustomApps();
+          toast(t('sf_saved_toast'), 'ok');
+        } catch (_) { toast(t('err_request'), 'bad'); }
+      });
+    }
 
     document.querySelectorAll('[data-quick-nav]').forEach((b) => {
       b.addEventListener('click', () => navigateTo(b.dataset.quickNav));
@@ -6093,6 +6332,8 @@
       state.guardEnabled = Boolean(boot.guard_enabled);
       state.anomalies = boot.anomalies || [];
       state.ecoqos = boot.ecoqos || null;
+      state.autoCapsule = boot.auto_capsule || null;
+      state.customApps = Array.isArray(boot.custom_apps) ? boot.custom_apps : [];
 
       applyI18n();
       renderHome();

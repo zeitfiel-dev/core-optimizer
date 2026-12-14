@@ -7,16 +7,19 @@ fn main() {
         res.set("ProductName", "Core Optimizer");
         res.set(
             "FileDescription",
-            "Core Optimizer — Windows Performance & Diagnostics",
+            "Core Optimizer — Windows Performance & Diagnostics Utility",
         );
-        res.set("CompanyName", "Core Optimizer");
+        res.set("CompanyName", "Core Optimizer Project");
         res.set("OriginalFilename", "CoreOptimizer.exe");
         res.set("InternalName", "CoreOptimizer");
-        res.set("LegalCopyright", "Copyright (c) Core Optimizer");
+        res.set("FileVersion", "0.1.0.0");
+        res.set("ProductVersion", "0.1.0.0");
+        res.set("Comments", "Standalone Windows system diagnostics and performance utility");
+        res.set("LegalCopyright", "Copyright (c) 2026 Core Optimizer Project");
         res.set_manifest(
             r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
-  <assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="CoreOptimizer.CosmicApp" type="win32"/>
-  <description>Core Optimizer — Windows Performance &amp; Diagnostics</description>
+  <assemblyIdentity version="0.1.0.0" processorArchitecture="*" name="CoreOptimizer.Desktop" type="win32"/>
+  <description>Core Optimizer — Windows Performance &amp; Diagnostics Utility</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

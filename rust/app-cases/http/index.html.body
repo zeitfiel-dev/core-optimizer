@@ -124,6 +124,25 @@
               </button>
             </div>
           </div>
+          <!-- Smart Focus (Auto-Performance without touching Power Plan / Voltage / Fans) -->
+          <div class="smart-focus-bar" id="smartFocusBar">
+            <div class="sf-left">
+              <span class="sf-ico"><i data-ci="zap"></i></span>
+              <div class="sf-copy">
+                <div class="sf-title-row">
+                  <strong data-i18n="sf_title">Smart Auto Performance</strong>
+                  <span class="badge-pill" id="smartFocusStatusPill"></span>
+                </div>
+                <div class="muted sm" id="smartFocusSub" data-i18n="sf_sub">Automatically lightens background load when a game or editor (DaVinci, Premiere, etc.) opens, and restores on exit — never touches Power Plan, voltage, or fans.</div>
+              </div>
+            </div>
+            <div class="sf-actions">
+              <button type="button" class="btn-outline-warn sm hidden" id="smartFocusRevertBtn" data-i18n="sf_revert_now">Restore Now</button>
+              <button type="button" class="btn-secondary sm" id="smartFocusConfigBtn" data-i18n="sf_configure">Configure</button>
+              <button type="button" class="btn-primary sm" id="smartFocusToggleBtn"></button>
+            </div>
+          </div>
+
           <div class="modes-grid" id="capsuleCardsList"></div>
           <div class="delta-banner hidden" id="capsuleDeltaCard" aria-live="polite"></div>
         </section>
@@ -629,6 +648,54 @@
         <button type="button" class="btn-secondary" id="uninstModalCloseBtn" data-i18n="btn_close">Close</button>
         <button type="button" class="btn-secondary" id="uninstRescanBtn" data-i18n="uninst_rescan">Rescan Leftovers</button>
         <button type="button" class="btn-danger hidden" id="uninstPurgeBtn" data-i18n="uninst_purge_btn">Delete Permanently</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Smart Auto Performance (Smart Focus) Rules & Custom Apps -->
+  <dialog id="smartFocusModal" class="app-dialog" closedby="any" aria-labelledby="sfModalTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h1 id="sfModalTitle" data-i18n="sf_modal_title">Smart Auto Performance</h1>
+          <div class="muted sm" data-i18n="sf_modal_sub">Game &amp; creative app detection with automatic safe revert</div>
+        </div>
+        <span class="badge-pill ok" id="sfModalBadge"></span>
+      </div>
+      <div class="dialog-body settings-stack">
+        <div class="notice-bar ok" data-i18n="sf_safety_note">Power Plan, voltage, and BIOS fan curves are never modified. Game executables are never altered (Anti-Cheat safe).</div>
+
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="sf_mode_label">Trigger Behavior</strong>
+            <div class="muted sm" data-i18n="sf_mode_sub">Apply automatically when detected or ask first.</div>
+          </div>
+          <select class="auto-cap-select" id="sfModeSelect" aria-label="Trigger Behavior">
+            <option value="auto" data-i18n="sf_mode_auto">Auto Apply (Recommended)</option>
+            <option value="suggest" data-i18n="sf_mode_suggest">Suggest Only</option>
+          </select>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong data-i18n="sf_autorevert_title">Auto-Restore on Exit</strong>
+            <div class="muted sm" data-i18n="sf_autorevert_sub">Restore desktop effects &amp; background priority 12s after the app closes.</div>
+          </div>
+          <input type="checkbox" class="std-check" id="sfAutoRevertChk" checked aria-label="Auto-Restore">
+        </div>
+
+        <div class="settings-card-block">
+          <strong data-i18n="sf_custom_title">Custom Tracked Apps (.exe)</strong>
+          <div class="muted sm" data-i18n="sf_custom_sub">Popular games &amp; editors (Valorant, CS2, DaVinci Resolve, Premiere, Blender...) are built-in. Add extra .exe names below:</div>
+          <div class="inline-form">
+            <input type="text" class="std-input" id="sfCustomAppInput" placeholder="Resolve.exe / MyGame.exe" autocomplete="off">
+            <button type="button" class="btn-secondary sm" id="sfAddCustomAppBtn" data-i18n="sf_custom_add">Add</button>
+          </div>
+          <div class="sf-chips" id="sfCustomAppsList"></div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary" id="sfModalCloseBtn" data-i18n="btn_done">Done</button>
       </div>
     </div>
   </dialog>
