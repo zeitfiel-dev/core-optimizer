@@ -109,37 +109,29 @@
           </article>
         </div>
 
-        <!-- Band 2: Performance Modes (3 Clean Modes + Restore Original) -->
+        <!-- Band 2: Performance Modes (Unified Smart Auto + 3 Clean Cards) -->
         <section class="surface-card modes-section">
           <div class="section-head">
             <div>
               <h2 data-i18n="modes_title">Performance Modes</h2>
-              <p class="muted sm" data-i18n="modes_sub">Every change is previewed for your approval first and backed up automatically.</p>
+              <p class="muted sm" data-i18n="modes_sub">Dynamically optimizes system resources to match the real-time demands of your active apps and games, or pick a mode manually — zero Power Plan, voltage, or fan changes.</p>
             </div>
             <div class="head-actions">
+              <div class="sf-header-cluster">
+                <button type="button" class="btn-primary sm" id="smartFocusToggleBtn">
+                  <i data-ci="zap"></i>
+                  <span id="smartFocusToggleLabel"></span>
+                </button>
+                <button type="button" class="icon-btn sm" id="smartFocusConfigBtn" title="Configure" aria-label="Configure">
+                  <i data-ci="sliders"></i>
+                </button>
+              </div>
+              <button type="button" class="btn-outline-warn sm hidden" id="smartFocusRevertBtn" data-i18n="sf_revert_now">Restore Now</button>
               <span class="badge-pill hidden" id="activeModeBadge"></span>
               <button type="button" class="btn-outline-warn hidden" id="restoreOriginalBtn">
                 <i data-ci="history"></i>
                 <span data-i18n="btn_restore_original">Restore Original</span>
               </button>
-            </div>
-          </div>
-          <!-- Smart Focus (Auto-Performance without touching Power Plan / Voltage / Fans) -->
-          <div class="smart-focus-bar" id="smartFocusBar">
-            <div class="sf-left">
-              <span class="sf-ico"><i data-ci="zap"></i></span>
-              <div class="sf-copy">
-                <div class="sf-title-row">
-                  <strong data-i18n="sf_title">Smart Auto Performance</strong>
-                  <span class="badge-pill" id="smartFocusStatusPill"></span>
-                </div>
-                <div class="muted sm" id="smartFocusSub" data-i18n="sf_sub">Dynamically optimizes system resources to match the real-time demands of your active apps and games, then seamlessly restores defaults when you finish.</div>
-              </div>
-            </div>
-            <div class="sf-actions">
-              <button type="button" class="btn-outline-warn sm hidden" id="smartFocusRevertBtn" data-i18n="sf_revert_now">Restore Now</button>
-              <button type="button" class="btn-secondary sm" id="smartFocusConfigBtn" data-i18n="sf_configure">Configure</button>
-              <button type="button" class="btn-primary sm" id="smartFocusToggleBtn"></button>
             </div>
           </div>
 

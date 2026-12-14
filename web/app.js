@@ -57,8 +57,10 @@
       no_issues: 'No urgent issues',
 
       modes_title: 'Performance Modes',
-      modes_sub: 'Zero Power Plan, voltage, or fan changes — every tweak is previewed and backed up automatically.',
+      modes_sub: 'Auto-adapts resources to your active apps and games, or choose a mode manually — zero Power Plan, voltage, or fan changes.',
       sf_title: 'Smart Auto Performance',
+      sf_pill_on: 'Smart Auto: On',
+      sf_pill_off: 'Smart Auto: Off',
       sf_sub: 'Dynamically optimizes system resources to match the real-time demands of your active apps and games, then seamlessly restores defaults when you finish.',
       sf_watching: 'Watching',
       sf_active_app: 'Focused: {app}',
@@ -468,8 +470,10 @@
       no_issues: 'Acil sorun yok',
 
       modes_title: 'Performans Modları',
-      modes_sub: 'Güç Planı, voltaj ve fan eğrilerine dokunmaz — her değişiklik onayınızla uygulanır ve yedeklenir.',
+      modes_sub: 'Aktif uygulama ve oyunlarınıza göre sistemi otomatik yönetir veya elle seçebilirsiniz — güç planına, voltaja ve fanlara dokunmaz.',
       sf_title: 'Akıllı Otomatik Performans',
+      sf_pill_on: 'Akıllı Otomatik: Açık',
+      sf_pill_off: 'Akıllı Otomatik: Kapalı',
       sf_sub: 'Aktif olarak kullandığınız uygulama ve oyunların anlık kaynak ihtiyacına göre sistemi otomatik optimize eder; işiniz bittiğinde tüm ayarları sessizce eski haline döndürür.',
       sf_watching: 'İzleniyor',
       sf_active_app: 'Odakta: {app}',
@@ -879,8 +883,10 @@
       no_issues: 'Aucun problème urgent',
 
       modes_title: 'Modes de performance',
-      modes_sub: 'Ne touche jamais au plan d’alimentation, à la tension ni aux ventilateurs — chaque réglage est sauvegardé.',
+      modes_sub: 'Adapte automatiquement les ressources à vos applis et jeux actifs, ou choisissez un mode — sans toucher à l’alimentation ni aux ventilateurs.',
       sf_title: 'Performance automatique intelligente',
+      sf_pill_on: 'Auto intelligent : Activé',
+      sf_pill_off: 'Auto intelligent : Désactivé',
       sf_sub: 'Optimise dynamiquement les ressources système selon les besoins réels de vos applications et jeux actifs, puis rétablit tout automatiquement à la fermeture.',
       sf_watching: 'Surveillance',
       sf_active_app: 'Actif : {app}',
@@ -1289,8 +1295,10 @@
       no_issues: 'Срочных проблем нет',
 
       modes_title: 'Режимы производительности',
-      modes_sub: 'Не меняет схему питания, напряжение и вентиляторы — каждое изменение подтверждается и резервируется.',
+      modes_sub: 'Автоматически подстраивает ресурсы под активные игры и приложения или выбирается вручную — без изменения питания и вентиляторов.',
       sf_title: 'Умная автопроизводительность',
+      sf_pill_on: 'Авторежим: Вкл.',
+      sf_pill_off: 'Авторежим: Выкл.',
       sf_sub: 'Динамически подстраивает ресурсы системы под текущие задачи активных приложений и игр, а после завершения плавно возвращает исходное состояние.',
       sf_watching: 'Мониторинг',
       sf_active_app: 'Фокус: {app}',
@@ -1699,8 +1707,10 @@
       no_issues: '暂无紧急问题',
 
       modes_title: '性能模式',
-      modes_sub: '绝不修改电源计划、电压或风扇曲线 — 每项更改均先确认并自动备份。',
+      modes_sub: '根据当前运行的应用与游戏自动调配资源，也可手动切换 — 绝不修改电源计划、电压或风扇。',
       sf_title: '智能自动性能',
+      sf_pill_on: '智能自动：开启',
+      sf_pill_off: '智能自动：关闭',
       sf_sub: '根据当前运行应用与游戏的实时需求动态优化系统资源，结束后自动恢复默认状态，全程无感且安全。',
       sf_watching: '监测中',
       sf_active_app: '聚焦中：{app}',
@@ -2523,8 +2533,9 @@
 
     const badge = $('activeModeBadge');
     if (badge) {
+      const acOn = Boolean(state.autoCapsule && state.autoCapsule.enabled);
       const cap = (state.capsules || []).find((c) => c.capsule_id === state.activeCapsuleId);
-      if (cap && state.activeCapsuleId) {
+      if (!acOn && cap && state.activeCapsuleId) {
         badge.textContent = t('mode_active_pill', { name: cap.title });
         badge.className = 'badge-pill blue';
       } else {
@@ -2547,28 +2558,30 @@
   }
 
   function renderSmartFocus() {
-    const bar = $('smartFocusBar');
-    const pill = $('smartFocusStatusPill');
     const toggleBtn = $('smartFocusToggleBtn');
+    const toggleLbl = $('smartFocusToggleLabel');
+    const cfgBtn = $('smartFocusConfigBtn');
     const revertBtn = $('smartFocusRevertBtn');
-    if (!bar || !pill || !toggleBtn) return;
+    if (!toggleBtn) return;
     const ac = state.autoCapsule || { enabled: false, mode: 'auto', revert_enabled: true };
     const isOn = Boolean(ac.enabled);
     const hasActiveTrigger = Boolean(ac.active_snapshot_id && ac.trigger_app);
-    bar.classList.toggle('is-on', isOn || hasActiveTrigger);
-    if (hasActiveTrigger) {
-      pill.textContent = t('sf_active_app', { app: ac.trigger_app });
-      pill.className = 'badge-pill ok';
-    } else if (isOn) {
-      pill.textContent = t('sf_watching');
-      pill.className = 'badge-pill blue';
+    const labelText = hasActiveTrigger
+      ? t('sf_active_app', { app: ac.trigger_app })
+      : isOn ? t('sf_pill_on') : t('sf_pill_off');
+    if (toggleLbl) {
+      toggleLbl.textContent = labelText;
     } else {
-      pill.textContent = t('sf_off_badge');
-      pill.className = 'badge-pill';
+      toggleBtn.textContent = labelText;
     }
-    toggleBtn.textContent = isOn ? t('guard_on') : t('guard_off');
-    toggleBtn.className = isOn ? 'btn-primary sm' : 'btn-secondary sm';
+    toggleBtn.className = (isOn || hasActiveTrigger) ? 'btn-primary sm' : 'btn-secondary sm';
+    toggleBtn.title = t('sf_sub');
+    if (cfgBtn) {
+      cfgBtn.title = t('sf_configure');
+      cfgBtn.setAttribute('aria-label', t('sf_configure'));
+    }
     if (revertBtn) revertBtn.classList.toggle('hidden', !hasActiveTrigger);
+    renderRestoreOriginalVisibility();
   }
 
   function renderSmartFocusCustomApps() {

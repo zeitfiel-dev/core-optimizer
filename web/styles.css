@@ -721,61 +721,15 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 .kpi-meter-fill.is-bad { background: var(--bad); }
 
 /* 3 Performance Modes */
-/* Smart Focus Auto-Performance Bar */
-.smart-focus-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 15px;
-  margin-bottom: 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--glass-sub-fill);
-  box-shadow: var(--card-inset);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-.smart-focus-bar.is-on {
-  border-color: var(--accent-border);
-  box-shadow: var(--card-inset), 0 0 0 1px var(--accent-soft);
-}
-.sf-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-.sf-ico {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent-bright);
+/* Smart Focus Inline Header Cluster + Modal Custom App Chips */
+.sf-header-cluster {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: 6px;
 }
-.sf-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.sf-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.sf-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
+.icon-btn.sm {
+  width: 31px;
+  height: 31px;
 }
 .sf-chips {
   display: flex;
