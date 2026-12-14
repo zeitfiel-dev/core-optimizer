@@ -928,6 +928,11 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
   background: var(--bg-subtle);
 }
 .finding-row:hover, .list-row:hover { border-color: var(--border-strong); }
+.list-row.is-resolved {
+  border-color: var(--good-border);
+  background: var(--good-soft);
+  opacity: 0.88;
+}
 .row-main {
   min-width: 0;
   flex: 1;

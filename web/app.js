@@ -59,14 +59,14 @@
       modes_title: 'Performance Modes',
       modes_sub: 'Zero Power Plan, voltage, or fan changes — every tweak is previewed and backed up automatically.',
       sf_title: 'Smart Auto Performance',
-      sf_sub: 'Automatically lightens background load when a game or editor (DaVinci, Premiere, etc.) opens, and restores on exit — never touches Power Plan, voltage, or fans.',
+      sf_sub: 'Dynamically optimizes system resources to match the real-time demands of your active apps and games, then seamlessly restores defaults when you finish.',
       sf_watching: 'Watching',
       sf_active_app: 'Focused: {app}',
       sf_off_badge: 'Off',
       sf_configure: 'Configure',
       sf_revert_now: 'Restore Now',
       sf_modal_title: 'Smart Auto Performance',
-      sf_modal_sub: 'Game & creative app detection with automatic safe revert',
+      sf_modal_sub: 'Workload-aware real-time resource focus with automatic restore',
       sf_safety_note: 'Power Plan, voltage, and BIOS fan curves are never modified. Game executables are never altered (Anti-Cheat safe).',
       sf_mode_label: 'Trigger Behavior',
       sf_mode_sub: 'Apply automatically when detected or ask first.',
@@ -75,7 +75,7 @@
       sf_autorevert_title: 'Auto-Restore on Exit',
       sf_autorevert_sub: 'Restore desktop effects & background priority 12s after the app closes.',
       sf_custom_title: 'Custom Tracked Apps (.exe)',
-      sf_custom_sub: 'Popular games & editors (Valorant, CS2, DaVinci Resolve, Premiere, Blender...) are built-in. Add extra .exe names below:',
+      sf_custom_sub: 'Games and resource-intensive applications are recognized automatically. Optionally add custom executable (.exe) names below:',
       sf_custom_add: 'Add',
       sf_saved_toast: 'Smart Auto Performance updated.',
       mode_active_pill: 'Active: {name}',
@@ -329,6 +329,8 @@
       stutter_btn_fix: 'Inspect & Fix',
       stutter_modal_fixes_title: '1-Click Fix Options',
       stutter_modal_apply: 'Apply Selected Fixes',
+      stutter_modal_applied: 'Applied ✓',
+      stutter_resolved_badge: 'Resolved ✓',
       stutter_modal_running: 'Applying...',
       stutter_modal_raw_log: 'Show raw Windows event log ({n})',
       stutter_modal_done: 'Completed {n} fix action(s).',
@@ -462,14 +464,14 @@
       modes_title: 'Performans Modları',
       modes_sub: 'Güç Planı, voltaj ve fan eğrilerine dokunmaz — her değişiklik onayınızla uygulanır ve yedeklenir.',
       sf_title: 'Akıllı Otomatik Performans',
-      sf_sub: 'Oyun veya kurgu uygulaması (DaVinci, Premiere vb.) açılınca arka plan yükünü otomatik hafifletir, kapanınca normale döner — güç planına, voltaja ve fanlara dokunmaz.',
+      sf_sub: 'Aktif olarak kullandığınız uygulama ve oyunların anlık kaynak ihtiyacına göre sistemi otomatik optimize eder; işiniz bittiğinde tüm ayarları sessizce eski haline döndürür.',
       sf_watching: 'İzleniyor',
       sf_active_app: 'Odakta: {app}',
       sf_off_badge: 'Kapalı',
       sf_configure: 'Ayarla',
       sf_revert_now: 'Şimdi Geri Al',
       sf_modal_title: 'Akıllı Otomatik Performans',
-      sf_modal_sub: 'Oyun ve kurgu uygulaması algılama + güvenli otomatik geri dönüş',
+      sf_modal_sub: 'Çalışma yüküne duyarlı gerçek zamanlı kaynak odaklama ve otomatik geri dönüş',
       sf_safety_note: 'Güç Planı, voltaj ve BIOS fan eğrileri asla değiştirilmez. Oyun süreçlerine dokunulmaz (Anti-Cheat güvenli).',
       sf_mode_label: 'Tetikleme Davranışı',
       sf_mode_sub: 'Algılandığında otomatik uygula veya önce öner.',
@@ -478,7 +480,7 @@
       sf_autorevert_title: 'Çıkışta Otomatik Geri Dön',
       sf_autorevert_sub: 'Uygulama kapandıktan 12 sn sonra masaüstü efektleri ve öncelikleri normale döndürür.',
       sf_custom_title: 'Özel Takip Edilecek Uygulamalar (.exe)',
-      sf_custom_sub: 'Popüler oyunlar ve kurgu araçları (Valorant, CS2, DaVinci Resolve, Premiere, Blender...) hazır tanımlıdır. Ekstra .exe ekleyebilirsiniz:',
+      sf_custom_sub: 'Oyunlar ve yüksek kaynak gerektiren uygulamalar otomatik tanınır. Dilerseniz önceliklendirmek istediğiniz ek uygulama (.exe) adlarını aşağıdan ekleyebilirsiniz:',
       sf_custom_add: 'Ekle',
       sf_saved_toast: 'Akıllı Otomatik Performans güncellendi.',
       mode_active_pill: 'Aktif: {name}',
@@ -732,6 +734,8 @@
       stutter_btn_fix: 'İncele ve Çöz',
       stutter_modal_fixes_title: 'Tek Tıkla Çözüm Seçenekleri',
       stutter_modal_apply: 'Seçili Çözümleri Uygula',
+      stutter_modal_applied: 'Uygulandı ✓',
+      stutter_resolved_badge: 'Çözüldü ✓',
       stutter_modal_running: 'Uygulanıyor...',
       stutter_modal_raw_log: 'Ham Windows olay kaydını göster ({n})',
       stutter_modal_done: '{n} çözüm adımı tamamlandı.',
@@ -865,14 +869,14 @@
       modes_title: 'Modes de performance',
       modes_sub: 'Ne touche jamais au plan d’alimentation, à la tension ni aux ventilateurs — chaque réglage est sauvegardé.',
       sf_title: 'Performance automatique intelligente',
-      sf_sub: 'Allège automatiquement l’arrière-plan à l’ouverture d’un jeu ou logiciel créatif (DaVinci, Premiere…) et rétablit à la fermeture — sans toucher au plan d’alimentation ni aux ventilateurs.',
+      sf_sub: 'Optimise dynamiquement les ressources système selon les besoins réels de vos applications et jeux actifs, puis rétablit tout automatiquement à la fermeture.',
       sf_watching: 'Surveillance',
       sf_active_app: 'Actif : {app}',
       sf_off_badge: 'Désactivé',
       sf_configure: 'Configurer',
       sf_revert_now: 'Rétablir maintenant',
       sf_modal_title: 'Performance automatique intelligente',
-      sf_modal_sub: 'Détection des jeux et logiciels créatifs avec retour automatique sûr',
+      sf_modal_sub: 'Priorisation intelligente en temps réel avec retour automatique',
       sf_safety_note: 'Le plan d’alimentation, la tension et les courbes BIOS des ventilateurs ne sont jamais modifiés. Les jeux ne sont pas altérés (sûr Anti-Cheat).',
       sf_mode_label: 'Comportement',
       sf_mode_sub: 'Appliquer automatiquement dès détection ou proposer d’abord.',
@@ -881,7 +885,7 @@
       sf_autorevert_title: 'Retour automatique à la fermeture',
       sf_autorevert_sub: 'Rétablit effets et priorités 12 s après la fermeture de l’application.',
       sf_custom_title: 'Applications personnalisées (.exe)',
-      sf_custom_sub: 'Jeux et éditeurs populaires (Valorant, CS2, DaVinci Resolve, Premiere, Blender…) inclus. Ajoutez d’autres .exe :',
+      sf_custom_sub: 'Les jeux et applications exigeantes sont détectés automatiquement. Ajoutez si besoin des exécutables (.exe) personnalisés ci-dessous :',
       sf_custom_add: 'Ajouter',
       sf_saved_toast: 'Performance automatique mise à jour.',
       mode_active_pill: 'Actif : {name}',
@@ -1134,6 +1138,8 @@
       stutter_btn_fix: 'Inspecter et corriger',
       stutter_modal_fixes_title: 'Correctifs en 1 clic',
       stutter_modal_apply: 'Appliquer les correctifs',
+      stutter_modal_applied: 'Appliqué ✓',
+      stutter_resolved_badge: 'Résolu ✓',
       stutter_modal_running: 'Application...',
       stutter_modal_raw_log: 'Afficher le journal brut Windows ({n})',
       stutter_modal_done: '{n} action(s) de correction terminée(s).',
@@ -1267,14 +1273,14 @@
       modes_title: 'Режимы производительности',
       modes_sub: 'Не меняет схему питания, напряжение и вентиляторы — каждое изменение подтверждается и резервируется.',
       sf_title: 'Умная автопроизводительность',
-      sf_sub: 'Автоматически снижает фоновую нагрузку при запуске игры или редактора (DaVinci, Premiere и др.) и возвращает всё при выходе — без изменения схемы питания и вентиляторов.',
+      sf_sub: 'Динамически подстраивает ресурсы системы под текущие задачи активных приложений и игр, а после завершения плавно возвращает исходное состояние.',
       sf_watching: 'Мониторинг',
       sf_active_app: 'Фокус: {app}',
       sf_off_badge: 'Выкл.',
       sf_configure: 'Настроить',
       sf_revert_now: 'Вернуть сейчас',
       sf_modal_title: 'Умная автопроизводительность',
-      sf_modal_sub: 'Распознавание игр и творческих программ с безопасным автооткатом',
+      sf_modal_sub: 'Интеллектуальное распределение ресурсов в реальном времени с автовозвратом',
       sf_safety_note: 'Схема питания, напряжение и кривые вентиляторов BIOS никогда не изменяются. Процессы игр не затрагиваются (безопасно для античита).',
       sf_mode_label: 'Режим срабатывания',
       sf_mode_sub: 'Применять автоматически при запуске или сначала предлагать.',
@@ -1283,7 +1289,7 @@
       sf_autorevert_title: 'Автовозврат при закрытии',
       sf_autorevert_sub: 'Возвращает эффекты рабочего стола и приоритеты через 12 с после выхода.',
       sf_custom_title: 'Свои отслеживаемые программы (.exe)',
-      sf_custom_sub: 'Популярные игры и редакторы (Valorant, CS2, DaVinci Resolve, Premiere, Blender…) уже встроены. Добавьте свои .exe:',
+      sf_custom_sub: 'Игры и ресурсоёмкие приложения распознаются автоматически. При желании добавьте свои исполняемые файлы (.exe) ниже:',
       sf_custom_add: 'Добавить',
       sf_saved_toast: 'Умная автопроизводительность обновлена.',
       mode_active_pill: 'Активен: {name}',
@@ -1536,6 +1542,8 @@
       stutter_btn_fix: 'Проверить и исправить',
       stutter_modal_fixes_title: 'Исправления в 1 клик',
       stutter_modal_apply: 'Применить выбранные',
+      stutter_modal_applied: 'Применено ✓',
+      stutter_resolved_badge: 'Решено ✓',
       stutter_modal_running: 'Применение...',
       stutter_modal_raw_log: 'Показать исходный журнал Windows ({n})',
       stutter_modal_done: 'Выполнено исправлений: {n}.',
@@ -1669,14 +1677,14 @@
       modes_title: '性能模式',
       modes_sub: '绝不修改电源计划、电压或风扇曲线 — 每项更改均先确认并自动备份。',
       sf_title: '智能自动性能',
-      sf_sub: '检测到游戏或剪辑软件（DaVinci、Premiere 等）启动时自动减轻后台负载，退出后自动恢复 — 绝不触碰电源计划、电压或风扇。',
+      sf_sub: '根据当前运行应用与游戏的实时需求动态优化系统资源，结束后自动恢复默认状态，全程无感且安全。',
       sf_watching: '监测中',
       sf_active_app: '聚焦中：{app}',
       sf_off_badge: '已关闭',
       sf_configure: '配置',
       sf_revert_now: '立即恢复',
       sf_modal_title: '智能自动性能',
-      sf_modal_sub: '自动识别游戏与创作软件并在退出时安全还原',
+      sf_modal_sub: '按负载智能实时分配资源并自动恢复',
       sf_safety_note: '绝不修改电源计划、电压及 BIOS 风扇曲线，也不修改游戏进程（反作弊安全）。',
       sf_mode_label: '触发方式',
       sf_mode_sub: '检测到目标应用时自动应用，或仅弹出建议。',
@@ -1685,7 +1693,7 @@
       sf_autorevert_title: '退出时自动还原',
       sf_autorevert_sub: '应用关闭 12 秒后自动恢复桌面特效与后台优先级。',
       sf_custom_title: '自定义追踪应用 (.exe)',
-      sf_custom_sub: '已内置热门游戏与剪辑软件（Valorant、CS2、DaVinci Resolve、Premiere、Blender 等），可在下方添加其他 .exe：',
+      sf_custom_sub: '系统会自动识别游戏与高负载应用。您也可以在下方手动添加需要额外关注的可执行文件 (.exe)：',
       sf_custom_add: '添加',
       sf_saved_toast: '智能自动性能设置已更新。',
       mode_active_pill: '当前模式：{name}',
@@ -1938,6 +1946,8 @@
       stutter_btn_fix: '查看并修复',
       stutter_modal_fixes_title: '一键修复选项',
       stutter_modal_apply: '应用所选修复',
+      stutter_modal_applied: '已应用 ✓',
+      stutter_resolved_badge: '已解决 ✓',
       stutter_modal_running: '正在应用...',
       stutter_modal_raw_log: '显示原始 Windows 事件日志 ({n})',
       stutter_modal_done: '已完成 {n} 项修复操作。',
@@ -2057,6 +2067,14 @@
     ecoqos: null,
     autoCapsule: null,
     customApps: [],
+    resolvedIncidents: (() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('coreopt_resolved_incidents') || '[]');
+        return new Set(Array.isArray(raw) ? raw : []);
+      } catch (_) {
+        return new Set();
+      }
+    })(),
     dnsStatus: null,
     dnsBench: null,
     netQuality: null,
@@ -4377,16 +4395,34 @@
     ];
   }
 
+  function incidentResolvedKey(inc) {
+    return `${inc.incident_id || ''}::${inc.last_seen || ''}`;
+  }
+  function isIncidentResolved(inc) {
+    return state.resolvedIncidents && state.resolvedIncidents.has(incidentResolvedKey(inc));
+  }
+  function markIncidentResolved(inc) {
+    if (!state.resolvedIncidents) state.resolvedIncidents = new Set();
+    state.resolvedIncidents.add(incidentResolvedKey(inc));
+    try {
+      const arr = Array.from(state.resolvedIncidents).slice(-60);
+      localStorage.setItem('coreopt_resolved_incidents', JSON.stringify(arr));
+    } catch (_) {}
+  }
+
   function openIncidentFixModal(inc) {
     const dlg = $('aiModal');
     const stream = $('aiModalStream');
     const runBtn = $('aiModalRunBtn');
     if (!dlg || !stream || !runBtn) return;
 
-    const sevLbl = inc.severity === 'critical'
-      ? t('stutter_sev_crit')
-      : inc.severity === 'warn' ? t('stutter_sev_warn') : t('stutter_sev_info');
-    const sevCls = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
+    const alreadyResolved = isIncidentResolved(inc);
+    const sevLbl = alreadyResolved
+      ? t('stutter_resolved_badge')
+      : inc.severity === 'critical'
+        ? t('stutter_sev_crit')
+        : inc.severity === 'warn' ? t('stutter_sev_warn') : t('stutter_sev_info');
+    const sevCls = alreadyResolved ? 'ok' : (inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue');
 
     $('aiModalTitle').textContent = inc.title || t('tool_stutter');
     $('aiModalSub').textContent = `${inc.category_label} • ${inc.log_name} Event ${inc.event_id} • ×${inc.count} • ${inc.last_seen}`;
@@ -4426,12 +4462,19 @@
         <div class="stack-sm hidden" id="incFixResults"></div>
       </div>`;
 
+    let appliedInSession = false;
     const syncBtn = () => {
       const n = stream.querySelectorAll('.inc-fix-chk:checked').length;
+      if (appliedInSession) {
+        appliedInSession = false;
+        runBtn.className = 'btn-primary';
+        runBtn.textContent = t('stutter_modal_apply');
+      }
       runBtn.disabled = n === 0;
     };
     stream.querySelectorAll('.inc-fix-chk').forEach((c) => c.addEventListener('change', syncBtn));
 
+    runBtn.className = 'btn-primary';
     runBtn.textContent = t('stutter_modal_apply');
     runBtn.classList.remove('hidden');
     syncBtn();
@@ -4518,8 +4561,23 @@
       }
 
       renderBackups();
-      runBtn.textContent = t('stutter_modal_apply');
-      runBtn.disabled = false;
+      if (doneCount > 0) {
+        markIncidentResolved(inc);
+        appliedInSession = true;
+        runBtn.className = 'btn-secondary';
+        runBtn.textContent = t('stutter_modal_applied');
+        runBtn.disabled = true;
+        $('aiModalScore').className = 'badge-pill ok';
+        $('aiModalScore').textContent = t('stutter_resolved_badge');
+        const stg = $('toolsStage');
+        const cachedRep = state.toolsCache[`stutter_${state.stutterHours}`];
+        if (stg && cachedRep && state.activeTool === 'stutter') {
+          renderStutterTool(stg, cachedRep);
+        }
+      } else {
+        runBtn.textContent = t('stutter_modal_apply');
+        runBtn.disabled = false;
+      }
       toast(t('stutter_modal_done', { n: doneCount }), 'ok');
 
       if (openModeId) {
@@ -4540,12 +4598,16 @@
     const incidents = rep.incidents || [];
     const incidentsHtml = incidents.length
       ? incidents.map((inc) => {
+          const resolved = isIncidentResolved(inc);
           const badge = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
+          const btnCls = resolved ? 'btn-secondary' : (inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary');
+          const btnTxt = resolved ? t('stutter_resolved_badge') : t('stutter_btn_fix');
           return `
-            <div class="list-row" style="align-items:flex-start;">
+            <div class="list-row ${resolved ? 'is-resolved' : ''}" style="align-items:flex-start;">
               <div class="row-main">
                 <div class="row-title">
                   <span>${esc(inc.title)}</span>
+                  ${resolved ? `<span class="badge-pill ok">${esc(t('stutter_resolved_badge'))}</span>` : ''}
                   <span class="badge-pill ${badge}">${esc(inc.category_label)} ×${inc.count}</span>
                   <span class="muted sm">${esc(inc.last_seen)}</span>
                 </div>
@@ -4555,7 +4617,7 @@
                 </ul>
               </div>
               <div class="row-actions">
-                <button type="button" class="${inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary'} sm" data-inc-fix="${esc(inc.incident_id)}">${esc(t('stutter_btn_fix'))}</button>
+                <button type="button" class="${btnCls} sm" data-inc-fix="${esc(inc.incident_id)}">${esc(btnTxt)}</button>
               </div>
             </div>`;
         }).join('')
