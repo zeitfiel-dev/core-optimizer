@@ -331,6 +331,12 @@
       stutter_modal_apply: 'Apply Selected Fixes',
       stutter_modal_applied: 'Applied ✓',
       stutter_resolved_badge: 'Resolved ✓',
+      stutter_tab_active: 'Active Issues ({n})',
+      stutter_tab_resolved: 'Resolved ({n})',
+      stutter_all_resolved: 'All detected issues have been resolved ✓',
+      stutter_resolved_empty: 'No resolved issues yet.',
+      stutter_btn_reopen: 'Move Back to Active',
+      stutter_resolved_at: 'Resolved: {ts}',
       stutter_modal_running: 'Applying...',
       stutter_modal_raw_log: 'Show raw Windows event log ({n})',
       stutter_modal_done: 'Completed {n} fix action(s).',
@@ -736,6 +742,12 @@
       stutter_modal_apply: 'Seçili Çözümleri Uygula',
       stutter_modal_applied: 'Uygulandı ✓',
       stutter_resolved_badge: 'Çözüldü ✓',
+      stutter_tab_active: 'Aktif Sorunlar ({n})',
+      stutter_tab_resolved: 'Çözülenler ({n})',
+      stutter_all_resolved: 'Tespit edilen tüm sorunlar çözüldü ✓',
+      stutter_resolved_empty: 'Henüz çözülen bir sorun yok.',
+      stutter_btn_reopen: 'Aktife Geri Al',
+      stutter_resolved_at: 'Çözülme: {ts}',
       stutter_modal_running: 'Uygulanıyor...',
       stutter_modal_raw_log: 'Ham Windows olay kaydını göster ({n})',
       stutter_modal_done: '{n} çözüm adımı tamamlandı.',
@@ -1140,6 +1152,12 @@
       stutter_modal_apply: 'Appliquer les correctifs',
       stutter_modal_applied: 'Appliqué ✓',
       stutter_resolved_badge: 'Résolu ✓',
+      stutter_tab_active: 'Problèmes actifs ({n})',
+      stutter_tab_resolved: 'Résolus ({n})',
+      stutter_all_resolved: 'Tous les problèmes détectés ont été résolus ✓',
+      stutter_resolved_empty: 'Aucun problème résolu pour le moment.',
+      stutter_btn_reopen: 'Remettre en actif',
+      stutter_resolved_at: 'Résolu le : {ts}',
       stutter_modal_running: 'Application...',
       stutter_modal_raw_log: 'Afficher le journal brut Windows ({n})',
       stutter_modal_done: '{n} action(s) de correction terminée(s).',
@@ -1544,6 +1562,12 @@
       stutter_modal_apply: 'Применить выбранные',
       stutter_modal_applied: 'Применено ✓',
       stutter_resolved_badge: 'Решено ✓',
+      stutter_tab_active: 'Активные проблемы ({n})',
+      stutter_tab_resolved: 'Решённые ({n})',
+      stutter_all_resolved: 'Все обнаруженные проблемы решены ✓',
+      stutter_resolved_empty: 'Решённых проблем пока нет.',
+      stutter_btn_reopen: 'Вернуть в активные',
+      stutter_resolved_at: 'Решено: {ts}',
       stutter_modal_running: 'Применение...',
       stutter_modal_raw_log: 'Показать исходный журнал Windows ({n})',
       stutter_modal_done: 'Выполнено исправлений: {n}.',
@@ -1948,6 +1972,12 @@
       stutter_modal_apply: '应用所选修复',
       stutter_modal_applied: '已应用 ✓',
       stutter_resolved_badge: '已解决 ✓',
+      stutter_tab_active: '待处理问题 ({n})',
+      stutter_tab_resolved: '已解决 ({n})',
+      stutter_all_resolved: '检测到的所有问题均已解决 ✓',
+      stutter_resolved_empty: '暂无已解决的问题。',
+      stutter_btn_reopen: '移回待处理',
+      stutter_resolved_at: '解决时间：{ts}',
       stutter_modal_running: '正在应用...',
       stutter_modal_raw_log: '显示原始 Windows 事件日志 ({n})',
       stutter_modal_done: '已完成 {n} 项修复操作。',
@@ -2067,14 +2097,8 @@
     ecoqos: null,
     autoCapsule: null,
     customApps: [],
-    resolvedIncidents: (() => {
-      try {
-        const raw = JSON.parse(localStorage.getItem('coreopt_resolved_incidents') || '[]');
-        return new Set(Array.isArray(raw) ? raw : []);
-      } catch (_) {
-        return new Set();
-      }
-    })(),
+    stutterTab: 'active',
+    resolvedIncidents: [],
     dnsStatus: null,
     dnsBench: null,
     netQuality: null,
@@ -4399,15 +4423,36 @@
     return `${inc.incident_id || ''}::${inc.last_seen || ''}`;
   }
   function isIncidentResolved(inc) {
-    return state.resolvedIncidents && state.resolvedIncidents.has(incidentResolvedKey(inc));
+    const k = incidentResolvedKey(inc);
+    return (state.resolvedIncidents || []).some((r) => r && r.key === k);
   }
-  function markIncidentResolved(inc) {
-    if (!state.resolvedIncidents) state.resolvedIncidents = new Set();
-    state.resolvedIncidents.add(incidentResolvedKey(inc));
+  async function markIncidentResolved(inc, summaryText = '') {
+    const key = incidentResolvedKey(inc);
+    const localEntry = {
+      key,
+      incident_id: inc.incident_id || '',
+      title: inc.title || '',
+      category_label: inc.category_label || '',
+      last_seen: inc.last_seen || '',
+      actions_summary: summaryText || '',
+      resolved_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    };
+    state.resolvedIncidents = [
+      localEntry,
+      ...(state.resolvedIncidents || []).filter((r) => r && r.key !== key),
+    ];
     try {
-      const arr = Array.from(state.resolvedIncidents).slice(-60);
-      localStorage.setItem('coreopt_resolved_incidents', JSON.stringify(arr));
+      const r = await api('/api/tools/stutter/resolve', {
+        method: 'POST',
+        body: localEntry,
+      });
+      if (Array.isArray(r.resolved_incidents)) {
+        state.resolvedIncidents = r.resolved_incidents;
+      }
     } catch (_) {}
+    if (state.toolsCache.stutter) {
+      state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
+    }
   }
 
   function openIncidentFixModal(inc) {
@@ -4562,7 +4607,11 @@
 
       renderBackups();
       if (doneCount > 0) {
-        markIncidentResolved(inc);
+        const appliedTitles = chosen
+          .map((fid) => (options.find((o) => o.id === fid) || {}).title || fid)
+          .filter(Boolean)
+          .join(' • ');
+        await markIncidentResolved(inc, appliedTitles);
         appliedInSession = true;
         runBtn.className = 'btn-secondary';
         runBtn.textContent = t('stutter_modal_applied');
@@ -4570,7 +4619,7 @@
         $('aiModalScore').className = 'badge-pill ok';
         $('aiModalScore').textContent = t('stutter_resolved_badge');
         const stg = $('toolsStage');
-        const cachedRep = state.toolsCache[`stutter_${state.stutterHours}`];
+        const cachedRep = state.toolsCache.stutter;
         if (stg && cachedRep && state.activeTool === 'stutter') {
           renderStutterTool(stg, cachedRep);
         }
@@ -4593,35 +4642,68 @@
   }
 
   function renderStutterTool(stage, rep) {
+    if (Array.isArray(rep.resolved_incidents)) {
+      state.resolvedIncidents = rep.resolved_incidents;
+    }
     const sc = rep.stability_score ?? 100;
     const scCls = sc >= 85 ? 'is-good' : sc >= 65 ? 'is-warn' : 'is-bad';
-    const incidents = rep.incidents || [];
-    const incidentsHtml = incidents.length
-      ? incidents.map((inc) => {
-          const resolved = isIncidentResolved(inc);
-          const badge = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
-          const btnCls = resolved ? 'btn-secondary' : (inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary');
-          const btnTxt = resolved ? t('stutter_resolved_badge') : t('stutter_btn_fix');
-          return `
-            <div class="list-row ${resolved ? 'is-resolved' : ''}" style="align-items:flex-start;">
+    const allIncidents = rep.incidents || [];
+    const activeIncidents = allIncidents.filter((inc) => !isIncidentResolved(inc));
+    const activeCrit = activeIncidents.filter((inc) => inc.severity === 'critical').length;
+    const activeWarn = activeIncidents.filter((inc) => inc.severity === 'warn').length;
+
+    // Combine currently-resolved incidents + persisted history entries (deduped by key)
+    const resolvedMap = new Map();
+    for (const r of (state.resolvedIncidents || [])) {
+      if (r && r.key) resolvedMap.set(r.key, r);
+    }
+    const resolvedItems = Array.from(resolvedMap.values());
+    const tab = state.stutterTab === 'resolved' ? 'resolved' : 'active';
+
+    let listHtml = '';
+    if (tab === 'active') {
+      listHtml = activeIncidents.length
+        ? activeIncidents.map((inc) => {
+            const badge = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
+            const btnCls = inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary';
+            return `
+              <div class="list-row" style="align-items:flex-start;">
+                <div class="row-main">
+                  <div class="row-title">
+                    <span>${esc(inc.title)}</span>
+                    <span class="badge-pill ${badge}">${esc(inc.category_label)} ×${inc.count}</span>
+                    <span class="muted sm">${esc(inc.last_seen)}</span>
+                  </div>
+                  <ul class="clean-bullets">
+                    <li><strong>${esc(t('stutter_cause'))}:</strong> ${esc(inc.plain_cause)}</li>
+                    <li><strong>${esc(t('stutter_fix'))}:</strong> ${esc(inc.fix_hint)}</li>
+                  </ul>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="${btnCls} sm" data-inc-fix="${esc(inc.incident_id)}">${esc(t('stutter_btn_fix'))}</button>
+                </div>
+              </div>`;
+          }).join('')
+        : `<div class="empty-ok-state"><i data-ci="shield-check"></i><span>${esc(resolvedItems.length ? t('stutter_all_resolved') : t('stutter_none'))}</span></div>`;
+    } else {
+      listHtml = resolvedItems.length
+        ? resolvedItems.map((r) => `
+            <div class="list-row is-resolved" style="align-items:flex-start;">
               <div class="row-main">
                 <div class="row-title">
-                  <span>${esc(inc.title)}</span>
-                  ${resolved ? `<span class="badge-pill ok">${esc(t('stutter_resolved_badge'))}</span>` : ''}
-                  <span class="badge-pill ${badge}">${esc(inc.category_label)} ×${inc.count}</span>
-                  <span class="muted sm">${esc(inc.last_seen)}</span>
+                  <span>${esc(r.title || r.incident_id)}</span>
+                  <span class="badge-pill ok">${esc(t('stutter_resolved_badge'))}</span>
+                  ${r.category_label ? `<span class="badge-pill">${esc(r.category_label)}</span>` : ''}
                 </div>
-                <ul class="clean-bullets">
-                  <li><strong>${esc(t('stutter_cause'))}:</strong> ${esc(inc.plain_cause)}</li>
-                  <li><strong>${esc(t('stutter_fix'))}:</strong> ${esc(inc.fix_hint)}</li>
-                </ul>
+                <div class="muted sm">${esc(t('stutter_resolved_at', { ts: r.resolved_at || r.last_seen || '' }))}</div>
+                ${r.actions_summary ? `<div class="row-sub" style="margin-top:4px;">✓ ${esc(r.actions_summary)}</div>` : ''}
               </div>
               <div class="row-actions">
-                <button type="button" class="${btnCls} sm" data-inc-fix="${esc(inc.incident_id)}">${esc(btnTxt)}</button>
+                <button type="button" class="btn-ghost sm" data-inc-reopen="${esc(r.key)}">${esc(t('stutter_btn_reopen'))}</button>
               </div>
-            </div>`;
-        }).join('')
-      : `<div class="empty-ok-state"><i data-ci="shield-check"></i><span>${esc(t('stutter_none'))}</span></div>`;
+            </div>`).join('')
+        : `<div class="muted sm" style="padding:14px 4px;">${esc(t('stutter_resolved_empty'))}</div>`;
+    }
 
     stage.innerHTML = `
       <div class="stack-md">
@@ -4641,11 +4723,17 @@
         </div>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-label">${esc(t('stutter_score'))}</div><div class="stat-value ${scCls}">${sc}/100</div></div>
-          <div class="stat-card"><div class="stat-label">${esc(t('stutter_critical'))}</div><div class="stat-value">${rep.critical_count ?? 0}</div></div>
-          <div class="stat-card"><div class="stat-label">${esc(t('stutter_warnings'))}</div><div class="stat-value">${rep.warning_count ?? 0}</div></div>
+          <div class="stat-card"><div class="stat-label">${esc(t('stutter_critical'))}</div><div class="stat-value">${activeCrit}</div></div>
+          <div class="stat-card"><div class="stat-label">${esc(t('stutter_warnings'))}</div><div class="stat-value">${activeWarn}</div></div>
           <div class="stat-card"><div class="stat-label">${esc(t('stutter_events'))}</div><div class="stat-value">${rep.total_events_inspected ?? 0}</div></div>
         </div>
-        <div class="clean-list">${incidentsHtml}</div>
+        <div class="row-inline" style="justify-content:space-between;">
+          <div class="seg-group" role="tablist">
+            <button type="button" class="seg-btn ${tab === 'active' ? 'active' : ''}" data-stutter-tab="active">${esc(t('stutter_tab_active', { n: activeIncidents.length }))}</button>
+            <button type="button" class="seg-btn ${tab === 'resolved' ? 'active' : ''}" data-stutter-tab="resolved">${esc(t('stutter_tab_resolved', { n: resolvedItems.length }))}</button>
+          </div>
+        </div>
+        <div class="clean-list">${listHtml}</div>
       </div>`;
     hydrateIcons(stage);
     stage.querySelectorAll('[data-stutter-h]').forEach((b) => {
@@ -4654,12 +4742,33 @@
         loadToolView('stutter', true);
       });
     });
+    stage.querySelectorAll('[data-stutter-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.stutterTab = b.dataset.stutterTab === 'resolved' ? 'resolved' : 'active';
+        renderStutterTool(stage, rep);
+      });
+    });
     const rb = $('stutterRefreshBtn');
     if (rb) rb.addEventListener('click', () => loadToolView('stutter', true));
     stage.querySelectorAll('[data-inc-fix]').forEach((b) => {
       b.addEventListener('click', () => {
-        const inc = incidents.find((x) => x.incident_id === b.dataset.incFix);
+        const inc = allIncidents.find((x) => x.incident_id === b.dataset.incFix);
         if (inc) openIncidentFixModal(inc);
+      });
+    });
+    stage.querySelectorAll('[data-inc-reopen]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const key = b.dataset.incReopen;
+        state.resolvedIncidents = (state.resolvedIncidents || []).filter((r) => r && r.key !== key);
+        if (state.toolsCache.stutter) state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
+        try {
+          const r = await api('/api/tools/stutter/reopen', { method: 'POST', body: { key } });
+          if (Array.isArray(r.resolved_incidents)) {
+            state.resolvedIncidents = r.resolved_incidents;
+            if (state.toolsCache.stutter) state.toolsCache.stutter.resolved_incidents = r.resolved_incidents;
+          }
+        } catch (_) {}
+        renderStutterTool(stage, rep);
       });
     });
   }

@@ -152,6 +152,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/integrity", get(api_tools_integrity))
         .route("/api/tools/drivers", get(api_tools_drivers))
         .route("/api/tools/stutter", get(api_tools_stutter))
+        .route("/api/tools/stutter/resolve", post(api_tools_stutter_resolve))
+        .route("/api/tools/stutter/reopen", post(api_tools_stutter_reopen))
         .route("/api/tools/storage-radar", get(api_tools_storage_radar))
         .route("/api/tools/treemap", get(api_tools_treemap))
         .route("/api/tools/open-path", post(api_tools_open_path))
@@ -763,6 +765,14 @@ async fn api_tools_drivers(
     json_response(StatusCode::OK, payload)
 }
 
+fn load_resolved_incidents_list() -> Vec<Value> {
+    crate::settings_store::load_settings()
+        .get("resolved_incidents")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
 async fn api_tools_stutter(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -780,9 +790,76 @@ async fn api_tools_stutter(
     let rep = tokio::task::spawn_blocking(move || crate::stutter_audit::run_stutter_audit(hours))
         .await
         .expect("stutter audit");
+    let mut payload = serde_json::to_value(rep).unwrap_or_else(|_| json!({}));
+    if let Some(obj) = payload.as_object_mut() {
+        obj.insert("resolved_incidents".into(), json!(load_resolved_incidents_list()));
+    }
+    json_response(StatusCode::OK, payload)
+}
+
+async fn api_tools_stutter_resolve(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let key = body
+        .get("key")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if key.is_empty() {
+        return json_response(StatusCode::BAD_REQUEST, json!({ "ok": false }));
+    }
+    let mut list = load_resolved_incidents_list();
+    list.retain(|x| x.get("key").and_then(Value::as_str) != Some(key.as_str()));
+    let entry = json!({
+        "key": key,
+        "incident_id": body.get("incident_id").and_then(Value::as_str).unwrap_or(""),
+        "title": body.get("title").and_then(Value::as_str).unwrap_or(""),
+        "category_label": body.get("category_label").and_then(Value::as_str).unwrap_or(""),
+        "last_seen": body.get("last_seen").and_then(Value::as_str).unwrap_or(""),
+        "actions_summary": body.get("actions_summary").and_then(Value::as_str).unwrap_or(""),
+        "resolved_at": chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
+    });
+    list.insert(0, entry);
+    list.truncate(60);
+    save_setting("resolved_incidents", json!(list));
     json_response(
         StatusCode::OK,
-        serde_json::to_value(rep).unwrap_or_else(|_| json!({})),
+        json!({ "ok": true, "resolved_incidents": list }),
+    )
+}
+
+async fn api_tools_stutter_reopen(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let key = body
+        .get("key")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let mut list = load_resolved_incidents_list();
+    list.retain(|x| x.get("key").and_then(Value::as_str) != Some(key.as_str()));
+    save_setting("resolved_incidents", json!(list));
+    json_response(
+        StatusCode::OK,
+        json!({ "ok": true, "resolved_incidents": list }),
     )
 }
 
