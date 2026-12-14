@@ -1448,6 +1448,48 @@ dialog.app-dialog {
   overflow: hidden;
 }
 dialog.app-dialog.wide { width: min(720px, 94vw); }
+dialog.app-dialog.compact { width: min(410px, 92vw); }
+.confirm-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 18px;
+}
+.confirm-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--bad-soft);
+  border: 1px solid var(--bad-border);
+  color: var(--bad);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.confirm-copy {
+  min-width: 0;
+  flex: 1;
+}
+.confirm-copy h1 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-main);
+}
+.confirm-copy p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.dialog-footer.confirm-footer {
+  padding: 12px 20px 16px;
+  gap: 10px;
+}
+.dialog-footer.confirm-footer button {
+  min-width: 92px;
+  justify-content: center;
+}
 dialog.app-dialog[open] {
   display: flex;
   flex-direction: column;

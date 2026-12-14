@@ -35,9 +35,8 @@
       btn_check: 'Check',
       btn_enable: 'Enable',
       btn_disable: 'Disable',
-      btn_min_tray: 'Minimize to Tray',
-      btn_restore_exit: 'Restore Original & Exit',
-      btn_exit: 'Exit',
+      btn_yes: 'Yes',
+      btn_no: 'No',
 
       kpi_cpu: 'CPU Load',
       kpi_ram: 'Memory (RAM)',
@@ -312,9 +311,7 @@
       set_diag_sub: 'Export a privacy-redacted system summary.',
 
       exit_title: 'Close Core Optimizer?',
-      exit_sub: 'You can minimize to the system tray or exit completely.',
-      exit_desc: 'Minimize to Tray keeps background monitoring active with zero taskbar clutter.',
-      exit_active_warn: 'A performance mode is currently active. Original Power Plan: {plan}. Choose "Restore Original & Exit" to revert before closing.',
+      exit_desc: 'Are you sure you want to exit the application?',
 
       loading: 'Loading...',
       err_request: 'Request failed. Please try again.',
@@ -448,9 +445,8 @@
       btn_check: 'Kontrol Et',
       btn_enable: 'Etkinleştir',
       btn_disable: 'Devre Dışı Bırak',
-      btn_min_tray: 'Gizli Simgelere Küçült',
-      btn_restore_exit: 'Orijinale Dön ve Çık',
-      btn_exit: 'Çıkış',
+      btn_yes: 'Evet',
+      btn_no: 'Hayır',
 
       kpi_cpu: 'İşlemci (CPU)',
       kpi_ram: 'Bellek (RAM)',
@@ -725,9 +721,7 @@
       set_diag_sub: 'Gizliliği temizlenmiş sistem özeti dışa aktar.',
 
       exit_title: 'Core Optimizer Kapatılsın mı?',
-      exit_sub: 'Bildirim alanına (gizli simgelere) küçültebilir veya tamamen kapatabilirsiniz.',
-      exit_desc: 'Gizli Simgelere Küçült seçeneği, görev çubuğunda görünmeden izlemeyi arka planda sürdürür.',
-      exit_active_warn: 'Şu anda bir performans modu aktif. Orijinal Güç Planınız: {plan}. Kapatmadan önce geri dönmek için "Orijinale Dön ve Çık" seçeneğini kullanın.',
+      exit_desc: 'Uygulamadan çıkmak istediğinize emin misiniz?',
 
       loading: 'Yükleniyor...',
       err_request: 'İşlem başarısız oldu. Lütfen tekrar deneyin.',
@@ -861,9 +855,8 @@
       btn_check: 'Vérifier',
       btn_enable: 'Activer',
       btn_disable: 'Désactiver',
-      btn_min_tray: 'Réduire dans la zone de notification',
-      btn_restore_exit: 'Rétablir et quitter',
-      btn_exit: 'Quitter',
+      btn_yes: 'Oui',
+      btn_no: 'Non',
 
       kpi_cpu: 'Charge CPU',
       kpi_ram: 'Mémoire (RAM)',
@@ -1138,9 +1131,7 @@
       set_diag_sub: 'Exporter un résumé système anonymisé.',
 
       exit_title: 'Fermer Core Optimizer ?',
-      exit_sub: 'Vous pouvez réduire dans la zone de notification ou quitter complètement.',
-      exit_desc: 'Réduire dans la zone de notification garde la surveillance active sans encombrer la barre des tâches.',
-      exit_active_warn: 'Un mode de performance est actuellement actif. Plan d’alimentation d’origine : {plan}. Choisissez « Rétablir et quitter » pour revenir en arrière avant de fermer.',
+      exit_desc: 'Voulez-vous vraiment quitter l’application ?',
 
       loading: 'Chargement...',
       err_request: 'Échec de la requête. Veuillez réessayer.',
@@ -1273,9 +1264,8 @@
       btn_check: 'Проверить',
       btn_enable: 'Включить',
       btn_disable: 'Отключить',
-      btn_min_tray: 'Свернуть в трей',
-      btn_restore_exit: 'Восстановить и выйти',
-      btn_exit: 'Выход',
+      btn_yes: 'Да',
+      btn_no: 'Нет',
 
       kpi_cpu: 'Нагрузка ЦП',
       kpi_ram: 'Память (ОЗУ)',
@@ -1550,9 +1540,7 @@
       set_diag_sub: 'Экспорт обезличенной сводки системы.',
 
       exit_title: 'Закрыть Core Optimizer?',
-      exit_sub: 'Вы можете свернуть программу в трей или полностью выйти.',
-      exit_desc: 'Сворачивание в трей сохраняет фоновый мониторинг без значка на панели задач.',
-      exit_active_warn: 'Сейчас активен режим производительности. Исходная схема питания: {plan}. Нажмите «Восстановить и выйти», чтобы откатить настройки перед выходом.',
+      exit_desc: 'Вы уверены, что хотите выйти из приложения?',
 
       loading: 'Загрузка...',
       err_request: 'Ошибка запроса. Попробуйте снова.',
@@ -1685,9 +1673,8 @@
       btn_check: '检查',
       btn_enable: '启用',
       btn_disable: '禁用',
-      btn_min_tray: '最小化到系统托盘',
-      btn_restore_exit: '恢复初始设置并退出',
-      btn_exit: '退出',
+      btn_yes: '是',
+      btn_no: '否',
 
       kpi_cpu: 'CPU 负载',
       kpi_ram: '内存 (RAM)',
@@ -1962,9 +1949,7 @@
       set_diag_sub: '导出已隐藏隐私信息的系统摘要。',
 
       exit_title: '关闭 Core Optimizer？',
-      exit_sub: '您可以最小化到系统托盘，或完全退出程序。',
-      exit_desc: '最小化到系统托盘可保持后台监测运行，且不占用任务栏。',
-      exit_active_warn: '当前有性能模式处于启用状态。原始电源计划：{plan}。选择“恢复初始设置并退出”可在关闭前还原。',
+      exit_desc: '确定要退出应用程序吗？',
 
       loading: '加载中...',
       err_request: '请求失败，请重试。',
@@ -5903,22 +5888,10 @@
     }
   }
 
-  // ==================== SAFE EXIT DIALOG (Called from desktop.rs X button) ====================
+  // ==================== EXIT CONFIRM DIALOG (Called from desktop.rs X button) ====================
   function openExitConfirm() {
     const dlg = $('exitConfirmModal');
     if (!dlg) return;
-    const hasOrig = Boolean(state.originalBaseline && state.originalBaseline.active);
-    const warn = $('exitActiveModeWarn');
-    const restoreBtn = $('exitRestoreBtn');
-    if (warn) {
-      if (hasOrig) {
-        warn.textContent = t('exit_active_warn', { plan: state.originalBaseline.power_name || 'Original' });
-        warn.classList.remove('hidden');
-      } else {
-        warn.classList.add('hidden');
-      }
-    }
-    if (restoreBtn) restoreBtn.classList.toggle('hidden', !hasOrig);
     showModalSafe(dlg);
   }
   window.__openExitConfirm = openExitConfirm;
@@ -6385,12 +6358,7 @@
     setupDialog($('diagReportModal'));
     setupDialog($('appLifecycleModal'));
     setupDialog($('exitConfirmModal'), async (rv) => {
-      if (rv === 'minimize') {
-        await api('/api/window/minimize-tray', { method: 'POST' }).catch(() => {});
-      } else if (rv === 'restore_exit') {
-        await restoreOriginalBaseline();
-        await api('/api/window/confirm-exit', { method: 'POST' }).catch(() => {});
-      } else if (rv === 'exit') {
+      if (rv === 'yes') {
         await api('/api/window/confirm-exit', { method: 'POST' }).catch(() => {});
       }
     });
