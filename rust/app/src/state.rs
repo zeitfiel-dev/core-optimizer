@@ -12,7 +12,9 @@ use crate::backup_manager::{list_backup_snapshots, list_disk_cleanup_backups, li
 use crate::capsules::{
     AutoCapsuleWatcher, analyze_duplicate_safety, build_quick_health_categories,
 };
-use crate::i18n::{LANG_TR, set_lang, tr_en, tr_en_string};
+use crate::i18n::{
+    LANG_AUTO, detect_system_lang, normalize_lang_pref, set_lang, tr_en, tr_en_string,
+};
 use crate::scanner::{
     DiskCleanupItem, DriverScanReport, ScanResult, SystemIntegrityReport, SystemSpecs,
     format_bytes, get_system_specs, run_real_system_scan, scan_c_drive_cleanup_items,
@@ -120,6 +122,7 @@ pub struct WindowActionCallbacks {
 }
 
 pub struct CoreOptimizerInner {
+    pub lang_pref: String,
     pub color_scheme: String,
     pub capsule_prefs: HashMap<String, Vec<String>>,
     pub active_capsule_id: String,
@@ -159,11 +162,16 @@ pub struct CoreOptimizerInner {
 impl AppState {
     pub fn new(session_token: String, load_specs_bg: bool) -> Self {
         let saved = load_settings();
-        let lang = saved
+        let raw_pref = saved
             .get("language")
             .and_then(Value::as_str)
-            .unwrap_or(LANG_TR);
-        set_lang(lang);
+            .unwrap_or(LANG_AUTO);
+        let lang_pref = normalize_lang_pref(raw_pref).to_string();
+        if lang_pref == LANG_AUTO {
+            set_lang(detect_system_lang());
+        } else {
+            set_lang(&lang_pref);
+        }
 
         let str_vec = |key: &str| -> Vec<String> {
             saved
@@ -209,6 +217,7 @@ impl AppState {
             .unwrap_or_default();
 
         let inner = CoreOptimizerInner {
+            lang_pref,
             color_scheme,
             capsule_prefs,
             active_capsule_id: saved

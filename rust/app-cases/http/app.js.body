@@ -269,7 +269,8 @@
       set_theme_title: 'Appearance',
       set_theme_sub: 'Choose Dark Emerald (default), Warm Cream Light, or follow Windows.',
       set_lang_title: 'Language',
-      set_lang_sub: 'Choose the interface language for Core Optimizer.',
+      set_lang_sub: 'Follows your Windows language automatically, or choose manually.',
+      lang_auto: 'Automatic (Windows)',
       theme_light: 'Light',
       theme_dark: 'Dark',
       theme_system: 'System',
@@ -651,7 +652,8 @@
       set_theme_title: 'Görünüm',
       set_theme_sub: 'Koyu Zümrüt (varsayılan), Kırık Krem Açık veya Windows temasını seçin.',
       set_lang_title: 'Dil',
-      set_lang_sub: 'Core Optimizer arayüz dilini seçin.',
+      set_lang_sub: 'Windows sistem dilini otomatik algılar veya elle seçebilirsiniz.',
+      lang_auto: 'Otomatik (Windows)',
       theme_light: 'Açık',
       theme_dark: 'Koyu',
       theme_system: 'Sistem',
@@ -1033,7 +1035,8 @@
       set_theme_title: 'Apparence',
       set_theme_sub: 'Choisissez Émeraude sombre (par défaut), Crème clair ou le thème Windows.',
       set_lang_title: 'Langue',
-      set_lang_sub: 'Choisissez la langue de l’interface de Core Optimizer.',
+      set_lang_sub: 'Suit automatiquement la langue de Windows ou choix manuel.',
+      lang_auto: 'Automatique (Windows)',
       theme_light: 'Clair',
       theme_dark: 'Sombre',
       theme_system: 'Système',
@@ -1414,7 +1417,8 @@
       set_theme_title: 'Оформление',
       set_theme_sub: 'Выберите Тёмный изумруд (по умолчанию), Тёплый кремовый светлый или тему Windows.',
       set_lang_title: 'Язык',
-      set_lang_sub: 'Выберите язык интерфейса Core Optimizer.',
+      set_lang_sub: 'Автоматически определяет язык Windows или выбирается вручную.',
+      lang_auto: 'Авто (Windows)',
       theme_light: 'Светлая',
       theme_dark: 'Тёмная',
       theme_system: 'Системная',
@@ -1795,7 +1799,8 @@
       set_theme_title: '外观主题',
       set_theme_sub: '选择深翠暗色（默认）、柔和暖米浅色或跟随 Windows。',
       set_lang_title: '界面语言',
-      set_lang_sub: '选择 Core Optimizer 的显示语言。',
+      set_lang_sub: '默认自动跟随 Windows 系统语言，也可手动切换。',
+      lang_auto: '自动（跟随 Windows）',
       theme_light: '浅色',
       theme_dark: '深色',
       theme_system: '跟随系统',
@@ -1922,6 +1927,7 @@
   // ==================== APP STATE ====================
   const state = {
     lang: 'en',
+    langPref: 'auto',
     colorScheme: 'light',
     capsulePrefs: {},
     activeNav: 'home',
@@ -2126,17 +2132,19 @@
       if (k) el.textContent = t(k);
     });
     const langSel = $('settingsLangSelect');
-    if (langSel && langSel.value !== state.lang) {
-      langSel.value = state.lang;
+    if (langSel) {
+      const targetVal = state.langPref || state.lang;
+      if (langSel.value !== targetVal) langSel.value = targetVal;
     }
     updateGuardButton();
   }
 
   async function switchLanguage(lang) {
-    if (!SUPPORTED_LANGS.has(lang)) return;
+    if (lang !== 'auto' && !SUPPORTED_LANGS.has(lang)) return;
     try {
       const res = await api('/api/language', { method: 'POST', body: { lang } });
-      state.lang = res.lang || lang;
+      state.lang = SUPPORTED_LANGS.has(res.lang) ? res.lang : state.lang;
+      state.langPref = res.lang_pref || lang;
       if (Array.isArray(res.capsules)) state.capsules = res.capsules;
       if (Array.isArray(res.cleanup_items)) {
         state.cleanupItems = res.cleanup_items;
@@ -6065,6 +6073,7 @@
     try {
       const boot = await api('/api/bootstrap');
       state.lang = SUPPORTED_LANGS.has(boot.lang) ? boot.lang : 'en';
+      state.langPref = boot.lang_pref || 'auto';
       if (boot.color_scheme) applyColorScheme(boot.color_scheme, false);
       if (boot.capsule_prefs && typeof boot.capsule_prefs === 'object') state.capsulePrefs = boot.capsule_prefs;
       if (boot.ai_profile) state.optProfile = boot.ai_profile;

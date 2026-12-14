@@ -327,6 +327,7 @@ async fn api_bootstrap(
     let drives = get_available_drives();
     let metrics = get_live_system_metrics(true);
     let (
+        lang_pref,
         color_scheme,
         capsule_prefs,
         active_capsule_id,
@@ -344,6 +345,7 @@ async fn api_bootstrap(
     ) = {
         let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
         (
+            g.lang_pref.clone(),
             g.color_scheme.clone(),
             g.capsule_prefs.clone(),
             g.active_capsule_id.clone(),
@@ -365,6 +367,7 @@ async fn api_bootstrap(
         StatusCode::OK,
         json!({
             "lang": get_lang(),
+            "lang_pref": lang_pref,
             "color_scheme": color_scheme,
             "capsule_prefs": capsule_prefs,
             "active_capsule_id": active_capsule_id,
@@ -1096,9 +1099,17 @@ async fn api_language(
         return unauthorized();
     }
     let body = parse_body(&body_bytes);
-    let raw_lang = body.get("lang").and_then(Value::as_str).unwrap_or("en");
-    let lang = set_lang(raw_lang);
-    save_setting("language", json!(lang));
+    let raw_lang = body.get("lang").and_then(Value::as_str).unwrap_or("auto");
+    let pref = crate::i18n::normalize_lang_pref(raw_lang);
+    let lang = if pref == crate::i18n::LANG_AUTO {
+        set_lang(crate::i18n::detect_system_lang())
+    } else {
+        set_lang(pref)
+    };
+    save_setting("language", json!(pref));
+    if let Ok(mut g) = state.inner.lock() {
+        g.lang_pref = pref.to_string();
+    }
     state.relocalize_after_language_change();
     let (scan_msg, scan_status, is_scanning) = {
         let g = state.inner.lock().unwrap_or_else(|e| e.into_inner());
@@ -1109,6 +1120,7 @@ async fn api_language(
         json!({
             "ok": true,
             "lang": lang,
+            "lang_pref": pref,
             "capsules": get_capsule_specs(None),
             "scan": state.serialize_scan(),
             "scan_msg": scan_msg,
