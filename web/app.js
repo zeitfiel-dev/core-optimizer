@@ -5965,6 +5965,8 @@
     showModalSafe(dlg);
   }
   window.__openExitConfirm = openExitConfirm;
+  window.__openSmartDns = () => navigateTo('dns');
+  window.__syncFromTray = () => { pollLive(); };
 
   // ==================== ANOMALIES & LIVE POLLING ====================
   window.__inspectLatestAnomaly = async () => {

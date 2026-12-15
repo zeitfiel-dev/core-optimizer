@@ -2,40 +2,61 @@
 pub mod win_desktop {
     use std::path::PathBuf;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::time::Duration;
+    use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     use tao::dpi::LogicalSize;
     use tao::event::{Event, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder};
-    use tao::platform::windows::WindowExtWindows;
+    use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
     use tao::window::{Icon as TaoIcon, WindowBuilder};
-    use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-    use tray_icon::{
-        Icon as TrayIconImg, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
-    };
-    use wry::WebViewBuilder;
-    use wry::WebViewBuilderExtWindows;
+    use tray_icon::{Icon as TrayIconImg, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+    use wry::{WebViewBuilder, WebViewBuilderExtWindows};
 
-    use crate::i18n::tr_en;
+    use crate::i18n::get_lang;
     use crate::settings_store::home_dir;
     use crate::state::{AppState, WindowActionCallbacks};
     use crate::win_helpers::{write_hkcu_dword, write_hkcu_str};
 
     const APP_TITLE: &str = "Core Optimizer";
     const APP_ICON_BYTES: &[u8] = include_bytes!("../../../CoreOptimizer.ico");
+    const TRAY_MENU_HTML: &str = include_str!("../../../web/tray_menu.html");
+    const ALERT_TOAST_HTML: &str = include_str!("../../../web/alert_toast.html");
+
+    const TRAY_LOGICAL_W: f64 = 278.0;
+    const TRAY_LOGICAL_H: f64 = 376.0;
+    const TOAST_LOGICAL_W: f64 = 376.0;
+    const TOAST_LOGICAL_H: f64 = 120.0;
 
     enum UserEvent {
         ShowWindow,
+        OpenSmartDns,
         MinimizeWindow,
         HideToTray,
         ConfirmExit,
         StartScan,
+        ToggleSmartOpt,
         ToggleGuard,
         ToggleAutostart,
         TestAlert,
         SetTheme(String),
         InspectLatestAnomaly,
+        ToggleTrayMenu { x: f64, y: f64 },
+        HideTrayMenu,
+        ShowToast {
+            title: String,
+            message: String,
+            severity: String,
+            badge: Option<String>,
+        },
+        HideToast,
+    }
+
+    fn now_epoch_ms() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0)
     }
 
     fn load_rgba_icon() -> Option<(Vec<u8>, u32, u32)> {
@@ -135,147 +156,13 @@ pub mod win_desktop {
         }
     }
 
-    fn encode_fixed_utf16<const N: usize>(s: &str) -> [u16; N] {
-        let mut buf = [0u16; N];
-        for (i, ch) in s.encode_utf16().enumerate() {
-            if i + 1 >= N {
-                break;
-            }
-            buf[i] = ch;
-        }
-        buf
-    }
-
-    static NOTIFY_CLICK_PROXY: std::sync::OnceLock<tao::event_loop::EventLoopProxy<UserEvent>> =
-        std::sync::OnceLock::new();
-
-    const WM_NOTIFY_TOAST: u32 = 0x8000 + 42; // WM_APP + 42
-    const NIN_BALLOONHIDE_MSG: usize = 0x0403;
-    const NIN_BALLOONTIMEOUT_MSG: usize = 0x0404;
-    const NIN_BALLOONUSERCLICK_MSG: usize = 0x0405;
-
-    unsafe extern "system" fn notify_wnd_proc(
-        hwnd: windows_sys::Win32::Foundation::HWND,
-        msg: u32,
-        wparam: windows_sys::Win32::Foundation::WPARAM,
-        lparam: windows_sys::Win32::Foundation::LPARAM,
-    ) -> windows_sys::Win32::Foundation::LRESULT {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{DefWindowProcW, PostQuitMessage};
-
-        if msg == WM_NOTIFY_TOAST {
-            let ev = (lparam as usize) & 0xFFFF;
-            if ev == NIN_BALLOONUSERCLICK_MSG {
-                if let Some(proxy) = NOTIFY_CLICK_PROXY.get() {
-                    let _ = proxy.send_event(UserEvent::InspectLatestAnomaly);
-                }
-                // SAFETY: Valid Win32 message loop termination on dedicated notifier thread.
-                unsafe { PostQuitMessage(0) };
-                return 0;
-            }
-            if ev == NIN_BALLOONTIMEOUT_MSG || ev == NIN_BALLOONHIDE_MSG {
-                // SAFETY: Valid Win32 message loop termination on dedicated notifier thread.
-                unsafe { PostQuitMessage(0) };
-                return 0;
-            }
-        }
-        // SAFETY: Standard Win32 default window procedure forwarding.
-        unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
-    }
-
-    fn show_windows_native_toast(title: String, message: String, severity: String) -> bool {
-        use std::os::windows::ffi::OsStrExt;
-        use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-        use windows_sys::Win32::UI::Shell::{
-            NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_ERROR, NIIF_INFO, NIIF_LARGE_ICON,
-            NIIF_WARNING, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, NOTIFYICONDATAW_0,
-            Shell_NotifyIconW,
-        };
-        use windows_sys::Win32::UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, DispatchMessageW, GetMessageW, KillTimer, LoadIconW,
-            MSG, RegisterClassW, SetTimer, TranslateMessage, WM_TIMER, WNDCLASSW,
-        };
-
-        std::thread::spawn(move || {
-            let class_name: Vec<u16> = std::ffi::OsStr::new("CoreOptNativeToastWnd")
-                .encode_wide()
-                .chain(std::iter::once(0))
-                .collect();
-            // SAFETY: Standard Win32 hidden message window + Shell_NotifyIconW lifecycle confined to this thread.
-            unsafe {
-                let hinst = GetModuleHandleW(std::ptr::null());
-                let wc = WNDCLASSW {
-                    style: 0,
-                    lpfnWndProc: Some(notify_wnd_proc),
-                    cbClsExtra: 0,
-                    cbWndExtra: 0,
-                    hInstance: hinst,
-                    hIcon: std::ptr::null_mut(),
-                    hCursor: std::ptr::null_mut(),
-                    hbrBackground: std::ptr::null_mut(),
-                    lpszMenuName: std::ptr::null(),
-                    lpszClassName: class_name.as_ptr(),
-                };
-                let _ = RegisterClassW(&wc);
-
-                let hwnd = CreateWindowExW(
-                    0,
-                    class_name.as_ptr(),
-                    class_name.as_ptr(),
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    std::ptr::null_mut(),
-                    std::ptr::null_mut(),
-                    hinst,
-                    std::ptr::null(),
-                );
-                if hwnd.is_null() {
-                    return;
-                }
-
-                let hicon = LoadIconW(hinst, std::ptr::without_provenance::<u16>(1));
-                let uid: u32 = 0x434F_0001u32 ^ (std::process::id() & 0xFFFF);
-                let info_flags = match severity.as_str() {
-                    "critical" => NIIF_ERROR | NIIF_LARGE_ICON,
-                    "warn" => NIIF_WARNING | NIIF_LARGE_ICON,
-                    _ => NIIF_INFO | NIIF_LARGE_ICON,
-                };
-
-                let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
-                nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
-                nid.hWnd = hwnd;
-                nid.uID = uid;
-                nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_INFO;
-                nid.uCallbackMessage = WM_NOTIFY_TOAST;
-                nid.hIcon = hicon;
-                nid.szTip = encode_fixed_utf16::<128>(APP_TITLE);
-                nid.szInfoTitle = encode_fixed_utf16::<64>(&title);
-                nid.szInfo = encode_fixed_utf16::<256>(&message);
-                nid.dwInfoFlags = info_flags;
-                nid.hBalloonIcon = hicon;
-                nid.Anonymous = NOTIFYICONDATAW_0 { uTimeout: 10_000 };
-
-                if Shell_NotifyIconW(NIM_ADD, &nid) != 0 {
-                    let timer_id = SetTimer(hwnd, 1, 14_000, None);
-                    let mut msg: MSG = std::mem::zeroed();
-                    while GetMessageW(&mut msg, hwnd, 0, 0) > 0 {
-                        if msg.message == WM_TIMER {
-                            break;
-                        }
-                        TranslateMessage(&msg);
-                        DispatchMessageW(&msg);
-                    }
-                    if timer_id != 0 {
-                        let _ = KillTimer(hwnd, 1);
-                    }
-                    let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
-                }
-                let _ = DestroyWindow(hwnd);
-            }
-        });
-        true
+    fn current_is_dark(state: &AppState) -> bool {
+        let scheme = state
+            .inner
+            .lock()
+            .map(|g| g.color_scheme.clone())
+            .unwrap_or_else(|_| "dark".to_string());
+        is_scheme_dark(&scheme)
     }
 
     fn apply_titlebar_theme(hwnd: isize, is_dark: bool) {
@@ -294,17 +181,161 @@ pub mod win_desktop {
         }
     }
 
+    /// Applies Windows 11 native rounded corners (DWMWCP_ROUND) and a themed border color (COLORREF = 0x00BBGGRR).
+    fn apply_popup_dwm(hwnd: isize, is_dark: bool, border_colorref: u32) {
+        use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+        apply_titlebar_theme(hwnd, is_dark);
+        let corner_round: i32 = 2; // DWMWCP_ROUND
+        // SAFETY: Valid HWND and 4-byte attribute values for DWMWA_WINDOW_CORNER_PREFERENCE (33) and DWMWA_BORDER_COLOR (34).
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd as _,
+                33u32,
+                (&corner_round as *const i32).cast(),
+                std::mem::size_of::<i32>() as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                hwnd as _,
+                34u32,
+                (&border_colorref as *const u32).cast(),
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+
+    fn rgb_to_colorref(r: u8, g: u8, b: u8) -> u32 {
+        (u32::from(b) << 16) | (u32::from(g) << 8) | u32::from(r)
+    }
+
+    fn popup_border_color(is_dark: bool, severity: &str) -> u32 {
+        match (is_dark, severity) {
+            (true, "critical") => rgb_to_colorref(185, 48, 48),
+            (true, "warn") => rgb_to_colorref(180, 120, 28),
+            (true, _) => rgb_to_colorref(38, 108, 92),
+            (false, "critical") => rgb_to_colorref(205, 80, 80),
+            (false, "warn") => rgb_to_colorref(204, 138, 36),
+            (false, _) => rgb_to_colorref(196, 186, 166),
+        }
+    }
+
+    fn make_tool_popup_style(hwnd: isize, no_activate: bool) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+            WS_EX_TOPMOST,
+        };
+        // SAFETY: Valid HWND owned by this thread.
+        unsafe {
+            let mut ex = GetWindowLongPtrW(hwnd as _, GWL_EXSTYLE);
+            ex |= (WS_EX_TOOLWINDOW | WS_EX_TOPMOST) as isize;
+            if no_activate {
+                ex |= WS_EX_NOACTIVATE as isize;
+            }
+            let _ = SetWindowLongPtrW(hwnd as _, GWL_EXSTYLE, ex);
+        }
+    }
+
+    fn monitor_work_area(px: i32, py: i32, primary_only: bool) -> (i32, i32, i32, i32) {
+        use windows_sys::Win32::Foundation::POINT;
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITORINFO,
+            MonitorFromPoint,
+        };
+        // SAFETY: Zero-initialized MONITORINFO with cbSize set.
+        unsafe {
+            let pt = POINT { x: px, y: py };
+            let flags = if primary_only {
+                MONITOR_DEFAULTTOPRIMARY
+            } else {
+                MONITOR_DEFAULTTONEAREST
+            };
+            let hmon = MonitorFromPoint(pt, flags);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if !hmon.is_null() && GetMonitorInfoW(hmon, &mut mi) != 0 {
+                let r = mi.rcWork;
+                return (r.left, r.top, r.right, r.bottom);
+            }
+        }
+        (0, 0, 1920, 1040)
+    }
+
+    fn restore_main_window(window: &tao::window::Window) {
+        // SAFETY: Valid Win32 HWND owned by this event loop thread.
+        unsafe {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
+            };
+            let hwnd = window.hwnd() as _;
+            if window.is_minimized() {
+                ShowWindow(hwnd, SW_RESTORE);
+            } else {
+                ShowWindow(hwnd, SW_SHOW);
+            }
+            SetForegroundWindow(hwnd);
+        }
+        window.set_visible(true);
+        window.set_minimized(false);
+        window.set_focus();
+    }
+
+    fn build_tray_state_json(state: &AppState, dark: bool) -> String {
+        let metrics = crate::scanner::get_live_system_metrics(true);
+        let mut cpu: u32 = 0;
+        let mut ram: u32 = 0;
+        for m in &metrics {
+            if m.key.eq_ignore_ascii_case("CPU") {
+                cpu = (m.ratio * 100.0).round().clamp(0.0, 100.0) as u32;
+            } else if m.key.eq_ignore_ascii_case("RAM") {
+                ram = (m.ratio * 100.0).round().clamp(0.0, 100.0) as u32;
+            }
+        }
+        let (guard, mode, scanning) = state
+            .inner
+            .lock()
+            .map(|g| (g.guard_enabled, g.active_capsule_id.clone(), g.is_scanning))
+            .unwrap_or((true, "balanced".to_string(), false));
+        let smart = state.auto_capsule.get_status().enabled;
+        let autostart = crate::app_lifecycle::get_autostart_status().enabled;
+        let lang = get_lang();
+        serde_json::json!({
+            "dark": dark,
+            "lang": lang,
+            "cpu": cpu,
+            "ram": ram,
+            "mode": mode,
+            "smart": smart,
+            "guard": guard,
+            "autostart": autostart,
+            "scanning": scanning,
+        })
+        .to_string()
+    }
+
+    fn push_tray_state(tray_wv: &wry::WebView, state: &AppState, dark: bool) {
+        let json = build_tray_state_json(state, dark);
+        let script = format!(
+            "if(window.__updateTray){{window.__updateTray({json});}}else{{window.addEventListener('DOMContentLoaded',function(){{window.__updateTray&&window.__updateTray({json});}},{{once:true}});}}"
+        );
+        let _ = tray_wv.evaluate_script(&script);
+    }
+
     pub fn run_desktop_app(state: AppState, url: String, start_minimized: bool) {
         register_aumid();
 
         let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
         let proxy = event_loop.create_proxy();
-        let _ = NOTIFY_CLICK_PROXY.set(proxy.clone());
 
         let rgba_icon = load_rgba_icon();
         let win_icon = rgba_icon
             .as_ref()
             .and_then(|(rgba, w, h)| TaoIcon::from_rgba(rgba.clone(), *w, *h).ok());
+
+        let init_dark = current_is_dark(&state);
+        let bg_rgba = if init_dark {
+            (10, 19, 32, 255)
+        } else {
+            (239, 233, 220, 255)
+        };
 
         let mut wb = WindowBuilder::new()
             .with_title(APP_TITLE)
@@ -314,12 +345,6 @@ pub mod win_desktop {
         if let Some(ico) = win_icon {
             wb = wb.with_window_icon(Some(ico));
         }
-        let init_scheme = state
-            .inner
-            .lock()
-            .map(|g| g.color_scheme.clone())
-            .unwrap_or_else(|_| "light".to_string());
-        let init_dark = is_scheme_dark(&init_scheme);
 
         let window = wb.build(&event_loop).expect("creating native window");
         apply_titlebar_theme(window.hwnd(), init_dark);
@@ -331,11 +356,6 @@ pub mod win_desktop {
             .join("WebView2Data");
         let _ = std::fs::create_dir_all(&storage_dir);
 
-        let bg_rgba = if init_dark {
-            (9, 13, 18, 255)
-        } else {
-            (242, 247, 244, 255)
-        };
         let mut web_ctx = wry::WebContext::new(Some(storage_dir));
         let webview = WebViewBuilder::with_web_context(&mut web_ctx)
             .with_url(&url)
@@ -344,72 +364,116 @@ pub mod win_desktop {
             .build(&window)
             .expect("creating WebView2 instance");
 
-        // System Tray
-        let tray_menu = Menu::new();
-        let item_show = MenuItem::new(
-            tr_en("Core Optimizer'ı Göster", "Show Core Optimizer"),
-            true,
-            None,
-        );
-        let item_scan = MenuItem::new(tr_en("Hızlı Bakım Tara", "Quick Health Scan"), true, None);
-        let guard_init = state.inner.lock().map(|g| g.guard_enabled).unwrap_or(true);
-        let item_guard = CheckMenuItem::new(
-            tr_en("Canlı Anomali Koruması", "Live Anomaly Guard"),
-            true,
-            guard_init,
-            None,
-        );
-        let autostart_init = crate::app_lifecycle::get_autostart_status().enabled;
-        let item_autostart = CheckMenuItem::new(
-            tr_en(
-                "Windows ile Başlat (Arka Planda)",
-                "Start with Windows (Background)",
-            ),
-            true,
-            autostart_init,
-            None,
-        );
-        let item_test = MenuItem::new(
-            tr_en(
-                "Test Uyarısı Gönder (Sağ Alt)",
-                "Send Test Alert (Bottom-Right)",
-            ),
-            true,
-            None,
-        );
-        let item_exit = MenuItem::new(tr_en("Çıkış", "Exit"), true, None);
-        let _ = tray_menu.append(&item_show);
-        let _ = tray_menu.append(&item_scan);
-        let _ = tray_menu.append(&item_guard);
-        let _ = tray_menu.append(&item_autostart);
-        let _ = tray_menu.append(&item_test);
-        let _ = tray_menu.append(&PredefinedMenuItem::separator());
-        let _ = tray_menu.append(&item_exit);
+        // Custom Modern Frameless Tray Context Menu Window (reuses shared WebContext)
+        let tray_win = WindowBuilder::new()
+            .with_title("Core Optimizer Menu")
+            .with_visible(false)
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_always_on_top(true)
+            .with_skip_taskbar(true)
+            .with_undecorated_shadow(true)
+            .with_inner_size(LogicalSize::new(TRAY_LOGICAL_W, TRAY_LOGICAL_H))
+            .build(&event_loop)
+            .expect("creating tray menu window");
+        make_tool_popup_style(tray_win.hwnd(), false);
+        apply_popup_dwm(tray_win.hwnd(), init_dark, popup_border_color(init_dark, "info"));
 
-        let id_show = item_show.id().clone();
-        let id_scan = item_scan.id().clone();
-        let id_guard = item_guard.id().clone();
-        let id_autostart = item_autostart.id().clone();
-        let id_test = item_test.id().clone();
-        let id_exit = item_exit.id().clone();
+        let tray_ipc_proxy = proxy.clone();
+        let tray_wv = WebViewBuilder::with_web_context(&mut web_ctx)
+            .with_html(TRAY_MENU_HTML)
+            .with_background_color(bg_rgba)
+            .with_browser_accelerator_keys(false)
+            .with_ipc_handler(move |req| match req.body().as_str() {
+                "show" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::ShowWindow);
+                }
+                "scan" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::StartScan);
+                }
+                "dns" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::OpenSmartDns);
+                }
+                "toggle_smart" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::ToggleSmartOpt);
+                }
+                "toggle_guard" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::ToggleGuard);
+                }
+                "toggle_autostart" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::ToggleAutostart);
+                }
+                "test_alert" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::TestAlert);
+                }
+                "exit" => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::ConfirmExit);
+                }
+                _ => {
+                    let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
+                }
+            })
+            .build(&tray_win)
+            .expect("creating tray menu WebView2");
 
-        let _tray_icon = rgba_icon
+        // Custom Non-Focus-Stealing Bottom-Right Alert Toast Window (reuses shared WebContext)
+        let toast_win = WindowBuilder::new()
+            .with_title("Core Optimizer Alert")
+            .with_visible(false)
+            .with_focused(false)
+            .with_decorations(false)
+            .with_resizable(false)
+            .with_always_on_top(true)
+            .with_skip_taskbar(true)
+            .with_undecorated_shadow(true)
+            .with_inner_size(LogicalSize::new(TOAST_LOGICAL_W, TOAST_LOGICAL_H))
+            .build(&event_loop)
+            .expect("creating toast alert window");
+        make_tool_popup_style(toast_win.hwnd(), true);
+        apply_popup_dwm(toast_win.hwnd(), init_dark, popup_border_color(init_dark, "info"));
+
+        let toast_ipc_proxy = proxy.clone();
+        let toast_wv = WebViewBuilder::with_web_context(&mut web_ctx)
+            .with_html(ALERT_TOAST_HTML)
+            .with_focused(false)
+            .with_background_color(bg_rgba)
+            .with_browser_accelerator_keys(false)
+            .with_ipc_handler(move |req| match req.body().as_str() {
+                "toast_inspect" => {
+                    let _ = toast_ipc_proxy.send_event(UserEvent::HideToast);
+                    let _ = toast_ipc_proxy.send_event(UserEvent::InspectLatestAnomaly);
+                }
+                _ => {
+                    let _ = toast_ipc_proxy.send_event(UserEvent::HideToast);
+                }
+            })
+            .build(&toast_win)
+            .expect("creating toast alert WebView2");
+
+        // System Tray Icon (no legacy Win32 muda menu; right-click opens our modern custom popup)
+        let mut tray_icon = rgba_icon
             .and_then(|(rgba, w, h)| TrayIconImg::from_rgba(rgba, w, h).ok())
             .and_then(|ico| {
                 TrayIconBuilder::new()
-                    .with_menu(Box::new(tray_menu))
-                    .with_tooltip("Core Optimizer — Canlı Koruma")
+                    .with_menu_on_left_click(false)
+                    .with_tooltip(APP_TITLE)
                     .with_icon(ico)
                     .build()
                     .ok()
             });
 
-        // Register callbacks for /api/window/* endpoints
+        // Register callbacks for /api/window/* endpoints and live anomaly notifications
         {
             let p_min = proxy.clone();
             let p_hide = proxy.clone();
             let p_exit = proxy.clone();
             let p_theme = proxy.clone();
+            let p_notify = proxy.clone();
             if let Ok(mut slot) = state.window_actions.lock() {
                 *slot = Some(WindowActionCallbacks {
                     minimize: Arc::new(move || {
@@ -425,49 +489,107 @@ pub mod win_desktop {
                         let _ = p_theme.send_event(UserEvent::SetTheme(scheme));
                     }),
                     notify_os: Arc::new(move |title: String, msg: String, sev: String| {
-                        show_windows_native_toast(title, msg, sev)
+                        let is_test = title.contains("(Test)") || title.contains("TEST");
+                        let _ = p_notify.send_event(UserEvent::ShowToast {
+                            title,
+                            message: msg,
+                            severity: sev,
+                            badge: if is_test {
+                                Some("TEST".to_string())
+                            } else {
+                                None
+                            },
+                        });
+                        true
                     }),
                 });
             }
         }
 
-        // Poll tray events on a lightweight listener thread
+        let tray_visible = Arc::new(AtomicBool::new(false));
+        let tray_opened_ms = Arc::new(AtomicU64::new(0));
+        let tray_hwnd_atomic = Arc::new(AtomicIsize::new(tray_win.hwnd()));
+        let tray_initial_fg = Arc::new(AtomicIsize::new(0));
+        let tray_got_fg = Arc::new(AtomicBool::new(false));
+
+        // Synchronous tray click handler (0ms latency inside Win32 tray WndProc so foreground activation succeeds)
+        let click_proxy = proxy.clone();
+        let click_hwnd = tray_hwnd_atomic.clone();
+        TrayIconEvent::set_event_handler(Some(move |ev: TrayIconEvent| {
+            if let TrayIconEvent::Click {
+                button,
+                button_state: MouseButtonState::Up,
+                position,
+                ..
+            } = ev
+            {
+                match button {
+                    MouseButton::Left => {
+                        let _ = click_proxy.send_event(UserEvent::HideTrayMenu);
+                        let _ = click_proxy.send_event(UserEvent::ShowWindow);
+                    }
+                    MouseButton::Right => {
+                        let th = click_hwnd.load(Ordering::SeqCst) as _;
+                        // SAFETY: Claim foreground synchronously inside the WM_RBUTTONUP handler.
+                        unsafe {
+                            let _ = windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow(th);
+                        }
+                        let _ = click_proxy.send_event(UserEvent::ToggleTrayMenu {
+                            x: position.x,
+                            y: position.y,
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        }));
+
+        // Lightweight outside-click auto-dismiss watcher thread (only active while tray menu is visible)
         let menu_proxy = proxy.clone();
+        let tv_bg = tray_visible.clone();
+        let to_bg = tray_opened_ms.clone();
+        let th_bg = tray_hwnd_atomic.clone();
+        let tif_bg = tray_initial_fg.clone();
+        let tgf_bg = tray_got_fg.clone();
         std::thread::spawn(move || {
-            let menu_rx = MenuEvent::receiver();
-            let tray_rx = TrayIconEvent::receiver();
             loop {
-                while let Ok(ev) = menu_rx.try_recv() {
-                    if ev.id == id_show {
-                        let _ = menu_proxy.send_event(UserEvent::ShowWindow);
-                    } else if ev.id == id_scan {
-                        let _ = menu_proxy.send_event(UserEvent::StartScan);
-                    } else if ev.id == id_guard {
-                        let _ = menu_proxy.send_event(UserEvent::ToggleGuard);
-                    } else if ev.id == id_autostart {
-                        let _ = menu_proxy.send_event(UserEvent::ToggleAutostart);
-                    } else if ev.id == id_test {
-                        let _ = menu_proxy.send_event(UserEvent::TestAlert);
-                    } else if ev.id == id_exit {
-                        let _ = menu_proxy.send_event(UserEvent::ConfirmExit);
+                if tv_bg.load(Ordering::SeqCst) {
+                    let opened = to_bg.load(Ordering::SeqCst);
+                    if now_epoch_ms().saturating_sub(opened) > 260 {
+                        let th = th_bg.load(Ordering::SeqCst) as _;
+                        let got_fg = tgf_bg.load(Ordering::SeqCst);
+                        let init_fg = tif_bg.load(Ordering::SeqCst) as _;
+                        // SAFETY: Read-only Win32 foreground/child hierarchy check.
+                        let should_hide = unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                GetForegroundWindow, IsChild,
+                            };
+                            let fg = GetForegroundWindow();
+                            let inside = !fg.is_null() && (fg == th || IsChild(th, fg) != 0);
+                            if inside {
+                                false
+                            } else if got_fg {
+                                true
+                            } else {
+                                !fg.is_null() && fg != init_fg
+                            }
+                        };
+                        if should_hide {
+                            let _ = menu_proxy.send_event(UserEvent::HideTrayMenu);
+                        }
                     }
+                    std::thread::sleep(Duration::from_millis(50));
+                } else {
+                    std::thread::sleep(Duration::from_millis(120));
                 }
-                while let Ok(ev) = tray_rx.try_recv() {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = ev
-                    {
-                        let _ = menu_proxy.send_event(UserEvent::ShowWindow);
-                    }
-                }
-                std::thread::sleep(Duration::from_millis(60));
             }
         });
 
         let quitting = Arc::new(AtomicBool::new(false));
         let state_ev = state.clone();
+        let main_id = window.id();
+        let tray_id = tray_win.id();
+        let toast_id = toast_win.id();
         let mut hidden_to_tray = start_minimized;
 
         event_loop.run(move |event, _, control_flow| {
@@ -476,22 +598,13 @@ pub mod win_desktop {
                 Event::UserEvent(ue) => match ue {
                     UserEvent::ShowWindow => {
                         hidden_to_tray = false;
-                        // SAFETY: Valid Win32 HWND owned by this event loop thread.
-                        unsafe {
-                            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
-                            };
-                            let hwnd = window.hwnd() as _;
-                            if window.is_minimized() {
-                                ShowWindow(hwnd, SW_RESTORE);
-                            } else {
-                                ShowWindow(hwnd, SW_SHOW);
-                            }
-                            SetForegroundWindow(hwnd);
-                        }
-                        window.set_visible(true);
-                        window.set_minimized(false);
-                        window.set_focus();
+                        restore_main_window(&window);
+                        let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
+                    }
+                    UserEvent::OpenSmartDns => {
+                        hidden_to_tray = false;
+                        restore_main_window(&window);
+                        let _ = webview.evaluate_script("window.__openSmartDns && window.__openSmartDns();");
                     }
                     UserEvent::MinimizeWindow | UserEvent::HideToTray => {
                         hidden_to_tray = true;
@@ -499,63 +612,246 @@ pub mod win_desktop {
                     }
                     UserEvent::StartScan => {
                         state_ev.start_scan();
+                        hidden_to_tray = false;
+                        restore_main_window(&window);
+                        let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
+                    }
+                    UserEvent::ToggleSmartOpt => {
+                        let cur = state_ev.auto_capsule.get_status().enabled;
+                        let _ = state_ev
+                            .auto_capsule
+                            .update_config(Some(!cur), None, None, None, None);
+                        let dark = current_is_dark(&state_ev);
+                        push_tray_state(&tray_wv, &state_ev, dark);
+                        let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
                     }
                     UserEvent::ToggleGuard => {
-                        let enabled = {
+                        {
                             let mut g = state_ev.inner.lock().unwrap_or_else(|e| e.into_inner());
                             g.guard_enabled = !g.guard_enabled;
-                            g.guard_enabled
-                        };
-                        item_guard.set_checked(enabled);
+                        }
                         state_ev.persist_fixes_state();
+                        let dark = current_is_dark(&state_ev);
+                        push_tray_state(&tray_wv, &state_ev, dark);
+                        let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
                     }
                     UserEvent::ToggleAutostart => {
                         let cur = crate::app_lifecycle::get_autostart_status().enabled;
-                        let (_, _, st) = crate::app_lifecycle::set_autostart(!cur);
-                        item_autostart.set_checked(st.enabled);
+                        let _ = crate::app_lifecycle::set_autostart(!cur);
+                        let dark = current_is_dark(&state_ev);
+                        push_tray_state(&tray_wv, &state_ev, dark);
                     }
                     UserEvent::TestAlert => {
-                        let (top_cpu, _) = crate::state::sample_live_top_processes(5);
-                        state_ev.push_anomaly_with_culprits(
-                            "cpu_spike",
-                            "warn",
-                            tr_en("Canlı Anomali Koruması Aktif (Test)", "Live Anomaly Guard Active (Test)"),
-                            tr_en(
-                                "Windows sağ alt canlı uyarı sistemi aktif! İncelemek için bu bildirime tıklayın.",
-                                "Native Windows bottom-right alerts are active! Click this notification to inspect.",
-                            ),
-                            "TEST",
-                            "inspect_anomaly",
-                            top_cpu,
-                        );
+                        let st_bg = state_ev.clone();
+                        std::thread::spawn(move || {
+                            let (top_cpu, _) = crate::state::sample_live_top_processes(5);
+                            let (title, msg) = match get_lang() {
+                                "en" => (
+                                    "Live Anomaly Guard Active (Test)",
+                                    "Bottom-right live alerts are working! Click Inspect to review active processes.",
+                                ),
+                                "fr" => (
+                                    "Protection en direct active (Test)",
+                                    "Les alertes en bas à droite fonctionnent ! Cliquez sur Examiner pour voir les processus.",
+                                ),
+                                "ru" => (
+                                    "Защита от аномалий активна (Test)",
+                                    "Уведомления в правом нижнем углу работают! Нажмите «Открыть» для проверки.",
+                                ),
+                                "zh" => (
+                                    "实时异常防护已启用 (Test)",
+                                    "右下角实时提醒运行正常！点击“查看”检查当前活跃进程。",
+                                ),
+                                _ => (
+                                    "Canlı Anomali Koruması Aktif (Test)",
+                                    "Sağ alt canlı uyarı sistemi aktif! İncelemek için bu bildirime tıklayın.",
+                                ),
+                            };
+                            st_bg.push_anomaly_with_culprits(
+                                "cpu_spike",
+                                "warn",
+                                title,
+                                msg,
+                                "TEST",
+                                "inspect_anomaly",
+                                top_cpu,
+                            );
+                        });
                     }
                     UserEvent::SetTheme(scheme) => {
-                        apply_titlebar_theme(window.hwnd(), is_scheme_dark(&scheme));
+                        let dark = is_scheme_dark(&scheme);
+                        apply_titlebar_theme(window.hwnd(), dark);
+                        apply_popup_dwm(tray_win.hwnd(), dark, popup_border_color(dark, "info"));
+                        apply_popup_dwm(toast_win.hwnd(), dark, popup_border_color(dark, "info"));
+                        if tray_visible.load(Ordering::SeqCst) {
+                            push_tray_state(&tray_wv, &state_ev, dark);
+                        }
+                    }
+                    UserEvent::ToggleTrayMenu { x, y } => {
+                        if tray_visible.load(Ordering::SeqCst) {
+                            tray_visible.store(false, Ordering::SeqCst);
+                            let _ = tray_wv.set_visible(false);
+                            // SAFETY: Valid HWND owned by this thread.
+                            unsafe {
+                                use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                                ShowWindow(tray_win.hwnd() as _, SW_HIDE);
+                            }
+                        } else {
+                            let dark = current_is_dark(&state_ev);
+                            apply_popup_dwm(tray_win.hwnd(), dark, popup_border_color(dark, "info"));
+                            push_tray_state(&tray_wv, &state_ev, dark);
+
+                            // SAFETY: Read cursor fallback if tray click coordinates are 0.
+                            let (px, py) = if x.abs() < 1.0 && y.abs() < 1.0 {
+                                unsafe {
+                                    use windows_sys::Win32::Foundation::POINT;
+                                    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+                                    let mut pt = POINT { x: 0, y: 0 };
+                                    let _ = GetCursorPos(&mut pt);
+                                    (pt.x, pt.y)
+                                }
+                            } else {
+                                (x.round() as i32, y.round() as i32)
+                            };
+
+                            let scale = tray_win.scale_factor().max(1.0);
+                            let outer = tray_win.outer_size();
+                            let w = if outer.width > 100 {
+                                outer.width as i32
+                            } else {
+                                (TRAY_LOGICAL_W * scale).round() as i32
+                            };
+                            let h = if outer.height > 100 {
+                                outer.height as i32
+                            } else {
+                                (TRAY_LOGICAL_H * scale).round() as i32
+                            };
+                            let (wl, wt, wr, wb) = monitor_work_area(px, py, false);
+                            let margin = (8.0 * scale).round() as i32;
+                            let mut mx = px - w + (20.0 * scale).round() as i32;
+                            let mut my = py - h - (10.0 * scale).round() as i32;
+                            if my < wt + margin {
+                                my = py + (12.0 * scale).round() as i32;
+                            }
+                            mx = mx.clamp(wl + margin, (wr - w - margin).max(wl + margin));
+                            my = my.clamp(wt + margin, (wb - h - margin).max(wt + margin));
+
+                            tray_opened_ms.store(now_epoch_ms(), Ordering::SeqCst);
+                            let _ = tray_wv.set_visible(true);
+                            // SAFETY: Valid HWND positioned and focused on the event loop thread.
+                            let (got_fg, cur_fg) = unsafe {
+                                use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                    GetForegroundWindow, HWND_TOPMOST, SWP_SHOWWINDOW,
+                                    SetForegroundWindow, SetWindowPos,
+                                };
+                                let th = tray_win.hwnd() as _;
+                                SetWindowPos(th, HWND_TOPMOST, mx, my, w, h, SWP_SHOWWINDOW);
+                                let ok = SetForegroundWindow(th) != 0;
+                                let fg = GetForegroundWindow() as isize;
+                                (ok, fg)
+                            };
+                            tray_got_fg.store(got_fg, Ordering::SeqCst);
+                            tray_initial_fg.store(cur_fg, Ordering::SeqCst);
+                            tray_visible.store(true, Ordering::SeqCst);
+                            let _ = tray_wv.focus();
+                        }
+                    }
+                    UserEvent::HideTrayMenu => {
+                        if tray_visible.swap(false, Ordering::SeqCst) {
+                            let _ = tray_wv.set_visible(false);
+                            // SAFETY: Valid HWND owned by this thread.
+                            unsafe {
+                                use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                                ShowWindow(tray_win.hwnd() as _, SW_HIDE);
+                            }
+                        }
+                    }
+                    UserEvent::ShowToast {
+                        title,
+                        message,
+                        severity,
+                        badge,
+                    } => {
+                        let dark = current_is_dark(&state_ev);
+                        apply_popup_dwm(
+                            toast_win.hwnd(),
+                            dark,
+                            popup_border_color(dark, severity.as_str()),
+                        );
+                        let payload = serde_json::json!({
+                            "dark": dark,
+                            "lang": get_lang(),
+                            "title": title,
+                            "message": message,
+                            "severity": severity,
+                            "badge": badge,
+                            "duration_ms": 8000,
+                        })
+                        .to_string();
+                        let script = format!(
+                            "if(window.__showToast){{window.__showToast({payload});}}else{{window.addEventListener('DOMContentLoaded',function(){{window.__showToast&&window.__showToast({payload});}},{{once:true}});}}"
+                        );
+                        let _ = toast_wv.evaluate_script(&script);
+
+                        let scale = toast_win.scale_factor().max(1.0);
+                        let outer = toast_win.outer_size();
+                        let w = if outer.width > 120 {
+                            outer.width as i32
+                        } else {
+                            (TOAST_LOGICAL_W * scale).round() as i32
+                        };
+                        let h = if outer.height > 60 {
+                            outer.height as i32
+                        } else {
+                            (TOAST_LOGICAL_H * scale).round() as i32
+                        };
+                        let (wl, wt, wr, wb) = monitor_work_area(0, 0, true);
+                        let margin = (16.0 * scale).round() as i32;
+                        let tx = (wr - w - margin).max(wl + margin);
+                        let ty = (wb - h - margin).max(wt + margin);
+
+                        let _ = toast_wv.set_visible(true);
+                        // SAFETY: SWP_NOACTIVATE guarantees we NEVER steal focus from games or active apps.
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
+                            };
+                            SetWindowPos(
+                                toast_win.hwnd() as _,
+                                HWND_TOPMOST,
+                                tx,
+                                ty,
+                                w,
+                                h,
+                                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                            );
+                        }
+                    }
+                    UserEvent::HideToast => {
+                        let _ = toast_wv.set_visible(false);
+                        // SAFETY: Valid HWND owned by this thread.
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                            ShowWindow(toast_win.hwnd() as _, SW_HIDE);
+                        }
                     }
                     UserEvent::InspectLatestAnomaly => {
                         hidden_to_tray = false;
-                        // SAFETY: Valid Win32 HWND owned by this event loop thread.
-                        unsafe {
-                            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
-                            };
-                            let hwnd = window.hwnd() as _;
-                            if window.is_minimized() {
-                                ShowWindow(hwnd, SW_RESTORE);
-                            } else {
-                                ShowWindow(hwnd, SW_SHOW);
-                            }
-                            SetForegroundWindow(hwnd);
-                        }
-                        window.set_visible(true);
-                        window.set_minimized(false);
-                        window.set_focus();
+                        restore_main_window(&window);
                         let _ = webview.evaluate_script(
                             "window.__inspectLatestAnomaly && window.__inspectLatestAnomaly();",
                         );
                     }
                     UserEvent::ConfirmExit => {
                         quitting.store(true, Ordering::SeqCst);
+                        tray_visible.store(false, Ordering::SeqCst);
+                        // SAFETY: Hide popup windows cleanly before dropping tray icon and exiting.
+                        unsafe {
+                            use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                            ShowWindow(tray_win.hwnd() as _, SW_HIDE);
+                            ShowWindow(toast_win.hwnd() as _, SW_HIDE);
+                        }
+                        let _ = tray_icon.take();
                         if let Ok(mut g) = state_ev.inner.lock() {
                             g.shutdown_requested = true;
                         }
@@ -563,9 +859,10 @@ pub mod win_desktop {
                     }
                 },
                 Event::WindowEvent {
+                    window_id,
                     event: WindowEvent::Resized(size),
                     ..
-                } => {
+                } if window_id == main_id => {
                     if size.width == 0 && size.height == 0 && window.is_minimized() {
                         if !hidden_to_tray {
                             hidden_to_tray = true;
@@ -576,19 +873,27 @@ pub mod win_desktop {
                     }
                 }
                 Event::WindowEvent {
+                    window_id,
                     event: WindowEvent::CloseRequested,
                     ..
                 } => {
-                    let is_shutting_down = quitting.load(Ordering::SeqCst)
-                        || state_ev.inner.lock().map(|g| g.shutdown_requested).unwrap_or(false);
-                    if is_shutting_down {
-                        *control_flow = ControlFlow::Exit;
-                    } else {
-                        let tok = state_ev.session_token.as_str();
-                        let script = format!(
-                            "window.__openExitConfirm ? window.__openExitConfirm() : fetch('/api/window/confirm-exit?token={tok}',{{method:'POST'}});"
-                        );
-                        let _ = webview.evaluate_script(&script);
+                    if window_id == tray_id {
+                        let _ = proxy.send_event(UserEvent::HideTrayMenu);
+                    } else if window_id == toast_id {
+                        let _ = proxy.send_event(UserEvent::HideToast);
+                    } else if window_id == main_id {
+                        let is_shutting_down = quitting.load(Ordering::SeqCst)
+                            || state_ev.inner.lock().map(|g| g.shutdown_requested).unwrap_or(false);
+                        if is_shutting_down {
+                            let _ = tray_icon.take();
+                            *control_flow = ControlFlow::Exit;
+                        } else {
+                            let tok = state_ev.session_token.as_str();
+                            let script = format!(
+                                "window.__openExitConfirm ? window.__openExitConfirm() : fetch('/api/window/confirm-exit?token={tok}',{{method:'POST'}});"
+                            );
+                            let _ = webview.evaluate_script(&script);
+                        }
                     }
                 }
                 _ => {}

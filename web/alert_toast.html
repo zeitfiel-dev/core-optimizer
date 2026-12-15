@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg: #0A1320;
+    --bg-grad: linear-gradient(145deg, #102033 0%, #09121E 60%, #07191C 100%);
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --border: rgba(148, 163, 184, 0.16);
+    --tone: #39CEA3;
+    --tone-soft: rgba(57, 206, 163, 0.15);
+    --tone-border: rgba(57, 206, 163, 0.38);
+    --btn-text: #042F2E;
+    --close-hover: rgba(255, 255, 255, 0.10);
+    --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    --track: rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="light"] {
+    --bg: #EFE9DC;
+    --bg-grad: linear-gradient(145deg, #F8F4EC 0%, #EFE9DC 60%, #E6DEC9 100%);
+    --text: #1F1B16;
+    --muted: #5C5244;
+    --border: rgba(92, 80, 62, 0.16);
+    --tone: #0D9488;
+    --tone-soft: rgba(13, 148, 136, 0.13);
+    --tone-border: rgba(13, 148, 136, 0.36);
+    --btn-text: #FFFFFF;
+    --close-hover: rgba(0, 0, 0, 0.08);
+    --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    --track: rgba(0, 0, 0, 0.08);
+  }
+  [data-sev="warn"] {
+    --tone: #F59E0B;
+    --tone-soft: rgba(245, 158, 11, 0.16);
+    --tone-border: rgba(245, 158, 11, 0.42);
+    --btn-text: #1C1202;
+  }
+  [data-theme="light"][data-sev="warn"] {
+    --tone: #D97706;
+    --btn-text: #FFFFFF;
+  }
+  [data-sev="critical"] {
+    --tone: #EF4444;
+    --tone-soft: rgba(239, 68, 68, 0.16);
+    --tone-border: rgba(239, 68, 68, 0.44);
+    --btn-text: #FFFFFF;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  .toast {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-grad);
+    box-shadow: var(--sheen);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 14px 10px 17px;
+    cursor: pointer;
+    animation: slideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .accent-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--tone);
+    box-shadow: 0 0 12px var(--tone);
+  }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+  .ico-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--tone-soft);
+    border: 1px solid var(--tone-border);
+    color: var(--tone);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .ico-box svg {
+    width: 18px;
+    height: 18px;
+  }
+  .copy {
+    flex: 1;
+    min-width: 0;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badge {
+    font-size: 9.8px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--tone);
+    background: var(--tone-soft);
+    border: 1px solid var(--tone-border);
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .msg {
+    font-size: 11.8px;
+    line-height: 1.4;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .close-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .close-btn:hover {
+    background: var(--close-hover);
+    color: var(--text);
+  }
+  .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.8px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .brand svg {
+    width: 19px;
+    height: 11px;
+    color: var(--tone);
+  }
+  .cta {
+    border: none;
+    background: var(--tone);
+    color: var(--btn-text);
+    font: inherit;
+    font-size: 11.3px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: filter 0.14s ease, transform 0.1s ease;
+  }
+  .cta:hover {
+    filter: brightness(1.08);
+  }
+  .cta:active {
+    transform: scale(0.97);
+  }
+  .progress {
+    position: absolute;
+    left: 4px;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--track);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--tone);
+    transform-origin: left center;
+  }
+</style>
+</head>
+<body>
+  <div class="toast" id="toast">
+    <div class="accent-bar"></div>
+    <div class="top">
+      <div class="ico-box" id="icoBox"></div>
+      <div class="copy">
+        <div class="title-row">
+          <div class="title" id="tTitle">Core Optimizer</div>
+          <span class="badge" id="tBadge">TEST</span>
+        </div>
+        <div class="msg" id="tMsg"></div>
+      </div>
+      <button class="close-btn" id="closeBtn" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="bottom">
+      <span class="brand">
+        <svg viewBox="0 0 100 56" fill="none" stroke="currentColor" stroke-width="9.6" stroke-linecap="butt"><path d="M43.82 12.87A19.2 19.2 0 1 0 45.58 41.58L57.6 29.56"/><path d="M56.18 43.13A19.2 19.2 0 1 0 54.42 14.42L42.4 26.44"/></svg>
+        Core Optimizer
+      </span>
+      <button class="cta" id="inspectBtn">İncele</button>
+    </div>
+    <div class="progress"><div class="progress-fill" id="progFill"></div></div>
+  </div>
+
+<script>
+(() => {
+  const TXT = {
+    tr: { inspect: 'İncele', info: 'BİLGİ', warn: 'UYARI', critical: 'KRİTİK' },
+    en: { inspect: 'Inspect', info: 'INFO', warn: 'ALERT', critical: 'CRITICAL' },
+    fr: { inspect: 'Examiner', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
+    ru: { inspect: 'Открыть', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
+    zh: { inspect: '查看', info: '提示', warn: '警告', critical: '严重' },
+  };
+  const ICONS = {
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15H6c1.2-1.4 1.8-3 1.8-5a4.2 4.2 0 1 1 8.4 0c0 2 .6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L21 19.5H3L12 3.5z"/><path d="M12 9.5v4.2M12 16.8h.01"/></svg>',
+    critical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>',
+  };
+
+  function post(msg) {
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(String(msg));
+    }
+  }
+
+  let remainingMs = 8000;
+  let totalMs = 8000;
+  let hovered = false;
+  let timer = null;
+
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  const toastEl = document.getElementById('toast');
+  const progEl = document.getElementById('progFill');
+
+  toastEl.addEventListener('mouseenter', () => { hovered = true; });
+  toastEl.addEventListener('mouseleave', () => { hovered = false; });
+  toastEl.addEventListener('click', () => { stopTimer(); post('toast_inspect'); });
+  document.getElementById('inspectBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    stopTimer();
+    post('toast_inspect');
+  });
+  document.getElementById('closeBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    stopTimer();
+    post('toast_close');
+  });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.__showToast = (p) => {
+    if (!p) return;
+    const sev = (p.severity === 'critical' || p.severity === 'warn') ? p.severity : 'info';
+    document.documentElement.dataset.theme = p.dark ? 'dark' : 'light';
+    document.documentElement.dataset.sev = sev;
+    const d = TXT[p.lang] || TXT.en;
+    document.getElementById('icoBox').innerHTML = ICONS[sev] || ICONS.info;
+    document.getElementById('tTitle').textContent = p.title || 'Core Optimizer';
+    document.getElementById('tMsg').textContent = p.message || '';
+    document.getElementById('tBadge').textContent = p.badge || d[sev] || d.info;
+    document.getElementById('inspectBtn').textContent = d.inspect;
+
+    toastEl.style.animation = 'none';
+    void toastEl.offsetWidth;
+    toastEl.style.animation = '';
+
+    totalMs = Number(p.duration_ms) || 8000;
+    remainingMs = totalMs;
+    hovered = false;
+    progEl.style.transform = 'scaleX(1)';
+    stopTimer();
+    timer = setInterval(() => {
+      if (hovered) return;
+      remainingMs -= 100;
+      const ratio = Math.max(0, remainingMs / totalMs);
+      progEl.style.transform = `scaleX(${ratio})`;
+      if (remainingMs <= 0) {
+        stopTimer();
+        post('toast_close');
+      }
+    }, 100);
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg: #0A1320;
+    --bg-grad: linear-gradient(155deg, #102033 0%, #09121E 58%, #081B1D 100%);
+    --surface: rgba(255, 255, 255, 0.045);
+    --hover: rgba(57, 206, 163, 0.13);
+    --hover-border: rgba(57, 206, 163, 0.28);
+    --primary-bg: rgba(57, 206, 163, 0.14);
+    --primary-border: rgba(57, 206, 163, 0.34);
+    --primary-hover: rgba(57, 206, 163, 0.24);
+    --danger-hover: rgba(239, 68, 68, 0.16);
+    --danger-text: #FCA5A5;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --accent: #39CEA3;
+    --accent-glow: rgba(57, 206, 163, 0.42);
+    --switch-off: rgba(148, 163, 184, 0.26);
+    --knob: #FFFFFF;
+    --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    --pill-bg: rgba(57, 206, 163, 0.13);
+    --pill-border: rgba(57, 206, 163, 0.34);
+  }
+  [data-theme="light"] {
+    --bg: #EFE9DC;
+    --bg-grad: linear-gradient(155deg, #F7F3EA 0%, #EFE9DC 60%, #E7DFCE 100%);
+    --surface: rgba(61, 53, 41, 0.045);
+    --hover: rgba(13, 148, 136, 0.11);
+    --hover-border: rgba(13, 148, 136, 0.28);
+    --primary-bg: rgba(13, 148, 136, 0.12);
+    --primary-border: rgba(13, 148, 136, 0.34);
+    --primary-hover: rgba(13, 148, 136, 0.20);
+    --danger-hover: rgba(220, 38, 38, 0.12);
+    --danger-text: #B91C1C;
+    --border: rgba(92, 80, 62, 0.16);
+    --text: #1F1B16;
+    --muted: #645949;
+    --accent: #0D9488;
+    --accent-glow: rgba(13, 148, 136, 0.28);
+    --switch-off: rgba(92, 80, 62, 0.24);
+    --knob: #FFFFFF;
+    --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    --pill-bg: rgba(13, 148, 136, 0.12);
+    --pill-border: rgba(13, 148, 136, 0.32);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  .menu {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-grad);
+    box-shadow: var(--sheen);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .brand svg {
+    width: 28px;
+    height: 16px;
+    color: var(--accent);
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px var(--accent-glow));
+  }
+  .brand-copy {
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 10.8px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.2px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    padding: 3px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+  .status-pill.idle {
+    color: var(--muted);
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .status-pill.idle .dot {
+    background: var(--muted);
+    box-shadow: none;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sep {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 4px;
+    flex-shrink: 0;
+  }
+  .item {
+    width: 100%;
+    height: 33px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12.6px;
+    font-weight: 500;
+    text-align: left;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    outline: none;
+  }
+  .item:hover {
+    background: var(--hover);
+    border-color: var(--hover-border);
+  }
+  .item:active {
+    transform: scale(0.99);
+  }
+  .item.primary {
+    background: var(--primary-bg);
+    border-color: var(--primary-border);
+    font-weight: 600;
+    height: 35px;
+  }
+  .item.primary:hover {
+    background: var(--primary-hover);
+  }
+  .item.primary .ico {
+    color: var(--accent);
+  }
+  .item.danger:hover {
+    background: var(--danger-hover);
+    border-color: rgba(239, 68, 68, 0.30);
+    color: var(--danger-text);
+  }
+  .item.danger:hover .ico {
+    color: var(--danger-text);
+  }
+  .item-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+  .item-left span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ico {
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: color 0.14s ease;
+  }
+  .item:hover .ico {
+    color: var(--accent);
+  }
+
+  /* Pill toggle switch */
+  .switch {
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--switch-off);
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--knob);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.18s ease;
+  }
+  .item.is-on .switch {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+  .item.is-on .switch::after {
+    transform: translateX(14px);
+  }
+  .item.is-on .ico {
+    color: var(--accent);
+  }
+  .chev {
+    width: 13px;
+    height: 13px;
+    color: var(--muted);
+    opacity: 0.7;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="menu" id="menu">
+    <div class="header">
+      <div class="brand">
+        <svg viewBox="0 0 100 56" fill="none" stroke="currentColor" stroke-width="9.6" stroke-linecap="butt" aria-hidden="true">
+          <path d="M43.82 12.87A19.2 19.2 0 1 0 45.58 41.58L57.6 29.56"/>
+          <path d="M56.18 43.13A19.2 19.2 0 1 0 54.42 14.42L42.4 26.44"/>
+        </svg>
+        <div class="brand-copy">
+          <div class="brand-title">Core Optimizer</div>
+          <div class="brand-sub" id="liveSub">CPU 0% · RAM 0%</div>
+        </div>
+      </div>
+      <span class="status-pill" id="statusPill"><i class="dot"></i><span id="statusTxt">Aktif</span></span>
+    </div>
+
+    <div class="group">
+      <button class="item primary" data-act="show">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18"/></svg>
+          <span id="lblShow">Core Optimizer'ı Göster</span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button class="item" data-act="scan">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span id="lblScan">Hızlı Bakım Tara</span>
+        </span>
+      </button>
+      <button class="item" data-act="dns">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><ellipse cx="12" cy="12" rx="4" ry="9"/></svg>
+          <span id="lblDns">Akıllı DNS ve Ağ</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <button class="item" id="btnSmart" data-act="toggle_smart">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg>
+          <span id="lblSmart">Akıllı Optimizasyon</span>
+        </span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+      <button class="item" id="btnGuard" data-act="toggle_guard">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M9 12.2l2 2 4-4.2"/></svg>
+          <span id="lblGuard">Canlı Anomali Koruması</span>
+        </span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+      <button class="item" id="btnAuto" data-act="toggle_autostart">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+          <span id="lblAuto">Windows ile Başlat</span>
+        </span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="group">
+      <button class="item" data-act="test_alert">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15H6c1.2-1.4 1.8-3 1.8-5a4.2 4.2 0 1 1 8.4 0c0 2 .6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+          <span id="lblTest">Test Uyarısı Gönder</span>
+        </span>
+      </button>
+      <button class="item danger" data-act="exit">
+        <span class="item-left">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span id="lblExit">Çıkış</span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const TXT = {
+    tr: { show: "Core Optimizer'ı Göster", scan: 'Hızlı Bakım Tara', dns: 'Akıllı DNS ve Ağ', smart: 'Akıllı Optimizasyon', guard: 'Canlı Anomali Koruması', auto: 'Windows ile Başlat', test: 'Test Uyarısı Gönder', exit: 'Çıkış', active: 'Aktif', idle: 'Hazır', scanning: 'Taranıyor...', modes: { gaming: 'Oyun', balanced: 'Dengeli', editing: 'İş & Üretim', workstation: 'İş & Üretim' } },
+    en: { show: 'Show Core Optimizer', scan: 'Quick Health Scan', dns: 'Smart DNS & Network', smart: 'Smart Optimization', guard: 'Live Anomaly Guard', auto: 'Start with Windows', test: 'Send Test Alert', exit: 'Exit', active: 'Active', idle: 'Ready', scanning: 'Scanning...', modes: { gaming: 'Gaming', balanced: 'Balanced', editing: 'Work & Creator', workstation: 'Work & Creator' } },
+    fr: { show: 'Afficher Core Optimizer', scan: 'Analyse rapide', dns: 'DNS intelligent et réseau', smart: 'Optimisation intelligente', guard: 'Protection en direct', auto: 'Lancer avec Windows', test: 'Envoyer une alerte test', exit: 'Quitter', active: 'Actif', idle: 'Prêt', scanning: 'Analyse...', modes: { gaming: 'Jeu', balanced: 'Équilibré', editing: 'Création', workstation: 'Création' } },
+    ru: { show: 'Открыть Core Optimizer', scan: 'Быстрая проверка', dns: 'Умный DNS и сеть', smart: 'Умная оптимизация', guard: 'Защита от аномалий', auto: 'Запуск с Windows', test: 'Отправить тест-уведомление', exit: 'Выход', active: 'Активно', idle: 'Готово', scanning: 'Проверка...', modes: { gaming: 'Игры', balanced: 'Баланс', editing: 'Работа', workstation: 'Работа' } },
+    zh: { show: '显示 Core Optimizer', scan: '快速健康扫描', dns: '智能 DNS 与网络', smart: '智能优化', guard: '实时异常防护', auto: '随 Windows 启动', test: '发送测试提醒', exit: '退出', active: '已启用', idle: '就绪', scanning: '扫描中...', modes: { gaming: '游戏', balanced: '平衡', editing: '创作与办公', workstation: '创作与办公' } },
+  };
+
+  function post(msg) {
+    if (window.ipc && typeof window.ipc.postMessage === 'function') {
+      window.ipc.postMessage(String(msg));
+    }
+  }
+
+  document.querySelectorAll('[data-act]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      post(btn.dataset.act);
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') post('close');
+  });
+
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.__updateTray = (s) => {
+    if (!s) return;
+    document.documentElement.dataset.theme = s.dark ? 'dark' : 'light';
+    const d = TXT[s.lang] || TXT.en;
+    document.getElementById('lblShow').textContent = d.show;
+    document.getElementById('lblScan').textContent = s.scanning ? d.scanning : d.scan;
+    document.getElementById('lblDns').textContent = d.dns;
+    document.getElementById('lblSmart').textContent = d.smart;
+    document.getElementById('lblGuard').textContent = d.guard;
+    document.getElementById('lblAuto').textContent = d.auto;
+    document.getElementById('lblTest').textContent = d.test;
+    document.getElementById('lblExit').textContent = d.exit;
+
+    document.getElementById('btnSmart').classList.toggle('is-on', Boolean(s.smart));
+    document.getElementById('btnGuard').classList.toggle('is-on', Boolean(s.guard));
+    document.getElementById('btnAuto').classList.toggle('is-on', Boolean(s.autostart));
+
+    const pill = document.getElementById('statusPill');
+    const isActive = Boolean(s.smart || s.guard);
+    pill.classList.toggle('idle', !isActive);
+    document.getElementById('statusTxt').textContent = isActive ? d.active : d.idle;
+
+    const modeName = d.modes[s.mode] || d.modes.balanced;
+    document.getElementById('liveSub').textContent = `CPU ${s.cpu ?? 0}% · RAM ${s.ram ?? 0}% · ${modeName}`;
+  };
+})();
+</script>
+</body>
+</html>
