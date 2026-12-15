@@ -8,6 +8,8 @@
 
   const PATHS = {
     // Brand & Core Navigation
+    'co-logo':
+      '<path d="M10.64 8.67A4.22 4.22 0 1 0 11.03 14.99L13.67 12.34" stroke-width="2.15" stroke-linecap="butt" fill="none"/><path d="M13.36 15.33A4.22 4.22 0 1 0 12.97 9.01L10.33 11.66" stroke-width="2.15" stroke-linecap="butt" fill="none"/>',
     sparkle:
       '<path d="M12 2.5L14.3 8.8L20.5 11.2L14.3 13.5L12 19.8L9.7 13.5L3.5 11.2L9.7 8.8Z" fill="currentColor" fill-opacity="0.16"/><path d="M19 4v3M17.5 5.5h3M5 17v2.5M3.8 18.25h2.4"/>',
     globe:
