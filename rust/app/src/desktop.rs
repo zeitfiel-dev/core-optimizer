@@ -221,12 +221,13 @@ pub mod win_desktop {
 
     fn make_tool_popup_style(hwnd: isize, no_activate: bool) {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-            WS_EX_TOPMOST,
+            GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
         };
         // SAFETY: Valid HWND owned by this thread.
         unsafe {
             let mut ex = GetWindowLongPtrW(hwnd as _, GWL_EXSTYLE);
+            ex &= !(WS_EX_APPWINDOW as isize);
             ex |= (WS_EX_TOOLWINDOW | WS_EX_TOPMOST) as isize;
             if no_activate {
                 ex |= WS_EX_NOACTIVATE as isize;
@@ -260,14 +261,27 @@ pub mod win_desktop {
         (0, 0, 1920, 1040)
     }
 
-    fn restore_main_window(window: &tao::window::Window) {
+    fn hide_main_window_to_tray(window: &tao::window::Window, webview: &wry::WebView) {
+        let _ = webview.set_visible(false);
+        let _ = window.set_skip_taskbar(true);
+        window.set_visible(false);
+        // SAFETY: Valid Win32 HWND owned by this event loop thread.
+        unsafe {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+            ShowWindow(window.hwnd() as _, SW_HIDE);
+        }
+    }
+
+    fn restore_main_window(window: &tao::window::Window, webview: &wry::WebView) {
+        let _ = window.set_skip_taskbar(false);
+        let _ = webview.set_visible(true);
         // SAFETY: Valid Win32 HWND owned by this event loop thread.
         unsafe {
             use windows_sys::Win32::UI::WindowsAndMessaging::{
-                SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
+                IsIconic, SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
             };
             let hwnd = window.hwnd() as _;
-            if window.is_minimized() {
+            if IsIconic(hwnd) != 0 || window.is_minimized() {
                 ShowWindow(hwnd, SW_RESTORE);
             } else {
                 ShowWindow(hwnd, SW_SHOW);
@@ -349,6 +363,9 @@ pub mod win_desktop {
 
         let window = wb.build(&event_loop).expect("creating native window");
         apply_titlebar_theme(window.hwnd(), init_dark);
+        if start_minimized {
+            let _ = window.set_skip_taskbar(true);
+        }
 
         let storage_dir: PathBuf = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
@@ -545,15 +562,30 @@ pub mod win_desktop {
             }
         }));
 
-        // Lightweight outside-click auto-dismiss watcher thread (only active while tray menu is visible)
+        let main_hwnd_atomic = Arc::new(AtomicIsize::new(window.hwnd()));
+        let main_hidden = Arc::new(AtomicBool::new(start_minimized));
+
+        // Lightweight watcher thread: outside-click auto-dismiss for tray menu + minimize-to-tray guarantee
         let menu_proxy = proxy.clone();
         let tv_bg = tray_visible.clone();
         let to_bg = tray_opened_ms.clone();
         let th_bg = tray_hwnd_atomic.clone();
         let tif_bg = tray_initial_fg.clone();
         let tgf_bg = tray_got_fg.clone();
+        let mh_bg = main_hwnd_atomic.clone();
         std::thread::spawn(move || {
             loop {
+                // Guarantee any minimized visible main window (via _, Win+D, Win+Down, taskbar click) hides straight to tray
+                let mh = mh_bg.load(Ordering::SeqCst) as windows_sys::Win32::Foundation::HWND;
+                // SAFETY: Read-only Win32 visibility & iconic checks on main HWND.
+                let minimized_visible = unsafe {
+                    use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
+                    !mh.is_null() && IsWindowVisible(mh) != 0 && IsIconic(mh) != 0
+                };
+                if minimized_visible {
+                    let _ = menu_proxy.send_event(UserEvent::HideToTray);
+                }
+
                 if tv_bg.load(Ordering::SeqCst) {
                     let opened = to_bg.load(Ordering::SeqCst);
                     if now_epoch_ms().saturating_sub(opened) > 260 {
@@ -581,7 +613,7 @@ pub mod win_desktop {
                     }
                     std::thread::sleep(Duration::from_millis(50));
                 } else {
-                    std::thread::sleep(Duration::from_millis(120));
+                    std::thread::sleep(Duration::from_millis(80));
                 }
             }
         });
@@ -591,30 +623,29 @@ pub mod win_desktop {
         let main_id = window.id();
         let tray_id = tray_win.id();
         let toast_id = toast_win.id();
-        let mut hidden_to_tray = start_minimized;
 
         event_loop.run(move |event, _, control_flow| {
             *control_flow = ControlFlow::Wait;
             match event {
                 Event::UserEvent(ue) => match ue {
                     UserEvent::ShowWindow => {
-                        hidden_to_tray = false;
-                        restore_main_window(&window);
+                        main_hidden.store(false, Ordering::SeqCst);
+                        restore_main_window(&window, &webview);
                         let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
                     }
                     UserEvent::OpenSmartDns => {
-                        hidden_to_tray = false;
-                        restore_main_window(&window);
+                        main_hidden.store(false, Ordering::SeqCst);
+                        restore_main_window(&window, &webview);
                         let _ = webview.evaluate_script("window.__openSmartDns && window.__openSmartDns();");
                     }
                     UserEvent::MinimizeWindow | UserEvent::HideToTray => {
-                        hidden_to_tray = true;
-                        window.set_visible(false);
+                        main_hidden.store(true, Ordering::SeqCst);
+                        hide_main_window_to_tray(&window, &webview);
                     }
                     UserEvent::StartScan => {
                         state_ev.start_scan();
-                        hidden_to_tray = false;
-                        restore_main_window(&window);
+                        main_hidden.store(false, Ordering::SeqCst);
+                        restore_main_window(&window, &webview);
                         let _ = webview.evaluate_script("window.__syncFromTray && window.__syncFromTray();");
                     }
                     UserEvent::ToggleSmartOpt => {
@@ -837,8 +868,8 @@ pub mod win_desktop {
                         }
                     }
                     UserEvent::InspectLatestAnomaly => {
-                        hidden_to_tray = false;
-                        restore_main_window(&window);
+                        main_hidden.store(false, Ordering::SeqCst);
+                        restore_main_window(&window, &webview);
                         let _ = webview.evaluate_script(
                             "window.__inspectLatestAnomaly && window.__inspectLatestAnomaly();",
                         );
@@ -848,8 +879,8 @@ pub mod win_desktop {
                             crate::backup_manager::get_session_recycle_summary().file_count > 0
                                 && crate::backup_manager::query_windows_recycle_bin().0 > 0;
                         if has_recycled {
-                            hidden_to_tray = false;
-                            restore_main_window(&window);
+                            main_hidden.store(false, Ordering::SeqCst);
+                            restore_main_window(&window, &webview);
                             let _ = webview.evaluate_script(
                                 "window.__openExitConfirm && window.__openExitConfirm();",
                             );
@@ -878,13 +909,25 @@ pub mod win_desktop {
                     event: WindowEvent::Resized(size),
                     ..
                 } if window_id == main_id => {
-                    if size.width == 0 && size.height == 0 && window.is_minimized() {
-                        if !hidden_to_tray {
-                            hidden_to_tray = true;
-                            window.set_visible(false);
-                        }
-                    } else if size.width > 0 && size.height > 0 {
-                        hidden_to_tray = false;
+                    if window.is_minimized() || (size.width == 0 && size.height == 0) {
+                        // Post asynchronously so we never race Windows' in-flight SC_MINIMIZE / WM_SIZE transition.
+                        let _ = proxy.send_event(UserEvent::HideToTray);
+                    } else if size.width > 0
+                        && size.height > 0
+                        && main_hidden.swap(false, Ordering::SeqCst)
+                    {
+                        let _ = window.set_skip_taskbar(false);
+                        let _ = webview.set_visible(true);
+                    }
+                }
+                Event::WindowEvent {
+                    window_id,
+                    event: WindowEvent::Focused(true),
+                    ..
+                } if window_id == main_id => {
+                    if main_hidden.swap(false, Ordering::SeqCst) {
+                        let _ = window.set_skip_taskbar(false);
+                        let _ = webview.set_visible(true);
                     }
                 }
                 Event::WindowEvent {
