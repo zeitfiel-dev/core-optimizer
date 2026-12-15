@@ -128,6 +128,8 @@
       dns_list_title: 'DNS Providers',
       dns_ready_pill: 'Ready',
       dns_testing: 'Testing...',
+      dns_loading_title: 'Listing DNS providers & checking network...',
+      dns_loading_sub: 'Detecting your active network adapter and preparing latency tests.',
       dns_safe_note: 'Your previous DNS settings are saved before any change.',
       btn_dns_revert_snap: 'Restore Previous DNS',
       btn_dns_revert_auto: 'Reset to Automatic (DHCP)',
@@ -538,6 +540,8 @@
       dns_list_title: 'DNS Sağlayıcıları',
       dns_ready_pill: 'Hazır',
       dns_testing: 'Ölçülüyor...',
+      dns_loading_title: 'DNS adresleri listeleniyor ve ağ durumu kontrol ediliyor...',
+      dns_loading_sub: 'Aktif ağ bağdaştırıcınız algılanıyor ve gecikme testleri hazırlanıyor.',
       dns_safe_note: 'Her değişiklikten önce mevcut DNS ayarlarınız yedeklenir.',
       btn_dns_revert_snap: 'Önceki DNS Ayarına Dön',
       btn_dns_revert_auto: 'Otomatiğe Sıfırla (DHCP)',
@@ -948,6 +952,8 @@
       dns_list_title: 'Fournisseurs DNS',
       dns_ready_pill: 'Prêt',
       dns_testing: 'Test en cours...',
+      dns_loading_title: 'Chargement des serveurs DNS et vérification du réseau...',
+      dns_loading_sub: 'Détection de votre carte réseau active et préparation des tests de latence.',
       dns_safe_note: 'Vos paramètres DNS précédents sont sauvegardés avant toute modification.',
       btn_dns_revert_snap: 'Restaurer le DNS précédent',
       btn_dns_revert_auto: 'Rétablir en automatique (DHCP)',
@@ -1357,6 +1363,8 @@
       dns_list_title: 'DNS-провайдеры',
       dns_ready_pill: 'Готово',
       dns_testing: 'Тестирование...',
+      dns_loading_title: 'Загрузка DNS-серверов и проверка сети...',
+      dns_loading_sub: 'Определение активного сетевого адаптера и подготовка замера задержки.',
       dns_safe_note: 'Предыдущие настройки DNS автоматически сохраняются перед любым изменением.',
       btn_dns_revert_snap: 'Вернуть прежний DNS',
       btn_dns_revert_auto: 'Сбросить на авто (DHCP)',
@@ -1766,6 +1774,8 @@
       dns_list_title: 'DNS 服务商',
       dns_ready_pill: '就绪',
       dns_testing: '测速中...',
+      dns_loading_title: '正在加载 DNS 列表并检测网络状态...',
+      dns_loading_sub: '正在识别当前网卡并准备延迟测速。',
       dns_safe_note: '更改前会自动备份您当前的 DNS 设置。',
       btn_dns_revert_snap: '恢复先前的 DNS',
       btn_dns_revert_auto: '重置为自动获取 (DHCP)',
@@ -3092,14 +3102,62 @@
     toast(res.message || t('btn_apply'), res.ok ? 'ok' : 'warn');
   }
 
+  function renderDnsLoadingState() {
+    const statusGrid = $('dnsStatusGrid');
+    if (statusGrid && !state.dnsStatus) {
+      statusGrid.innerHTML = `
+        <div class="dns-stat-tile">
+          <div class="muted sm">${esc(t('dns_adapter'))}</div>
+          <strong class="muted">${esc(t('loading'))}</strong>
+        </div>
+        <div class="dns-stat-tile">
+          <div class="muted sm">${esc(t('dns_current'))}</div>
+          <strong class="muted">...</strong>
+        </div>
+        <div class="dns-stat-tile">
+          <div class="muted sm">${esc(t('dns_mode'))}</div>
+          <strong class="muted">...</strong>
+        </div>`;
+    }
+    const list = $('dnsProvidersList');
+    if (list && !state.dnsStatus) {
+      list.innerHTML = `
+        <div class="dns-loading-box" role="status" aria-live="polite">
+          <div class="dns-loading-head">
+            <span class="dns-loading-spinner" aria-hidden="true"></span>
+            <span>${esc(t('dns_loading_title'))}</span>
+          </div>
+          <div class="muted sm">${esc(t('dns_loading_sub'))}</div>
+          <div class="scan-bar-track dns-loading-bar"><div class="scan-bar-fill"></div></div>
+        </div>`;
+    }
+    const mGrid = $('netQualityMetricsGrid');
+    if (mGrid && !state.dnsStatus && !state.netQuality) {
+      mGrid.innerHTML = `<div class="muted sm" style="grid-column:1/-1;">${esc(t('loading'))}</div>`;
+    }
+    const pGrid = $('netLatencyParamsGrid');
+    if (pGrid && !state.dnsStatus) {
+      pGrid.innerHTML = `<div class="muted sm" style="grid-column:1/-1;">${esc(t('loading'))}</div>`;
+    }
+    if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('loading');
+  }
+
   async function loadDnsStatus() {
+    if (!state.dnsStatus) renderDnsLoadingState();
     try {
       state.dnsStatus = await api('/api/dns/status');
       renderDnsView();
       if (!state.dnsBench) {
         runDnsBenchmark(true);
+      } else if ($('dnsBenchMetaPill')) {
+        $('dnsBenchMetaPill').textContent = t('dns_ready_pill');
       }
     } catch (_) {
+      if ($('dnsBenchMetaPill')) $('dnsBenchMetaPill').textContent = t('dns_ready_pill');
+      const list = $('dnsProvidersList');
+      if (list && !state.dnsStatus) {
+        list.innerHTML = `<div class="empty-state">${esc(t('err_request'))}</div>`;
+      }
       toast(t('err_request'), 'bad');
     }
   }

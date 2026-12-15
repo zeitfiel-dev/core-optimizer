@@ -1157,6 +1157,42 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
   flex-direction: column;
   gap: 6px;
 }
+.dns-loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--accent-border);
+  background: var(--bg-subtle);
+  text-align: center;
+}
+.dns-loading-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.dns-loading-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent-border);
+  border-top-color: var(--accent-bright);
+  animation: spin360 0.8s linear infinite;
+  flex-shrink: 0;
+}
+.dns-loading-bar {
+  width: min(320px, 82%);
+  margin-top: 2px;
+}
+.dns-loading-bar .scan-bar-fill {
+  width: 100%;
+}
 .dns-rank-row {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) 170px 96px;
