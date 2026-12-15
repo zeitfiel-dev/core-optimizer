@@ -33,6 +33,7 @@ pub mod win_desktop {
         OpenSmartDns,
         MinimizeWindow,
         HideToTray,
+        RequestExit,
         ConfirmExit,
         StartScan,
         ToggleSmartOpt,
@@ -412,7 +413,7 @@ pub mod win_desktop {
                 }
                 "exit" => {
                     let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
-                    let _ = tray_ipc_proxy.send_event(UserEvent::ConfirmExit);
+                    let _ = tray_ipc_proxy.send_event(UserEvent::RequestExit);
                 }
                 _ => {
                     let _ = tray_ipc_proxy.send_event(UserEvent::HideTrayMenu);
@@ -841,6 +842,20 @@ pub mod win_desktop {
                         let _ = webview.evaluate_script(
                             "window.__inspectLatestAnomaly && window.__inspectLatestAnomaly();",
                         );
+                    }
+                    UserEvent::RequestExit => {
+                        let has_recycled =
+                            crate::backup_manager::get_session_recycle_summary().file_count > 0
+                                && crate::backup_manager::query_windows_recycle_bin().0 > 0;
+                        if has_recycled {
+                            hidden_to_tray = false;
+                            restore_main_window(&window);
+                            let _ = webview.evaluate_script(
+                                "window.__openExitConfirm && window.__openExitConfirm();",
+                            );
+                        } else {
+                            let _ = proxy.send_event(UserEvent::ConfirmExit);
+                        }
                     }
                     UserEvent::ConfirmExit => {
                         quitting.store(true, Ordering::SeqCst);

@@ -19,6 +19,18 @@ use crate::win_helpers::{
 };
 
 static BACKUP_STORE_LOCK: Mutex<()> = Mutex::new(());
+static SESSION_RECYCLED: Mutex<SessionRecycleSummary> = Mutex::new(SessionRecycleSummary {
+    file_count: 0,
+    total_bytes: 0,
+    sample_files: Vec::new(),
+});
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SessionRecycleSummary {
+    pub file_count: usize,
+    pub total_bytes: u64,
+    pub sample_files: Vec<String>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackupSnapshot {
@@ -820,8 +832,20 @@ pub fn log_recycled_files(file_paths: &[String], total_bytes: u64, source_label:
         },
         file_count: file_paths.len(),
         total_bytes,
-        sample_files,
+        sample_files: sample_files.clone(),
     };
+    if let Ok(mut sess) = SESSION_RECYCLED.lock() {
+        sess.file_count = sess.file_count.saturating_add(file_paths.len());
+        sess.total_bytes = sess.total_bytes.saturating_add(total_bytes);
+        for name in sample_files {
+            if sess.sample_files.len() >= 6 {
+                break;
+            }
+            if !sess.sample_files.contains(&name) {
+                sess.sample_files.push(name);
+            }
+        }
+    }
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load_raw_store_unlocked();
     if let Some(Value::Array(arr)) = store.get_mut("recycle_logs")
@@ -856,6 +880,71 @@ pub fn open_windows_recycle_bin() -> bool {
         .arg("shell:RecycleBinFolder")
         .spawn()
         .is_ok()
+}
+
+pub fn get_session_recycle_summary() -> SessionRecycleSummary {
+    SESSION_RECYCLED
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
+}
+
+pub fn clear_session_recycle_summary() {
+    if let Ok(mut g) = SESSION_RECYCLED.lock() {
+        *g = SessionRecycleSummary::default();
+    }
+}
+
+#[cfg(windows)]
+pub fn query_windows_recycle_bin() -> (u64, u64) {
+    use windows_sys::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW};
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        i64Size: 0,
+        i64NumItems: 0,
+    };
+    // SAFETY: Valid SHQUERYRBINFO with cbSize initialized; null root queries all drives.
+    let hr = unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) };
+    if hr >= 0 {
+        (info.i64NumItems.max(0) as u64, info.i64Size.max(0) as u64)
+    } else {
+        (0, 0)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn query_windows_recycle_bin() -> (u64, u64) {
+    (0, 0)
+}
+
+#[cfg(windows)]
+pub fn empty_windows_recycle_bin() -> bool {
+    use windows_sys::Win32::UI::Shell::{
+        SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW,
+    };
+    if query_windows_recycle_bin().0 == 0 {
+        clear_session_recycle_summary();
+        return true;
+    }
+    // SAFETY: Standard Shell32 API invoked strictly upon explicit user confirmation.
+    let hr = unsafe {
+        SHEmptyRecycleBinW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+        )
+    };
+    let ok = hr >= 0 || query_windows_recycle_bin().0 == 0;
+    if ok {
+        clear_session_recycle_summary();
+    }
+    ok
+}
+
+#[cfg(not(windows))]
+pub fn empty_windows_recycle_bin() -> bool {
+    clear_session_recycle_summary();
+    true
 }
 
 fn move_file_safe(src: &Path, dst: &Path) -> std::io::Result<()> {

@@ -701,7 +701,7 @@
     </div>
   </dialog>
 
-  <!-- Native Modal: Standard Exit Confirmation (Yes / No) -->
+  <!-- Native Modal: Standard Exit Confirmation (Yes / No + Optional Recycle Bin Review) -->
   <dialog id="exitConfirmModal" class="app-dialog compact" closedby="any" aria-labelledby="exitConfirmTitle" aria-describedby="exitConfirmDesc">
     <div class="dialog-inner">
       <div class="confirm-body">
@@ -717,8 +717,20 @@
           <p id="exitConfirmDesc" class="muted" data-i18n="exit_desc">Are you sure you want to exit the application?</p>
         </div>
       </div>
+      <div class="exit-recycle-box hidden" id="exitRecycleBox">
+        <div class="exit-recycle-text" id="exitRecycleText"></div>
+        <div class="exit-recycle-files hidden" id="exitRecycleFiles"></div>
+        <div class="exit-recycle-extra muted sm hidden" id="exitRecycleExtra"></div>
+        <div class="exit-recycle-actions">
+          <button type="button" class="btn-secondary sm" id="exitOpenRecycleBtn">
+            <i data-ci="external"></i>
+            <span data-i18n="exit_btn_open_bin">Open Recycle Bin</span>
+          </button>
+        </div>
+      </div>
       <form method="dialog" class="dialog-footer confirm-footer">
         <button type="submit" value="no" class="btn-secondary" autofocus data-i18n="btn_no">No</button>
+        <button type="submit" value="empty_exit" class="btn-primary hidden" id="exitEmptyBtn" data-i18n="exit_btn_empty">Empty Bin &amp; Exit</button>
         <button type="submit" value="yes" class="btn-danger" data-i18n="btn_yes">Yes</button>
       </form>
     </div>

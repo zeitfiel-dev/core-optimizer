@@ -314,6 +314,10 @@
 
       exit_title: 'Close Core Optimizer?',
       exit_desc: 'Are you sure you want to exit the application?',
+      exit_recycle_note: 'You moved {n} item(s) ({size}) to the Recycle Bin during this session. Review them if you want — to actually free disk space, you can empty the Recycle Bin before exiting.',
+      exit_recycle_extra: 'Your Windows Recycle Bin currently holds {bn} item(s) ({bsize}) in total, including earlier files. Please check before emptying.',
+      exit_btn_open_bin: 'Open Recycle Bin',
+      exit_btn_empty: 'Empty Bin & Exit',
 
       loading: 'Loading...',
       err_request: 'Request failed. Please try again.',
@@ -726,6 +730,10 @@
 
       exit_title: 'Core Optimizer Kapatılsın mı?',
       exit_desc: 'Uygulamadan çıkmak istediğinize emin misiniz?',
+      exit_recycle_note: 'Bu oturumda temizlediğiniz {n} öğe ({size}) güvenliğiniz için Geri Dönüşüm Kutusu’na taşındı. İsterseniz önce kontrol edin; diskte gerçek yer açılması için çıkmadan önce oradan da temizleyebilirim.',
+      exit_recycle_extra: 'Geri Dönüşüm Kutusu’nda önceki dosyalarınızla birlikte toplam {bn} öğe ({bsize}) bulunuyor. Boşaltmadan önce kontrol etmenizi öneririz.',
+      exit_btn_open_bin: 'Geri Dönüşüm Kutusunu Aç',
+      exit_btn_empty: 'Boşalt ve Çık',
 
       loading: 'Yükleniyor...',
       err_request: 'İşlem başarısız oldu. Lütfen tekrar deneyin.',
@@ -1138,6 +1146,10 @@
 
       exit_title: 'Fermer Core Optimizer ?',
       exit_desc: 'Voulez-vous vraiment quitter l’application ?',
+      exit_recycle_note: 'Vous avez déplacé {n} élément(s) ({size}) vers la Corbeille pendant cette session. Vérifiez-les si besoin — pour libérer réellement l’espace disque, vous pouvez vider la Corbeille avant de quitter.',
+      exit_recycle_extra: 'La Corbeille Windows contient au total {bn} élément(s) ({bsize}), y compris des fichiers antérieurs. Vérifiez avant de vider.',
+      exit_btn_open_bin: 'Ouvrir la Corbeille',
+      exit_btn_empty: 'Vider et quitter',
 
       loading: 'Chargement...',
       err_request: 'Échec de la requête. Veuillez réessayer.',
@@ -1549,6 +1561,10 @@
 
       exit_title: 'Закрыть Core Optimizer?',
       exit_desc: 'Вы уверены, что хотите выйти из приложения?',
+      exit_recycle_note: 'За этот сеанс в Корзину перемещено {n} объект(ов) ({size}). При желании проверьте их — чтобы реально освободить место на диске, можно очистить Корзину перед выходом.',
+      exit_recycle_extra: 'Всего в Корзине Windows сейчас {bn} объект(ов) ({bsize}), включая более ранние файлы. Рекомендуем проверить перед очисткой.',
+      exit_btn_open_bin: 'Открыть Корзину',
+      exit_btn_empty: 'Очистить и выйти',
 
       loading: 'Загрузка...',
       err_request: 'Ошибка запроса. Попробуйте снова.',
@@ -1960,6 +1976,10 @@
 
       exit_title: '关闭 Core Optimizer？',
       exit_desc: '确定要退出应用程序吗？',
+      exit_recycle_note: '本次清理已将 {n} 个项目（{size}）移至回收站。您可以先检查确认；若要真正释放磁盘空间，可在退出前一键清空回收站。',
+      exit_recycle_extra: 'Windows 回收站目前共有 {bn} 个项目（{bsize}），包含您此前删除的文件。建议清空前先查看。',
+      exit_btn_open_bin: '打开回收站',
+      exit_btn_empty: '清空并退出',
 
       loading: '加载中...',
       err_request: '请求失败，请重试。',
@@ -5958,10 +5978,52 @@
     }
   }
 
-  // ==================== EXIT CONFIRM DIALOG (Called from desktop.rs X button) ====================
-  function openExitConfirm() {
+  // ==================== EXIT CONFIRM DIALOG (Called from desktop.rs X / Tray Exit) ====================
+  async function openExitConfirm() {
     const dlg = $('exitConfirmModal');
     if (!dlg) return;
+    const box = $('exitRecycleBox');
+    const txt = $('exitRecycleText');
+    const filesEl = $('exitRecycleFiles');
+    const extraEl = $('exitRecycleExtra');
+    const emptyBtn = $('exitEmptyBtn');
+
+    dlg.classList.remove('has-recycle');
+    if (box) box.classList.add('hidden');
+    if (emptyBtn) emptyBtn.classList.add('hidden');
+
+    try {
+      const st = await api('/api/backups/recycle-status');
+      const sc = Number(st.session_count || 0);
+      const bc = Number(st.bin_count || 0);
+      if (sc > 0 && bc > 0 && box && txt) {
+        txt.textContent = t('exit_recycle_note', { n: sc, size: st.session_human || '0 B' });
+        const samples = Array.isArray(st.sample_files) ? st.sample_files.slice(0, 5) : [];
+        if (filesEl) {
+          if (samples.length) {
+            const more = sc > samples.length ? `<span class="exit-recycle-chip">+${sc - samples.length}</span>` : '';
+            filesEl.innerHTML = samples.map((f) => `<span class="exit-recycle-chip" title="${esc(f)}">${esc(f)}</span>`).join('') + more;
+            filesEl.classList.remove('hidden');
+          } else {
+            filesEl.classList.add('hidden');
+          }
+        }
+        if (extraEl) {
+          const hasEarlier = bc > sc || Number(st.bin_bytes || 0) > Number(st.session_bytes || 0);
+          if (hasEarlier) {
+            extraEl.textContent = t('exit_recycle_extra', { bn: bc, bsize: st.bin_human || '0 B' });
+            extraEl.classList.remove('hidden');
+          } else {
+            extraEl.classList.add('hidden');
+          }
+        }
+        box.classList.remove('hidden');
+        if (emptyBtn) emptyBtn.classList.remove('hidden');
+        dlg.classList.add('has-recycle');
+        hydrateIcons(box);
+      }
+    } catch (_) {}
+
     showModalSafe(dlg);
   }
   window.__openExitConfirm = openExitConfirm;
@@ -6429,8 +6491,16 @@
     setupDialog($('explainModal'));
     setupDialog($('diagReportModal'));
     setupDialog($('appLifecycleModal'));
+    if ($('exitOpenRecycleBtn')) {
+      $('exitOpenRecycleBtn').addEventListener('click', () => {
+        api('/api/backups/open-recycle', { method: 'POST' }).catch(() => {});
+      });
+    }
     setupDialog($('exitConfirmModal'), async (rv) => {
-      if (rv === 'yes') {
+      if (rv === 'empty_exit') {
+        await api('/api/backups/empty-recycle', { method: 'POST' }).catch(() => {});
+        await api('/api/window/confirm-exit', { method: 'POST' }).catch(() => {});
+      } else if (rv === 'yes') {
         await api('/api/window/confirm-exit', { method: 'POST' }).catch(() => {});
       }
     });

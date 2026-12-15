@@ -1517,6 +1517,46 @@ dialog.app-dialog {
 }
 dialog.app-dialog.wide { width: min(720px, 94vw); }
 dialog.app-dialog.compact { width: min(410px, 92vw); }
+dialog.app-dialog.compact.has-recycle { width: min(490px, 94vw); }
+.exit-recycle-box {
+  margin: 0 20px 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exit-recycle-text {
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+.exit-recycle-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.exit-recycle-chip {
+  font-size: 11.2px;
+  font-weight: 600;
+  color: var(--text-sec);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exit-recycle-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
 .confirm-body {
   display: flex;
   align-items: flex-start;

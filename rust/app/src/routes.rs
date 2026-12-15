@@ -17,9 +17,10 @@ use crate::ai_optimizer::{
 };
 use crate::backup_manager::{
     clean_disk_items_reversible, create_backup_snapshot, delete_backup_snapshot,
-    list_backup_snapshots, list_disk_cleanup_backups, log_recycled_files, open_windows_recycle_bin,
-    purge_disk_cleanup_backup, restore_backup_snapshot, restore_disk_cleanup_backup,
-    update_snapshot_changes,
+    empty_windows_recycle_bin, get_session_recycle_summary, list_backup_snapshots,
+    list_disk_cleanup_backups, log_recycled_files, open_windows_recycle_bin,
+    purge_disk_cleanup_backup, query_windows_recycle_bin, restore_backup_snapshot,
+    restore_disk_cleanup_backup, update_snapshot_changes,
 };
 use crate::capsules::{
     CAPSULE_GAMING, compute_capsule_delta, describe_finding_auto_fix, discover_user_apps,
@@ -233,6 +234,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/backups/restore", post(api_backups_restore))
         .route("/api/backups/delete", post(api_backups_delete))
         .route("/api/backups/open-recycle", post(api_backups_open_recycle))
+        .route("/api/backups/recycle-status", get(api_backups_recycle_status))
+        .route("/api/backups/empty-recycle", post(api_backups_empty_recycle))
         .route(
             "/api/tools/optimizer/preview",
             post(api_tools_optimizer_preview),
@@ -2403,6 +2406,48 @@ async fn api_backups_open_recycle(
     }
     let _ = open_windows_recycle_bin();
     json_response(StatusCode::OK, json!({ "ok": true }))
+}
+
+async fn api_backups_recycle_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let sess = get_session_recycle_summary();
+    let (bin_count, bin_bytes) = tokio::task::spawn_blocking(query_windows_recycle_bin)
+        .await
+        .unwrap_or((0, 0));
+    json_response(
+        StatusCode::OK,
+        json!({
+            "session_count": sess.file_count,
+            "session_bytes": sess.total_bytes,
+            "session_human": format_bytes(sess.total_bytes),
+            "sample_files": sess.sample_files,
+            "bin_count": bin_count,
+            "bin_bytes": bin_bytes,
+            "bin_human": format_bytes(bin_bytes),
+        }),
+    )
+}
+
+async fn api_backups_empty_recycle(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let ok = tokio::task::spawn_blocking(empty_windows_recycle_bin)
+        .await
+        .unwrap_or(false);
+    json_response(StatusCode::OK, json!({ "ok": ok }))
 }
 
 async fn api_tools_optimizer_preview(
