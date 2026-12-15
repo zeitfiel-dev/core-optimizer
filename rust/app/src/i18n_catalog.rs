@@ -1,31 +1,102 @@
-//! Complete 5-language (TR, EN, FR, RU, ZH) backend translation engine:
+//! Complete 11-language (TR, EN, FR, RU, ZH, JA, ES, DE, PT, KO, IT) backend translation engine:
 //! 1. `translate_static`: exact 0-allocation lookup across all static backend strings.
 //! 2. `translate_dynamic`: template translator for all formatted dynamic backend strings.
 //! 3. `localize_history_text`: translates previously saved TR/EN backup labels & logs
 //!    from `backups.json` into the currently active UI language.
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use regex::Regex;
 
-use crate::i18n::{LANG_EN, LANG_FR, LANG_RU, LANG_TR, LANG_ZH};
+use crate::i18n::{
+    LANG_DE, LANG_EN, LANG_ES, LANG_FR, LANG_IT, LANG_JA, LANG_KO, LANG_PT, LANG_RU, LANG_TR,
+    LANG_ZH,
+};
 use crate::i18n_static_1::lookup_part1;
 use crate::i18n_static_2::lookup_part2;
+
+type StaticMap = HashMap<&'static str, &'static str>;
+
+fn load_extra_map(cell: &'static OnceLock<StaticMap>, raw_json: &str) -> &'static StaticMap {
+    cell.get_or_init(|| {
+        let parsed: HashMap<String, String> = serde_json::from_str(raw_json).unwrap_or_default();
+        let mut map = HashMap::with_capacity(parsed.len());
+        for (k, v) in parsed {
+            let ks: &'static str = Box::leak(k.into_boxed_str());
+            let vs: &'static str = Box::leak(v.into_boxed_str());
+            map.insert(ks, vs);
+        }
+        map
+    })
+}
+
+fn lookup_extra(key: &str, lang: &str) -> Option<&'static str> {
+    static MAP_JA: OnceLock<StaticMap> = OnceLock::new();
+    static MAP_ES: OnceLock<StaticMap> = OnceLock::new();
+    static MAP_DE: OnceLock<StaticMap> = OnceLock::new();
+    static MAP_PT: OnceLock<StaticMap> = OnceLock::new();
+    static MAP_KO: OnceLock<StaticMap> = OnceLock::new();
+    static MAP_IT: OnceLock<StaticMap> = OnceLock::new();
+
+    let map = match lang {
+        LANG_JA => load_extra_map(&MAP_JA, include_str!("i18n_extra/ja.json")),
+        LANG_ES => load_extra_map(&MAP_ES, include_str!("i18n_extra/es.json")),
+        LANG_DE => load_extra_map(&MAP_DE, include_str!("i18n_extra/de.json")),
+        LANG_PT => load_extra_map(&MAP_PT, include_str!("i18n_extra/pt.json")),
+        LANG_KO => load_extra_map(&MAP_KO, include_str!("i18n_extra/ko.json")),
+        LANG_IT => load_extra_map(&MAP_IT, include_str!("i18n_extra/it.json")),
+        _ => return None,
+    };
+    map.get(key).copied()
+}
+
+fn fmt_dyn(lang: &str, id: &str, fallback: &str, args: &[&str]) -> String {
+    let Some(tpl) = lookup_extra(id, lang) else {
+        return fallback.to_string();
+    };
+    let mut out = String::with_capacity(tpl.len() + 32);
+    let bytes = tpl.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'{'
+            && i + 2 < bytes.len()
+            && bytes[i + 1].is_ascii_digit()
+            && bytes[i + 2] == b'}'
+        {
+            let idx = (bytes[i + 1] - b'0') as usize;
+            if let Some(val) = args.get(idx) {
+                out.push_str(val);
+            } else {
+                out.push_str(&tpl[i..i + 3]);
+            }
+            i += 3;
+        } else {
+            let ch = tpl[i..].chars().next().unwrap_or(' ');
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
 
 pub fn translate_static(en: &str, lang: &str) -> Option<&'static str> {
     if lang == LANG_EN {
         return None;
     }
-    lookup_part1(en, lang).or_else(|| lookup_part2(en, lang))
+    lookup_part1(en, lang)
+        .or_else(|| lookup_part2(en, lang))
+        .or_else(|| lookup_extra(en, lang))
 }
 
 fn pick<'a>(lang: &str, tr: &'a str, en: &'a str, fr: &'a str, ru: &'a str, zh: &'a str) -> &'a str {
     match lang {
         LANG_TR => tr,
+        LANG_EN => en,
         LANG_FR => fr,
         LANG_RU => ru,
         LANG_ZH => zh,
-        _ => en,
+        other => translate_static(en, other).unwrap_or(en),
     }
 }
 
@@ -50,7 +121,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{n} cause(s) critique(s) de saccade / plantage détectée(s)"),
             LANG_RU => format!("Обнаружено критических причин фризов/сбоев: {n}"),
             LANG_ZH => format!("检测到 {n} 个严重卡顿/崩溃诱因"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_STUT_CRIT", en, &[n]),
         };
     }
 
@@ -61,7 +132,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{n} avertissement(s) potentiel(s) de saccade / arrière-plan"),
             LANG_RU => format!("Найдено предупреждений о фризах и фоне: {n}"),
             LANG_ZH => format!("发现 {n} 个潜在卡顿/后台警告"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_STUT_WARN", en, &[n]),
         };
     }
 
@@ -72,7 +143,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{ev} événements analysés sur les {hrs} dernières h • Cause principale : {top} (×{cnt}, dernier : {ts})."),
             LANG_RU => format!("Проверено событий: {ev} за последние {hrs} ч • Главная причина: {top} (×{cnt}, посл.: {ts})."),
             LANG_ZH => format!("已检查过去 {hrs} 小时内的 {ev} 条事件 • 主要原因：{top}（×{cnt}，最近：{ts}）。"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_STUT_SUM", en, &[ev, hrs, &top, cnt, ts]),
         };
     }
 
@@ -83,7 +154,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Aucune réinitialisation GPU, blocage disque ou plantage critique parmi {ev} journaux Windows ({hrs} h)."),
             LANG_RU => format!("Сбросов ГП, зависаний диска и критических сбоев среди {ev} событий Windows за {hrs} ч не найдено."),
             LANG_ZH => format!("过去 {hrs} 小时内检查的 {ev} 条 Windows 日志中未发现显卡重置、磁盘卡死或严重崩溃。"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_STUT_CLEAN", en, &[ev, hrs]),
         };
     }
 
@@ -94,7 +165,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{app} a planté de manière inattendue (Événement {id})"),
             LANG_RU => format!("Аварийное завершение {app} (Событие {id})"),
             LANG_ZH => format!("{app} 意外崩溃（事件 {id}）"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_CRASH", en, &[app, id]),
         };
     }
 
@@ -105,7 +176,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{app} ne répond plus (Blocage • Événement 1002)"),
             LANG_RU => format!("{app} перестал отвечать (Зависание • Событие 1002)"),
             LANG_ZH => format!("{app} 停止响应（无响应 • 事件 1002）"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_HANG", en, &[app]),
         };
     }
 
@@ -116,7 +187,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Le processus « {app} » a planté ou cessé de répondre. Des plantages répétés indiquent souvent des fichiers système endommagés, un conflit de pilote ou une saturation RAM."),
             LANG_RU => format!("Процесс «{app}» аварийно завершился или завис. Повторные сбои часто указывают на повреждённые DLL, конфликт драйверов или нехватку ОЗУ."),
             LANG_ZH => format!("进程“{app}”意外崩溃或无响应。频繁崩溃通常与运行库损坏、驱动冲突或内存压力有关。"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_PROC_WHY", en, &[app]),
         };
     }
 
@@ -127,7 +198,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Échec du service d’arrière-plan : {svc} (Événement {id})"),
             LANG_RU => format!("Сбой фоновой службы: {svc} (Событие {id})"),
             LANG_ZH => format!("后台服务失败：{svc}（事件 {id}）"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_SVC", en, &[svc, id]),
         };
     }
 
@@ -138,7 +209,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Le service « {svc} » a expiré ou s’est arrêté brutalement, ralentissant le démarrage et générant des relances en arrière-plan."),
             LANG_RU => format!("Служба «{svc}» превысила время ожидания или завершилась со сбоем, замедляя запуск и создавая фоновую нагрузку."),
             LANG_ZH => format!("服务“{svc}”超时或意外终止，会拖慢开机速度并在后台反复重试造成额外开销。"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_SVC_WHY", en, &[svc]),
         };
     }
 
@@ -149,7 +220,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Expiration d’un composant DCOM d’arrière-plan ({comp})"),
             LANG_RU => format!("Тайм-аут фонового компонента DCOM ({comp})"),
             LANG_ZH => format!("后台 DCOM 组件超时（{comp}）"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_DCOM", en, &[comp]),
         };
     }
 
@@ -159,7 +230,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Délai dépassé / réinitialisation du pilote GPU ({} • Événement {})", &c[1], &c[2]),
             LANG_RU => format!("Тайм-аут / сброс видеодрайвера ({} • Событие {})", &c[1], &c[2]),
             LANG_ZH => format!("显卡驱动超时/重置（{} • 事件 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_GPU", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -169,7 +240,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Arrêt inattendu / BSOD (Événement {})", &c[1]),
             LANG_RU => format!("Внезапное выключение / BSOD (Событие {})", &c[1]),
             LANG_ZH => format!("意外关机 / 蓝屏（事件 {}）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_BSOD", en, &[&c[1]]),
         };
     }
 
@@ -179,7 +250,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Blocage / nouvelle tentative E/S disque SSD ({} • Événement {})", &c[1], &c[2]),
             LANG_RU => format!("Задержка или повтор ввода-вывода диска/SSD ({} • Событие {})", &c[1], &c[2]),
             LANG_ZH => format!("磁盘/SSD 读写卡顿或重试（{} • 事件 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_DISK", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -189,7 +260,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Alerte matérielle / bridage de fréquence CPU ({} • Événement {})", &c[1], &c[2]),
             LANG_RU => format!("Аппаратное предупреждение / троттлинг ЦП ({} • Событие {})", &c[1], &c[2]),
             LANG_ZH => format!("CPU 硬件警告/降频（{} • 事件 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_CPU", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -199,7 +270,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Blocage carte réseau / TCP ({} • Événement {})", &c[1], &c[2]),
             LANG_RU => format!("Задержка сетевого адаптера / TCP ({} • Событие {})", &c[1], &c[2]),
             LANG_ZH => format!("网卡 / TCP 传输停顿（{} • 事件 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_NET", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -209,7 +280,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Événement système critique ({} • Événement {})", &c[1], &c[2]),
             LANG_RU => format!("Критическое системное событие ({} • Событие {})", &c[1], &c[2]),
             LANG_ZH => format!("严重系统事件（{} • 事件 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_EV_SYS", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -219,7 +290,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Le SSD est plein à {} % ({} Go libres) — au-delà de 85 %, le cache SLC rétrécit et peut causer des micro-saccades.", &c[1], &c[2]),
             LANG_RU => format!("SSD заполнен на {}% (свободно {} ГБ) — выше 85% уменьшается SLC-кэш, что вызывает микрофризы записи.", &c[1], &c[2]),
             LANG_ZH => format!("SSD 已占用 {}%（可用 {} GB）— 超过 85% 会压缩 SLC 缓存并引发写入微卡顿。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_SSD_FULL", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -229,7 +300,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("La marge SSD est saine ({} Go libres).", &c[1]),
             LANG_RU => format!("Запас места на SSD в норме (свободно {} ГБ).", &c[1]),
             LANG_ZH => format!("SSD 可用空间充足（剩余 {} GB）。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_SSD_OK", en, &[&c[1]]),
         };
     }
 
@@ -239,7 +310,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} % utilisé ({} Go libres)", &c[1], &c[2]),
             LANG_RU => format!("Занято {}% (свободно {} ГБ)", &c[1], &c[2]),
             LANG_ZH => format!("已用 {}%（可用 {} GB）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_USED_FREE", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -251,7 +322,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} cœurs physiques / {} logiques • {st}", &c[1], &c[2]),
             LANG_RU => format!("{} физ. / {} лог. ядер • {st}", &c[1], &c[2]),
             LANG_ZH => format!("{} 物理核心 / {} 逻辑线程 • {st}", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_CORES", en, &[&c[1], &c[2], st]),
         };
     }
 
@@ -264,7 +335,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
                 LANG_FR => format!("{} % utilisé • {} Go libres", &c[1], &g[1]),
                 LANG_RU => format!("Занято {}% • свободно {} ГБ", &c[1], &g[1]),
                 LANG_ZH => format!("已用 {}% • 可用 {} GB", &c[1], &g[1]),
-                _ => en.to_string(),
+                _ => fmt_dyn(lang, "@dyn:R_RAM_USED_GB", en, &[&c[1], &g[1]]),
             };
         }
         let st = translate_static(tail, lang).unwrap_or(tail);
@@ -272,7 +343,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} % utilisé • {st}", &c[1]),
             LANG_RU => format!("Занято {}% • {st}", &c[1]),
             LANG_ZH => format!("已用 {}% • {st}", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_RAM_USED", en, &[&c[1], st]),
         };
     }
 
@@ -282,7 +353,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Espace disque ({})", &c[1]),
             LANG_RU => format!("Место на диске ({})", &c[1]),
             LANG_ZH => format!("磁盘空间 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DISK_SPC", en, &[&c[1]]),
         };
     }
 
@@ -292,7 +363,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Cookies Firefox ({})", &c[1]),
             LANG_RU => format!("Cookie Firefox ({})", &c[1]),
             LANG_ZH => format!("Firefox Cookies ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_FF_CK", en, &[&c[1]]),
         };
     }
     static R_FF_CA: OnceLock<Regex> = OnceLock::new();
@@ -301,7 +372,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Cache Firefox ({})", &c[1]),
             LANG_RU => format!("Кэш Firefox ({})", &c[1]),
             LANG_ZH => format!("Firefox 缓存 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_FF_CA", en, &[&c[1]]),
         };
     }
 
@@ -311,7 +382,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} processus ({} Mo RAM)", &c[1], &c[2]),
             LANG_RU => format!("{} проц. ({} МБ ОЗУ)", &c[1], &c[2]),
             LANG_ZH => format!("{} 个进程（{} MB 内存）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_PROCS_ACT", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -321,7 +392,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Nombre élevé de services actifs ({})", &c[1]),
             LANG_RU => format!("Много запущенных служб ({})", &c[1]),
             LANG_ZH => format!("运行中的服务数量较多 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_SVCS_HI", en, &[&c[1]]),
         };
     }
 
@@ -331,7 +402,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Version actuelle : {} (Build {})", &c[1], &c[2]),
             LANG_RU => format!("Текущая версия: {} (Сборка {})", &c[1], &c[2]),
             LANG_ZH => format!("当前版本：{}（内部版本 {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_WIN_VER", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -342,7 +413,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Installé • Non ouvert {} j", &c[1]),
             LANG_RU => format!("Установлено • {} дн. не открывался", &c[1]),
             LANG_ZH => format!("已安装 • {} 天未打开", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_B1", en, &[&c[1]]),
         };
     }
     static R_DL_B2: OnceLock<Regex> = OnceLock::new();
@@ -351,7 +422,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Oublié • Inutilisé {} j", &c[1]),
             LANG_RU => format!("Забыт • {} дн. без использования", &c[1]),
             LANG_ZH => format!("已遗忘 • {} 天未使用", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_B2", en, &[&c[1]]),
         };
     }
     static R_DL_B3: OnceLock<Regex> = OnceLock::new();
@@ -360,7 +431,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Non ouvert depuis {} j", &c[1]),
             LANG_RU => format!("Не открывался {} дн.", &c[1]),
             LANG_ZH => format!("{} 天未打开", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_B3", en, &[&c[1]]),
         };
     }
     static R_DL_B4: OnceLock<Regex> = OnceLock::new();
@@ -369,7 +440,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Semble installé • {} j", &c[1]),
             LANG_RU => format!("Вероятно установлено • {} дн.", &c[1]),
             LANG_ZH => format!("似乎已安装 • {} 天", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_B4", en, &[&c[1]]),
         };
     }
     static R_DL_B5: OnceLock<Regex> = OnceLock::new();
@@ -378,7 +449,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Inutilisé {} j", &c[1]),
             LANG_RU => format!("Не использовался {} дн.", &c[1]),
             LANG_ZH => format!("{} 天未使用", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_B5", en, &[&c[1]]),
         };
     }
     static R_DL_R1: OnceLock<Regex> = OnceLock::new();
@@ -387,7 +458,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Dernière ouverture : {} (il y a {} j) — protégé car utilisé récemment.", &c[1], &c[2]),
             LANG_RU => format!("Последнее открытие: {} ({} дн. назад) — защищён как недавно использованный.", &c[1], &c[2]),
             LANG_ZH => format!("上次打开：{}（{} 天前）— 近期使用过，受保护。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R1", en, &[&c[1], &c[2]]),
         };
     }
     static R_DL_R2: OnceLock<Regex> = OnceLock::new();
@@ -396,7 +467,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Dernière ouverture : {} ({} j intact) — ressemble à une archive de projet/sauvegarde, protégé.", &c[1], &c[2]),
             LANG_RU => format!("Последнее открытие: {} ({} дн. не трогался) — похоже на архив проекта/бэкап, защищено.", &c[1], &c[2]),
             LANG_ZH => format!("上次打开：{}（{} 天未动）— 疑似项目/备份归档，受保护。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R2", en, &[&c[1], &c[2]]),
         };
     }
     static R_DL_R3: OnceLock<Regex> = OnceLock::new();
@@ -405,7 +476,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("« {} » est déjà installé et inutilisé depuis {} jours (dernier : {}) — peut être mis à la Corbeille.", &c[1], &c[2], &c[3]),
             LANG_RU => format!("«{}» уже установлено и не открывалось {} дн. (посл.: {}) — можно переместить в Корзину.", &c[1], &c[2], &c[3]),
             LANG_ZH => format!("“{}”似乎已安装且 {} 天未打开（上次：{}）— 可安全移至回收站。", &c[1], &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R3", en, &[&c[1], &c[2], &c[3]]),
         };
     }
     static R_DL_R4: OnceLock<Regex> = OnceLock::new();
@@ -414,7 +485,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Dernière ouverture : {} (inutilisé depuis {} jours) — téléchargement oublié, peut être mis à la Corbeille.", &c[1], &c[2]),
             LANG_RU => format!("Последнее открытие: {} (не открывался {} дн.) — забытая загрузка, можно переместить в Корзину.", &c[1], &c[2]),
             LANG_ZH => format!("上次打开：{}（已 {} 天未动）— 遗忘的下载文件，可安全移至回收站。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R4", en, &[&c[1], &c[2]]),
         };
     }
     static R_DL_R5: OnceLock<Regex> = OnceLock::new();
@@ -423,7 +494,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Dernière ouverture : {} (non ouvert depuis {} jours) — inutilisé depuis 30+ jours, déplaçable vers la Corbeille.", &c[1], &c[2]),
             LANG_RU => format!("Последнее открытие: {} (не открывался {} дн.) — не используется 30+ дн., можно отправить в Корзину.", &c[1], &c[2]),
             LANG_ZH => format!("上次打开：{}（已 {} 天未打开）— 超过 30 天未使用，建议移至回收站。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R5", en, &[&c[1], &c[2]]),
         };
     }
     static R_DL_R6: OnceLock<Regex> = OnceLock::new();
@@ -432,7 +503,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Correspond à « {} » (dernière ouverture : {}) — nettoyage facultatif.", &c[1], &c[2]),
             LANG_RU => format!("Совпадает с «{}» (посл. открытие: {}) — необязательная очистка.", &c[1], &c[2]),
             LANG_ZH => format!("与“{}”匹配（上次打开：{}）— 可选清理。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R6", en, &[&c[1], &c[2]]),
         };
     }
     static R_DL_R7: OnceLock<Regex> = OnceLock::new();
@@ -441,7 +512,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Dernière ouverture : {} (il y a {} jours) — vérifiez et mettez à la Corbeille si inutile.", &c[1], &c[2]),
             LANG_RU => format!("Последнее открытие: {} ({} дн. назад) — проверьте и удалите в Корзину, если не нужно.", &c[1], &c[2]),
             LANG_ZH => format!("上次打开：{}（{} 天前）— 如不再需要可移至回收站。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DL_R7", en, &[&c[1], &c[2]]),
         };
     }
 
@@ -452,7 +523,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Disque système presque saturé ({} Go libres)", &c[1]),
             LANG_RU => format!("Системный диск критически заполнен (свободно {} ГБ)", &c[1]),
             LANG_ZH => format!("系统盘空间严重不足（仅剩 {} GB）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_DRV_CRIT", en, &[&c[1]]),
         };
     }
     static R_F_DRV_WARN: OnceLock<Regex> = OnceLock::new();
@@ -461,7 +532,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Espace du disque système en baisse ({} Go libres)", &c[1]),
             LANG_RU => format!("На системном диске мало места (свободно {} ГБ)", &c[1]),
             LANG_ZH => format!("系统盘空间偏紧（剩余 {} GB）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_DRV_WARN", en, &[&c[1]]),
         };
     }
     static R_F_RAM: OnceLock<Regex> = OnceLock::new();
@@ -470,7 +541,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Utilisation RAM élevée ({} %)", &c[1]),
             LANG_RU => format!("Высокое потребление ОЗУ ({}%)", &c[1]),
             LANG_ZH => format!("内存占用过高 ({}%)", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_RAM", en, &[&c[1]]),
         };
     }
     static R_F_JUNK: OnceLock<Regex> = OnceLock::new();
@@ -479,7 +550,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Cache nettoyable ({})", &c[1]),
             LANG_RU => format!("Кэш для очистки ({})", &c[1]),
             LANG_ZH => format!("可清理缓存 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_JUNK", en, &[&c[1]]),
         };
     }
     static R_F_JUNK_D: OnceLock<Regex> = OnceLock::new();
@@ -488,7 +559,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} fichiers temporaires/caches nettoyables de façon réversible.", &c[1]),
             LANG_RU => format!("{} временных файлов и кэша можно безопасно очистить.", &c[1]),
             LANG_ZH => format!("{} 个临时/缓存文件可安全清理并支持还原。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_JUNK_D", en, &[&c[1]]),
         };
     }
     static R_F_DL: OnceLock<Regex> = OnceLock::new();
@@ -497,7 +568,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Téléchargements non ouverts 30+ j ({} fichiers • {})", &c[1], &c[2]),
             LANG_RU => format!("Загрузки не открывались 30+ дн. ({} файл. • {})", &c[1], &c[2]),
             LANG_ZH => format!("超过 30 天未打开的下载文件（{} 个 • {}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_DL", en, &[&c[1], &c[2]]),
         };
     }
     static R_F_START: OnceLock<Regex> = OnceLock::new();
@@ -506,7 +577,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Nombreuses applications au démarrage ({})", &c[1]),
             LANG_RU => format!("Много программ в автозагрузке ({})", &c[1]),
             LANG_ZH => format!("开机启动应用程序较多 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_START", en, &[&c[1]]),
         };
     }
     static R_F_UP: OnceLock<Regex> = OnceLock::new();
@@ -515,7 +586,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Longue durée de fonctionnement ({} heures)", &c[1]),
             LANG_RU => format!("Долгое время работы без перезагрузки ({} ч)", &c[1]),
             LANG_ZH => format!("系统连续运行时间较长（{} 小时）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_UP", en, &[&c[1]]),
         };
     }
     static R_F_DEV: OnceLock<Regex> = OnceLock::new();
@@ -524,7 +595,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Espace disque développeur / IA ({})", &c[1]),
             LANG_RU => format!("Дисковое пространство разработки / ИИ ({})", &c[1]),
             LANG_ZH => format!("开发者 / AI 磁盘占用 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_F_DEV", en, &[&c[1]]),
         };
     }
 
@@ -535,7 +606,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{}/{} fichiers système sains", &c[1], &c[2]),
             LANG_RU => format!("{}/{} основных файлов в порядке", &c[1], &c[2]),
             LANG_ZH => format!("{}/{} 项核心文件正常", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_INT_F", en, &[&c[1], &c[2]]),
         };
     }
     static R_INT_M: OnceLock<Regex> = OnceLock::new();
@@ -544,7 +615,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} manquant(s), {} endommagé(s).", &c[1], &c[2]),
             LANG_RU => format!("Отсутствует: {}, повреждено: {}.", &c[1], &c[2]),
             LANG_ZH => format!("缺失 {} 项，损坏 {} 项。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_INT_M", en, &[&c[1], &c[2]]),
         };
     }
     static R_INT_S: OnceLock<Regex> = OnceLock::new();
@@ -553,7 +624,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{}/{} services système actifs", &c[1], &c[2]),
             LANG_RU => format!("{}/{} основных служб работают", &c[1], &c[2]),
             LANG_ZH => format!("{}/{} 项核心服务就绪", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_INT_S", en, &[&c[1], &c[2]]),
         };
     }
     static R_INT_C: OnceLock<Regex> = OnceLock::new();
@@ -562,7 +633,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} entrées d’intégrité CBS trouvées", &c[1]),
             LANG_RU => format!("Найдено записей целостности CBS: {}", &c[1]),
             LANG_ZH => format!("发现 {} 条 CBS 完整性记录", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_INT_C", en, &[&c[1]]),
         };
     }
     static R_AGE_D: OnceLock<Regex> = OnceLock::new();
@@ -571,7 +642,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} j", &c[1]),
             LANG_RU => format!("{} дн.", &c[1]),
             LANG_ZH => format!("{} 天", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_AGE_D", en, &[&c[1]]),
         };
     }
     static R_AGE_M: OnceLock<Regex> = OnceLock::new();
@@ -580,7 +651,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} mois", &c[1]),
             LANG_RU => format!("{} мес.", &c[1]),
             LANG_ZH => format!("{} 个月", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_AGE_M", en, &[&c[1]]),
         };
     }
     static R_AGE_Y: OnceLock<Regex> = OnceLock::new();
@@ -589,7 +660,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} an(s)", &c[1]),
             LANG_RU => format!("{} г.", &c[1]),
             LANG_ZH => format!("{} 年", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_AGE_Y", en, &[&c[1]]),
         };
     }
 
@@ -600,7 +671,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Capteur direct ({})", &c[1]),
             LANG_RU => format!("Датчик ({})", &c[1]),
             LANG_ZH => format!("实时传感器 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_SENS_LIVE", en, &[&c[1]]),
         };
     }
     static R_SENS_EST: OnceLock<Regex> = OnceLock::new();
@@ -609,7 +680,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Estimé (charge CPU {} %)", &c[1]),
             LANG_RU => format!("Оценка (нагрузка ЦП {}%)", &c[1]),
             LANG_ZH => format!("估算值（CPU 负载 {}%）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_SENS_EST", en, &[&c[1]]),
         };
     }
     static R_COOL_OK: OnceLock<Regex> = OnceLock::new();
@@ -618,7 +689,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Stratégie de refroidissement Windows appliquée : « {} ».", &c[1]),
             LANG_RU => format!("Политика охлаждения Windows применена: «{}».", &c[1]),
             LANG_ZH => format!("已应用 Windows 散热策略：“{}”。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_COOL_OK", en, &[&c[1]]),
         };
     }
 
@@ -628,7 +699,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Ping moyen {} ms, gigue {} ms et perte de paquets {} %. Le jeu compétitif peut sembler instable.", &c[1], &c[2], &c[3]),
             LANG_RU => format!("Средний пинг {} мс, джиттер {} мс, потеря пакетов {}%. В сетевых играх возможны лаги.", &c[1], &c[2], &c[3]),
             LANG_ZH => format!("测得平均延迟 {} ms、抖动 {} ms、丢包率 {}%。竞技游戏可能不够稳定。", &c[1], &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_NQ_BAD", en, &[&c[1], &c[2], &c[3]]),
         };
     }
     static R_NQ_MID: OnceLock<Regex> = OnceLock::new();
@@ -637,7 +708,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Ping moyen {} ms et gigue {} ms — adapté à la navigation quotidienne et à la plupart des jeux en ligne.", &c[1], &c[2]),
             LANG_RU => format!("Средний пинг {} мс и джиттер {} мс — подходит для повседневной работы и большинства онлайн-игр.", &c[1], &c[2]),
             LANG_ZH => format!("平均延迟 {} ms、抖动 {} ms — 适合日常浏览和大多数网络游戏。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_NQ_MID", en, &[&c[1], &c[2]]),
         };
     }
     static R_NQ_GOOD: OnceLock<Regex> = OnceLock::new();
@@ -646,7 +717,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Faible ping {} ms, gigue ultra-stable {} ms et 0 % de perte — idéal pour le jeu compétitif et le streaming.", &c[1], &c[2]),
             LANG_RU => format!("Низкий пинг {} мс, стабильный джиттер {} мс и 0% потерь — идеально для киберспорта и стримов.", &c[1], &c[2]),
             LANG_ZH => format!("低至 {} ms 延迟、极稳 {} ms 抖动且 0% 丢包 — 非常适合竞技游戏与直播。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_NQ_GOOD", en, &[&c[1], &c[2]]),
         };
     }
     static R_BLOAT_1: OnceLock<Regex> = OnceLock::new();
@@ -655,7 +726,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("La latence n’a augmenté que de +{} ms en charge. Votre connexion reste très stable même lors de gros transferts.", &c[1]),
             LANG_RU => format!("Задержка выросла всего на +{} мс под нагрузкой — соединение стабильно даже при загрузках.", &c[1]),
             LANG_ZH => format!("高负载下延迟仅上升 +{} ms，大流量传输时连接依然十分稳定。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_1", en, &[&c[1]]),
         };
     }
     static R_BLOAT_2: OnceLock<Regex> = OnceLock::new();
@@ -664,7 +735,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Seulement +{} ms en charge — jeux en ligne et chat vocal restent fluides.", &c[1]),
             LANG_RU => format!("Всего +{} мс под нагрузкой — онлайн-игры и голосовой чат работают плавно.", &c[1]),
             LANG_ZH => format!("负载下仅增加 +{} ms — 网游与语音通话依然流畅。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_2", en, &[&c[1]]),
         };
     }
     static R_BLOAT_3: OnceLock<Regex> = OnceLock::new();
@@ -673,7 +744,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Hausse de +{} ms en charge — bon dans l’ensemble, avec une légère hausse du ping lors de gros téléchargements.", &c[1]),
             LANG_RU => format!("Рост задержки +{} мс под нагрузкой — в целом хорошо, при загрузках пинг слегка растёт.", &c[1]),
             LANG_ZH => format!("负载下延迟上升 +{} ms — 总体良好，大型下载时延迟略有波动。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_3", en, &[&c[1]]),
         };
     }
     static R_BLOAT_4: OnceLock<Regex> = OnceLock::new();
@@ -682,7 +753,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("La latence a bondi de +{} ms en charge. Mettre en pause les téléchargements en jeu réduira nettement le ping.", &c[1]),
             LANG_RU => format!("Задержка выросла на +{} мс под нагрузкой. Пауза фоновых загрузок заметно снизит пинг в играх.", &c[1]),
             LANG_ZH => format!("负载下延迟飙升 +{} ms。游戏时暂停后台下载可显著降低延迟。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_4", en, &[&c[1]]),
         };
     }
     static R_BLOAT_5: OnceLock<Regex> = OnceLock::new();
@@ -691,7 +762,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Pic important de +{} ms en charge. L’activation du QoS / SQM sur votre routeur est recommandée.", &c[1]),
             LANG_RU => format!("Заметный скачок задержки +{} мс под нагрузкой. Рекомендуется включить QoS / SQM на роутере.", &c[1]),
             LANG_ZH => format!("负载下延迟大幅飙升 +{} ms，建议在路由器中开启 QoS / SQM。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_5", en, &[&c[1]]),
         };
     }
     static R_BLOAT_6: OnceLock<Regex> = OnceLock::new();
@@ -700,7 +771,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Congestion sévère de +{} ms en charge. QoS / SQM routeur et connexion Ethernet filaire fortement conseillés.", &c[1]),
             LANG_RU => format!("Сильное переполнение буфера (+{} мс). Настоятельно рекомендуются QoS / SQM и кабель Ethernet.", &c[1]),
             LANG_ZH => format!("负载下出现严重的 +{} ms 队列堆积，强烈建议开启路由器 QoS/SQM 并使用有线网络。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BLOAT_6", en, &[&c[1]]),
         };
     }
     static R_NOT_SET: OnceLock<Regex> = OnceLock::new();
@@ -709,7 +780,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("non défini (défaut : {})", &c[1]),
             LANG_RU => format!("не задано (по умолчанию: {})", &c[1]),
             LANG_ZH => format!("未设置（默认：{}）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_NOT_SET", en, &[&c[1]]),
         };
     }
 
@@ -720,7 +791,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Anciens paquets de pilotes GPU ({} obsolètes)", &c[1]),
             LANG_RU => format!("Устаревшие пакеты видеодрайверов ({} шт.)", &c[1]),
             LANG_ZH => format!("旧版显卡驱动安装包（{} 个旧包）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OLD_GPU", en, &[&c[1]]),
         };
     }
     static R_ONLY_ACT: OnceLock<Regex> = OnceLock::new();
@@ -729,7 +800,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Seul le paquet actif ({}) est présent — aucun ancien pilote GPU superflu.", &c[1]),
             LANG_RU => format!("Присутствует только активный пакет ({}) — лишних старых драйверов нет.", &c[1]),
             LANG_ZH => format!("仅存在当前活动驱动包（{}），没有冗余旧版显卡驱动。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_ONLY_ACT", en, &[&c[1]]),
         };
     }
     static R_UNINST_FOUND: OnceLock<Regex> = OnceLock::new();
@@ -738,7 +809,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} fichier(s)/dossier(s) et {} clé(s) de registre trouvés.", &c[1], &c[2]),
             LANG_RU => format!("Найдено файлов/папок: {}, ключей реестра: {}.", &c[1], &c[2]),
             LANG_ZH => format!("共发现 {} 个文件/文件夹和 {} 个注册表项。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_UNINST_FOUND", en, &[&c[1], &c[2]]),
         };
     }
     static R_UNINST_DEL: OnceLock<Regex> = OnceLock::new();
@@ -747,7 +818,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Supprimé définitivement : {} fichier(s)/dossier(s), {} clé(s) de registre ({}).", &c[1], &c[2], &c[3]),
             LANG_RU => format!("Удалено навсегда: {} файл./папок, {} ключей реестра ({}).", &c[1], &c[2], &c[3]),
             LANG_ZH => format!("已永久删除：{} 个文件/文件夹，{} 个注册表项（{}）。", &c[1], &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_UNINST_DEL", en, &[&c[1], &c[2], &c[3]]),
         };
     }
     static R_OPT_SWITCH: OnceLock<Regex> = OnceLock::new();
@@ -756,7 +827,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Règle la fréquence CPU et le parquage des cœurs sur « {} » pour « {} ».", &c[1], &c[2]),
             LANG_RU => format!("Переключает управление частотой и парковкой ядер ЦП на «{}» для профиля «{}».", &c[1], &c[2]),
             LANG_ZH => format!("将 Windows CPU 调频与核心休眠策略切换为“{}”，以匹配“{}”。", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_SWITCH", en, &[&c[1], &c[2]]),
         };
     }
     static R_OPT_HAGS: OnceLock<Regex> = OnceLock::new();
@@ -765,7 +836,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Planification GPU à accélération matérielle ({})", &c[1]),
             LANG_RU => format!("Аппаратное планирование ГП ({})", &c[1]),
             LANG_ZH => format!("硬件加速 GPU 计划 ({})", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_HAGS", en, &[&c[1]]),
         };
     }
     static R_OPT_RAM_LOW: OnceLock<Regex> = OnceLock::new();
@@ -775,7 +846,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Votre RAM fonctionne à {mhz} MHz. Activer XMP / D.O.C.P dans le BIOS offre un gain de performances notable."),
             LANG_RU => format!("Ваша ОЗУ работает на {mhz} МГц. Включение XMP / D.O.C.P в BIOS заметно повысит производительность."),
             LANG_ZH => format!("当前内存运行频率为 {mhz} MHz。在 BIOS 中开启 XMP / D.O.C.P 可释放显著性能提升。"),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_RAM_LOW", en, &[mhz]),
         };
     }
     static R_OPT_JEDEC: OnceLock<Regex> = OnceLock::new();
@@ -784,7 +855,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} MHz (JEDEC de base)", &c[1]),
             LANG_RU => format!("{} МГц (базовый JEDEC)", &c[1]),
             LANG_ZH => format!("{} MHz（基础 JEDEC）", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_JEDEC", en, &[&c[1]]),
         };
     }
     static R_OPT_FREE: OnceLock<Regex> = OnceLock::new();
@@ -793,7 +864,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("+{} d’espace SSD libre", &c[1]),
             LANG_RU => format!("+{} свободного места SSD", &c[1]),
             LANG_ZH => format!("释放 +{} SSD 可用空间", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_FREE", en, &[&c[1]]),
         };
     }
     static R_OPT_STARTUP_C: OnceLock<Regex> = OnceLock::new();
@@ -802,7 +873,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} éléments au démarrage", &c[1]),
             LANG_RU => format!("Элементов автозагрузки: {}", &c[1]),
             LANG_ZH => format!("{} 个启动项", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_OPT_STARTUP_C", en, &[&c[1]]),
         };
     }
     static R_FILES_PAIR: OnceLock<Regex> = OnceLock::new();
@@ -811,7 +882,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} ({} fichiers)", &c[1], &c[2]),
             LANG_RU => format!("{} ({} файлов)", &c[1], &c[2]),
             LANG_ZH => format!("{}（{} 个文件）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_FILES_PAIR", en, &[&c[1], &c[2]]),
         };
     }
     static R_CLEANED_TOAST: OnceLock<Regex> = OnceLock::new();
@@ -820,7 +891,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Nettoyé : {} ({} fichiers sauvegardés{}).", &c[1], &c[2], &c[3]),
             LANG_RU => format!("Очищено: {} ({} файлов в резервной копии{}).", &c[1], &c[2], &c[3]),
             LANG_ZH => format!("已清理 {}（已备份 {} 个文件{}）。", &c[1], &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_CLEANED_TOAST", en, &[&c[1], &c[2], &c[3]]),
         };
     }
     static R_CAP_DONE: OnceLock<Regex> = OnceLock::new();
@@ -830,7 +901,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{cap} appliqué ({} étapes • instantané sauvegardé — réversible en 1 clic){}.", &c[2], &c[3]),
             LANG_RU => format!("{cap} применён (шагов: {} • автоснимок сохранён — откат в 1 клик){}.", &c[2], &c[3]),
             LANG_ZH => format!("已应用{cap}（{} 项更改 • 已自动保存快照 — 支持一键还原）{}。", &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_CAP_DONE", en, &[&cap, &c[2], &c[3]]),
         };
     }
     static R_ANOM_CPU: OnceLock<Regex> = OnceLock::new();
@@ -842,14 +913,14 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
                 LANG_FR => format!("Pic CPU à {pct} %. Principaux processus : {t}."),
                 LANG_RU => format!("Скачок нагрузки ЦП до {pct}%. Лидеры: {t}."),
                 LANG_ZH => format!("CPU 使用率飙升至 {pct}%。主要进程：{t}。"),
-                _ => en.to_string(),
+                _ => fmt_dyn(lang, "@dyn:R_ANOM_CPU_TOP", en, &[pct, t]),
             }
         } else {
             match lang {
                 LANG_FR => format!("La charge CPU a atteint {pct} %."),
                 LANG_RU => format!("Загрузка ЦП достигла {pct}%."),
                 LANG_ZH => format!("CPU 使用率飙升至 {pct}%。"),
-                _ => en.to_string(),
+                _ => fmt_dyn(lang, "@dyn:R_ANOM_CPU", en, &[pct]),
             }
         };
     }
@@ -862,14 +933,14 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
                 LANG_FR => format!("Utilisation RAM à {pct} %. Plus gros consommateurs : {t}."),
                 LANG_RU => format!("Загрузка ОЗУ достигла {pct}%. Лидеры по памяти: {t}."),
                 LANG_ZH => format!("内存使用率达到 {pct}%。主要占用：{t}。"),
-                _ => en.to_string(),
+                _ => fmt_dyn(lang, "@dyn:R_ANOM_RAM_TOP", en, &[pct, t]),
             }
         } else {
             match lang {
                 LANG_FR => format!("L’utilisation RAM a atteint {pct} %."),
                 LANG_RU => format!("Загрузка ОЗУ достигла {pct}%."),
                 LANG_ZH => format!("内存使用率达到 {pct}%。"),
-                _ => en.to_string(),
+                _ => fmt_dyn(lang, "@dyn:R_ANOM_RAM", en, &[pct]),
             }
         };
     }
@@ -879,7 +950,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Core Optimizer est à jour (v{}).", &c[1]),
             LANG_RU => format!("Установлена последняя версия Core Optimizer (v{}).", &c[1]),
             LANG_ZH => format!("Core Optimizer 已是最新版本 (v{})。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_UPD_OK", en, &[&c[1]]),
         };
     }
     static R_UPD_NEW: OnceLock<Regex> = OnceLock::new();
@@ -888,7 +959,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Nouvelle version disponible : v{} (actuelle : v{})", &c[1], &c[2]),
             LANG_RU => format!("Доступна новая версия: v{} (текущая: v{})", &c[1], &c[2]),
             LANG_ZH => format!("发现新版本：v{}（当前版本：v{}）", &c[1], &c[2]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_UPD_NEW", en, &[&c[1], &c[2]]),
         };
     }
     static R_DNS_APPLIED: OnceLock<Regex> = OnceLock::new();
@@ -897,7 +968,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("DNS {} appliqué sur « {} » et cache vidé.", &c[1], &c[2]),
             LANG_RU => format!("DNS {} применён к «{}», кэш очищен.", &c[1], &c[2]),
             LANG_ZH => format!("已为“{}”应用 DNS {} 并刷新缓存。", &c[2], &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DNS_APPLIED", en, &[&c[1], &c[2]]),
         };
     }
     static R_DNS_DHCP: OnceLock<Regex> = OnceLock::new();
@@ -906,7 +977,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("« {} » réinitialisé en DNS automatique (DHCP) et cache vidé.", &c[1]),
             LANG_RU => format!("«{}» сброшен на автоматический DNS (DHCP), кэш очищен.", &c[1]),
             LANG_ZH => format!("已将“{}”重置为自动获取 (DHCP) DNS 并刷新缓存。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_DNS_DHCP", en, &[&c[1]]),
         };
     }
     static R_BK_RESTORED: OnceLock<Regex> = OnceLock::new();
@@ -915,7 +986,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} fichiers ({}) restaurés à leur emplacement d’origine sur C: !{}", &c[1], &c[2], &c[3]),
             LANG_RU => format!("Восстановлено {} файлов ({}) в исходные папки на C:!{}", &c[1], &c[2], &c[3]),
             LANG_ZH => format!("已将 {} 个文件（{}）还原回 C 盘原始位置！{}", &c[1], &c[2], &c[3]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_BK_RESTORED", en, &[&c[1], &c[2], &c[3]]),
         };
     }
     static R_REVERT_OK: OnceLock<Regex> = OnceLock::new();
@@ -925,7 +996,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Restauré avec succès ({}) — {lbl}", &c[1]),
             LANG_RU => format!("Успешно восстановлено ({}) — {lbl}", &c[1]),
             LANG_ZH => format!("已成功还原（{}）— {lbl}", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_REVERT_OK", en, &[&c[1], &lbl]),
         };
     }
     static R_ORIG_OK: OnceLock<Regex> = OnceLock::new();
@@ -934,7 +1005,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("Paramètres système d’origine restaurés ({}).", &c[1]),
             LANG_RU => format!("Исходные системные настройки восстановлены ({}).", &c[1]),
             LANG_ZH => format!("已恢复原始系统设置（{}）。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_ORIG_OK", en, &[&c[1]]),
         };
     }
     static R_ST_DIS: OnceLock<Regex> = OnceLock::new();
@@ -943,7 +1014,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} désactivé (instantané sauvegardé — réactivable en 1 clic).", &c[1]),
             LANG_RU => format!("{} отключено (автоснимок сохранён — можно включить в 1 клик).", &c[1]),
             LANG_ZH => format!("已禁用 {}（已自动保存快照 — 随时可一键重新启用）。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_ST_DIS", en, &[&c[1]]),
         };
     }
     static R_ST_EN: OnceLock<Regex> = OnceLock::new();
@@ -952,7 +1023,7 @@ pub fn translate_dynamic(en: &str, lang: &str) -> String {
             LANG_FR => format!("{} réactivé.", &c[1]),
             LANG_RU => format!("{} снова включено.", &c[1]),
             LANG_ZH => format!("已重新启用 {}。", &c[1]),
-            _ => en.to_string(),
+            _ => fmt_dyn(lang, "@dyn:R_ST_EN", en, &[&c[1]]),
         };
     }
 
@@ -1047,7 +1118,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("🌐 DNS intelligent : {prov} ({ad})"),
             LANG_RU => format!("🌐 Умный DNS: {prov} ({ad})"),
             LANG_ZH => format!("🌐 智能 DNS：{prov} ({ad})"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_DNS_LBL", &format!("🌐 Smart DNS: {prov} ({ad})"), &[prov, ad]),
         };
     }
 
@@ -1060,7 +1131,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("Carte ({ad}) : {rest}"),
             LANG_RU => format!("Адаптер ({ad}): {rest}"),
             LANG_ZH => format!("网卡 ({ad})：{rest}"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_ADAPTER", &format!("Adapter ({ad}): {rest}"), &[ad, rest]),
         };
     }
 
@@ -1073,7 +1144,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("Nettoyage disque C: ({n} catégories)"),
             LANG_RU => format!("Очистка диска C: ({n} катег.)"),
             LANG_ZH => format!("C 盘磁盘清理（{n} 项分类）"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_DISK_CLEAN", &format!("C: Disk Cleanup ({n} categories)"), &[n]),
         };
     }
 
@@ -1086,7 +1157,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("Cache temporaire → {sz} ({nf} fichiers) sauvegardés et nettoyés"),
             LANG_RU => format!("Временный кэш → {sz} ({nf} файлов) сохранено и очищено"),
             LANG_ZH => format!("临时缓存 → 已备份并清理 {sz}（{nf} 个文件）"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_TEMP_CACHE", &format!("Temp Cache → {sz} ({nf} files) backed up and cleaned"), &[sz, nf]),
         };
     }
 
@@ -1102,7 +1173,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("EcoQoS auto → {n} processus d’arrière-plan placés en mode Efficacité ({clean_detail})"),
             LANG_RU => format!("Авто EcoQoS → {n} фоновых процессов переведено в режим эффективности ({clean_detail})"),
             LANG_ZH => format!("自动 EcoQoS → 已将 {n} 个后台进程设为效率模式（{clean_detail}）"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_ECOQOS", &format!("Auto EcoQoS → Placed {n} background process(es) in Efficiency Mode ({clean_detail})"), &[n, &clean_detail]),
         };
     }
 
@@ -1115,7 +1186,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("EcoQoS → {n} processus rétablis en priorité normale"),
             LANG_RU => format!("EcoQoS → {n} процессов возвращено к обычному приоритету"),
             LANG_ZH => format!("EcoQoS → 已将 {n} 个进程恢复正常优先级"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_ECOQOS_REST", &format!("EcoQoS → Restored {n} process(es) to normal priority"), &[n]),
         };
     }
 
@@ -1128,7 +1199,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("🚀 Démarrage désactivé : {name}"),
             LANG_RU => format!("🚀 Автозагрузка отключена: {name}"),
             LANG_ZH => format!("🚀 已禁用启动项：{name}"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_STARTUP_DIS", &format!("🚀 Startup Disabled: {name}"), &[name]),
         };
     }
 
@@ -1141,7 +1212,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("⚡ Mode faible latence TCP/IP ({ad})"),
             LANG_RU => format!("⚡ Режим низкой задержки TCP/IP ({ad})"),
             LANG_ZH => format!("⚡ TCP/IP 低延迟模式 ({ad})"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_TCP_MODE", &format!("⚡ TCP/IP Low-Latency Mode ({ad})"), &[ad]),
         };
     }
 
@@ -1154,7 +1225,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("💾 Veille prolongée désactivée (+{sz})"),
             LANG_RU => format!("💾 Гибернация отключена (+{sz})"),
             LANG_ZH => format!("💾 已关闭休眠（+{sz}）"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_HIBER", &format!("💾 Hibernation Disabled (+{sz})"), &[sz]),
         };
     }
 
@@ -1167,7 +1238,7 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
             LANG_FR => format!("Réglages avancés ({n} réglages)"),
             LANG_RU => format!("Тонкая настройка ({n} твиков)"),
             LANG_ZH => format!("系统微调（{n} 项设置）"),
-            _ => s.to_string(),
+            _ => fmt_dyn(lang, "@dyn:H_FINE_TUNE", &format!("Fine Tuning ({n} tweaks)"), &[n]),
         };
     }
 
@@ -1180,7 +1251,9 @@ mod tests {
 
     #[test]
     fn static_and_dynamic_translations_work_for_all_langs() {
-        for lang in [LANG_FR, LANG_RU, LANG_ZH] {
+        for lang in [
+            LANG_FR, LANG_RU, LANG_ZH, LANG_JA, LANG_ES, LANG_DE, LANG_PT, LANG_KO, LANG_IT,
+        ] {
             assert!(translate_static("User Temp Files (%TEMP%)", lang).is_some());
             assert!(translate_static("Windows Thumbnail Cache", lang).is_some());
             assert!(translate_static("NVIDIA DXCache", lang).is_some());
@@ -1198,7 +1271,10 @@ mod tests {
 
     #[test]
     fn historical_backups_localize_from_tr_and_en() {
-        for lang in [LANG_TR, LANG_EN, LANG_FR, LANG_RU, LANG_ZH] {
+        for lang in [
+            LANG_TR, LANG_EN, LANG_FR, LANG_RU, LANG_ZH, LANG_JA, LANG_ES, LANG_DE, LANG_PT,
+            LANG_KO, LANG_IT,
+        ] {
             let a = localize_history_text("Dengeli Mod", lang);
             let b = localize_history_text("Balanced Mode", lang);
             assert_eq!(a, b);

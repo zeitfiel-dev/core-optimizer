@@ -694,6 +694,30 @@ pub mod win_desktop {
                                     "实时异常防护已启用 (Test)",
                                     "右下角实时提醒运行正常！点击“查看”检查当前活跃进程。",
                                 ),
+                                "ja" => (
+                                    "ライブ異常ガード有効 (Test)",
+                                    "右下のライブ通知は正常に動作しています。「確認」をクリックして実行中のプロセスを確認できます。",
+                                ),
+                                "es" => (
+                                    "Protección en vivo activa (Test)",
+                                    "¡Las alertas en vivo de la esquina inferior derecha funcionan! Haz clic en Revisar para ver los procesos activos.",
+                                ),
+                                "de" => (
+                                    "Live-Anomalieschutz aktiv (Test)",
+                                    "Live-Benachrichtigungen unten rechts funktionieren! Klicken Sie auf Prüfen, um aktive Prozesse anzuzeigen.",
+                                ),
+                                "pt" => (
+                                    "Proteção ao vivo ativa (Test)",
+                                    "Os alertas no canto inferior direito estão funcionando! Clique em Verificar para ver os processos ativos.",
+                                ),
+                                "ko" => (
+                                    "실시간 이상 보호 활성 (Test)",
+                                    "오른쪽 하단 실시간 알림이 정상 작동 중입니다! '확인'을 클릭해 활성 프로세스를 확인하세요.",
+                                ),
+                                "it" => (
+                                    "Protezione live attiva (Test)",
+                                    "Gli avvisi in basso a destra funzionano correttamente! Fai clic su Verifica per controllare i processi attivi.",
+                                ),
                                 _ => (
                                     "Canlı Anomali Koruması Aktif (Test)",
                                     "Sağ alt canlı uyarı sistemi aktif! İncelemek için bu bildirime tıklayın.",

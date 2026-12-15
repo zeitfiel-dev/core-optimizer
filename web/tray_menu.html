@@ -357,6 +357,12 @@
     fr: { show: 'Afficher Core Optimizer', scan: 'Analyse rapide', dns: 'DNS intelligent et réseau', smart: 'Optimisation intelligente', guard: 'Protection en direct', auto: 'Lancer avec Windows', test: 'Envoyer une alerte test', exit: 'Quitter', active: 'Actif', idle: 'Prêt', scanning: 'Analyse...', modes: { gaming: 'Jeu', balanced: 'Équilibré', editing: 'Création', workstation: 'Création' } },
     ru: { show: 'Открыть Core Optimizer', scan: 'Быстрая проверка', dns: 'Умный DNS и сеть', smart: 'Умная оптимизация', guard: 'Защита от аномалий', auto: 'Запуск с Windows', test: 'Отправить тест-уведомление', exit: 'Выход', active: 'Активно', idle: 'Готово', scanning: 'Проверка...', modes: { gaming: 'Игры', balanced: 'Баланс', editing: 'Работа', workstation: 'Работа' } },
     zh: { show: '显示 Core Optimizer', scan: '快速健康扫描', dns: '智能 DNS 与网络', smart: '智能优化', guard: '实时异常防护', auto: '随 Windows 启动', test: '发送测试提醒', exit: '退出', active: '已启用', idle: '就绪', scanning: '扫描中...', modes: { gaming: '游戏', balanced: '平衡', editing: '创作与办公', workstation: '创作与办公' } },
+    ja: { show: 'Core Optimizer を表示', scan: 'クイック健康スキャン', dns: 'スマート DNS とネットワーク', smart: 'スマート最適化', guard: 'ライブ異常ガード', auto: 'Windows と一緒に起動', test: 'テスト通知を送信', exit: '終了', active: '有効', idle: '待機中', scanning: 'スキャン中...', modes: { gaming: 'ゲーム', balanced: 'バランス', editing: '作業・制作', workstation: '作業・制作' } },
+    es: { show: 'Mostrar Core Optimizer', scan: 'Análisis rápido', dns: 'DNS inteligente y red', smart: 'Optimización inteligente', guard: 'Protección en vivo', auto: 'Iniciar con Windows', test: 'Enviar alerta de prueba', exit: 'Salir', active: 'Activo', idle: 'Listo', scanning: 'Analizando...', modes: { gaming: 'Juego', balanced: 'Equilibrado', editing: 'Trabajo', workstation: 'Trabajo' } },
+    de: { show: 'Core Optimizer öffnen', scan: 'Schnellscan starten', dns: 'Smart DNS & Netzwerk', smart: 'Smarte Optimierung', guard: 'Live-Anomalieschutz', auto: 'Mit Windows starten', test: 'Testmeldung senden', exit: 'Beenden', active: 'Aktiv', idle: 'Bereit', scanning: 'Scannt...', modes: { gaming: 'Gaming', balanced: 'Ausgewogen', editing: 'Arbeit', workstation: 'Arbeit' } },
+    pt: { show: 'Abrir Core Optimizer', scan: 'Verificação rápida', dns: 'DNS inteligente e rede', smart: 'Otimização inteligente', guard: 'Proteção ao vivo', auto: 'Iniciar com o Windows', test: 'Enviar alerta de teste', exit: 'Sair', active: 'Ativo', idle: 'Pronto', scanning: 'Verificando...', modes: { gaming: 'Jogos', balanced: 'Equilibrado', editing: 'Trabalho', workstation: 'Trabalho' } },
+    ko: { show: 'Core Optimizer 열기', scan: '빠른 상태 검사', dns: '스마트 DNS 및 네트워크', smart: '스마트 최적화', guard: '실시간 이상 보호', auto: 'Windows 시작 시 실행', test: '테스트 알림 보내기', exit: '종료', active: '활성', idle: '대기', scanning: '검사 중...', modes: { gaming: '게임', balanced: '균형', editing: '작업·제작', workstation: '작업·제작' } },
+    it: { show: 'Apri Core Optimizer', scan: 'Scansione rapida', dns: 'DNS smart e rete', smart: 'Ottimizzazione smart', guard: 'Protezione in tempo reale', auto: 'Avvia con Windows', test: 'Invia avviso di prova', exit: 'Esci', active: 'Attivo', idle: 'Pronto', scanning: 'Scansione...', modes: { gaming: 'Gioco', balanced: 'Bilanciato', editing: 'Lavoro', workstation: 'Lavoro' } },
   };
 
   function post(msg) {
@@ -382,6 +388,7 @@
   window.__updateTray = (s) => {
     if (!s) return;
     document.documentElement.dataset.theme = s.dark ? 'dark' : 'light';
+    if (s.lang) document.documentElement.lang = s.lang;
     const d = TXT[s.lang] || TXT.en;
     document.getElementById('lblShow').textContent = d.show;
     document.getElementById('lblScan').textContent = s.scanning ? d.scanning : d.scan;

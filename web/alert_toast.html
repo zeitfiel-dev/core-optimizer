@@ -256,6 +256,12 @@
     fr: { inspect: 'Examiner', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
     ru: { inspect: 'Открыть', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
     zh: { inspect: '查看', info: '提示', warn: '警告', critical: '严重' },
+    ja: { inspect: '確認', info: '情報', warn: '警告', critical: '重大' },
+    es: { inspect: 'Revisar', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    de: { inspect: 'Prüfen', info: 'INFO', warn: 'WARNUNG', critical: 'KRITISCH' },
+    pt: { inspect: 'Verificar', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    ko: { inspect: '확인', info: '정보', warn: '경고', critical: '심각' },
+    it: { inspect: 'Verifica', info: 'INFO', warn: 'AVVISO', critical: 'CRITICO' },
   };
   const ICONS = {
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15H6c1.2-1.4 1.8-3 1.8-5a4.2 4.2 0 1 1 8.4 0c0 2 .6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
@@ -301,6 +307,7 @@
     const sev = (p.severity === 'critical' || p.severity === 'warn') ? p.severity : 'info';
     document.documentElement.dataset.theme = p.dark ? 'dark' : 'light';
     document.documentElement.dataset.sev = sev;
+    if (p.lang) document.documentElement.lang = p.lang;
     const d = TXT[p.lang] || TXT.en;
     document.getElementById('icoBox').innerHTML = ICONS[sev] || ICONS.info;
     document.getElementById('tTitle').textContent = p.title || 'Core Optimizer';

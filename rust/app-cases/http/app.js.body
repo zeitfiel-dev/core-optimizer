@@ -2093,6 +2093,9 @@
       anom_ecoqos_done: '已通过 EcoQoS 安全限制后台进程。',
     },
   };
+  if (window.__I18N_EXTRA && typeof window.__I18N_EXTRA === 'object') {
+    Object.assign(I18N, window.__I18N_EXTRA);
+  }
 
   // ==================== APP STATE ====================
   const state = {
@@ -2297,7 +2300,7 @@
   }
 
   // ==================== I18N APPLICATION ====================
-  const SUPPORTED_LANGS = new Set(['en', 'tr', 'fr', 'ru', 'zh']);
+  const SUPPORTED_LANGS = new Set(['en', 'tr', 'fr', 'ru', 'zh', 'ja', 'es', 'de', 'pt', 'ko', 'it']);
 
   function applyI18n() {
     document.documentElement.lang = state.lang;
@@ -4103,10 +4106,11 @@
   function buildIncidentFixOptions(inc) {
     const tr5 = (trTxt, enTxt, frTxt, ruTxt, zhTxt) => {
       if (state.lang === 'tr') return trTxt;
+      if (state.lang === 'en') return enTxt;
       if (state.lang === 'fr') return frTxt;
       if (state.lang === 'ru') return ruTxt;
       if (state.lang === 'zh') return zhTxt;
-      return enTxt;
+      return window.__INC_EXTRA?.[state.lang]?.[enTxt] || enTxt;
     };
     const cat = String(inc.category || '').toLowerCase();
     const idLow = String(inc.incident_id || '').toLowerCase();
@@ -5040,7 +5044,7 @@
 
   function formatUninstSizeKb(kb) {
     if (!kb || kb <= 0) return '';
-    const dec = (state.lang === 'tr' || state.lang === 'fr' || state.lang === 'ru') ? ',' : '.';
+    const dec = ['tr', 'fr', 'ru', 'es', 'de', 'pt', 'it'].includes(state.lang) ? ',' : '.';
     const fmt = (val, digits) => val.toFixed(digits).replace('.', dec);
     if (kb >= 1024 * 1024) {
       const gb = kb / (1024 * 1024);
@@ -5061,11 +5065,20 @@
     const monthsTr = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
     const monthsFr = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     const monthsRu = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+    const monthsEs = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const monthsDe = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+    const monthsPt = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const monthsIt = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
     const dd = String(d).padStart(2, '0');
     if (state.lang === 'tr') return `${dd} ${monthsTr[m - 1] || m} ${y}`;
     if (state.lang === 'fr') return `${dd} ${monthsFr[m - 1] || m} ${y}`;
     if (state.lang === 'ru') return `${dd} ${monthsRu[m - 1] || m} ${y}`;
-    if (state.lang === 'zh') return `${y}年${m}月${d}日`;
+    if (state.lang === 'es') return `${dd} ${monthsEs[m - 1] || m} ${y}`;
+    if (state.lang === 'de') return `${dd}. ${monthsDe[m - 1] || m} ${y}`;
+    if (state.lang === 'pt') return `${dd} ${monthsPt[m - 1] || m} ${y}`;
+    if (state.lang === 'it') return `${dd} ${monthsIt[m - 1] || m} ${y}`;
+    if (state.lang === 'zh' || state.lang === 'ja') return `${y}年${m}月${d}日`;
+    if (state.lang === 'ko') return `${y}년 ${m}월 ${d}일`;
     return `${monthsEn[m - 1] || m} ${dd}, ${y}`;
   }
 

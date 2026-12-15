@@ -6,12 +6,24 @@ pub const LANG_EN: &str = "en";
 pub const LANG_FR: &str = "fr";
 pub const LANG_RU: &str = "ru";
 pub const LANG_ZH: &str = "zh";
+pub const LANG_JA: &str = "ja";
+pub const LANG_ES: &str = "es";
+pub const LANG_DE: &str = "de";
+pub const LANG_PT: &str = "pt";
+pub const LANG_KO: &str = "ko";
+pub const LANG_IT: &str = "it";
 
 const CODE_TR: u8 = 0;
 const CODE_EN: u8 = 1;
 const CODE_FR: u8 = 2;
 const CODE_RU: u8 = 3;
 const CODE_ZH: u8 = 4;
+const CODE_JA: u8 = 5;
+const CODE_ES: u8 = 6;
+const CODE_DE: u8 = 7;
+const CODE_PT: u8 = 8;
+const CODE_KO: u8 = 9;
+const CODE_IT: u8 = 10;
 
 static ACTIVE_LANG: AtomicU8 = AtomicU8::new(CODE_EN);
 
@@ -23,6 +35,12 @@ pub fn map_win_lang_id(lang_id: u16) -> &'static str {
         0x0C => LANG_FR, // French
         0x19 => LANG_RU, // Russian
         0x04 => LANG_ZH, // Chinese (Simplified / Traditional)
+        0x11 => LANG_JA, // Japanese
+        0x0A => LANG_ES, // Spanish
+        0x07 => LANG_DE, // German
+        0x16 => LANG_PT, // Portuguese
+        0x12 => LANG_KO, // Korean
+        0x10 => LANG_IT, // Italian
         0x09 => LANG_EN, // English
         _ => LANG_EN,
     }
@@ -54,13 +72,25 @@ pub fn detect_system_lang() -> &'static str {
             LANG_RU
         } else if env_lang.starts_with("zh") || env_lang.starts_with("cn") {
             LANG_ZH
+        } else if env_lang.starts_with("ja") || env_lang.starts_with("jp") {
+            LANG_JA
+        } else if env_lang.starts_with("es") {
+            LANG_ES
+        } else if env_lang.starts_with("de") {
+            LANG_DE
+        } else if env_lang.starts_with("pt") {
+            LANG_PT
+        } else if env_lang.starts_with("ko") || env_lang.starts_with("kr") {
+            LANG_KO
+        } else if env_lang.starts_with("it") {
+            LANG_IT
         } else {
             LANG_EN
         }
     }
 }
 
-/// Normalizes a saved/requested language preference (`auto`, `tr`, `en`, `fr`, `ru`, `zh`).
+/// Normalizes a saved/requested language preference (`auto`, `tr`, `en`, `fr`, `ru`, `zh`, `ja`, `es`, `de`, `pt`, `ko`, `it`).
 pub fn normalize_lang_pref(raw: &str) -> &'static str {
     let low = raw.trim().to_ascii_lowercase();
     if low.is_empty() || low == "auto" || low == "system" {
@@ -73,6 +103,18 @@ pub fn normalize_lang_pref(raw: &str) -> &'static str {
         LANG_RU
     } else if low.starts_with("zh") || low.starts_with("cn") {
         LANG_ZH
+    } else if low.starts_with("ja") || low.starts_with("jp") {
+        LANG_JA
+    } else if low.starts_with("es") {
+        LANG_ES
+    } else if low.starts_with("de") {
+        LANG_DE
+    } else if low.starts_with("pt") {
+        LANG_PT
+    } else if low.starts_with("ko") || low.starts_with("kr") {
+        LANG_KO
+    } else if low.starts_with("it") {
+        LANG_IT
     } else {
         LANG_EN
     }
@@ -84,6 +126,12 @@ pub fn get_lang() -> &'static str {
         CODE_FR => LANG_FR,
         CODE_RU => LANG_RU,
         CODE_ZH => LANG_ZH,
+        CODE_JA => LANG_JA,
+        CODE_ES => LANG_ES,
+        CODE_DE => LANG_DE,
+        CODE_PT => LANG_PT,
+        CODE_KO => LANG_KO,
+        CODE_IT => LANG_IT,
         _ => LANG_TR,
     }
 }
@@ -99,6 +147,18 @@ pub fn set_lang(lang: &str) -> &'static str {
         CODE_RU
     } else if low.starts_with("zh") || low.starts_with("cn") {
         CODE_ZH
+    } else if low.starts_with("ja") || low.starts_with("jp") {
+        CODE_JA
+    } else if low.starts_with("es") {
+        CODE_ES
+    } else if low.starts_with("de") {
+        CODE_DE
+    } else if low.starts_with("pt") {
+        CODE_PT
+    } else if low.starts_with("ko") || low.starts_with("kr") {
+        CODE_KO
+    } else if low.starts_with("it") {
+        CODE_IT
     } else if low.starts_with("tr") {
         CODE_TR
     } else {
@@ -108,7 +168,7 @@ pub fn set_lang(lang: &str) -> &'static str {
     get_lang()
 }
 
-/// 5-language selector (TR / EN / FR / RU / ZH).
+/// Multi-language selector (inline TR / EN / FR / RU / ZH; delegates additional languages to static catalog).
 pub fn tr5<'a>(
     tr_text: &'a str,
     en_text: &'a str,
@@ -116,12 +176,13 @@ pub fn tr5<'a>(
     ru_text: &'a str,
     zh_text: &'a str,
 ) -> &'a str {
-    match ACTIVE_LANG.load(Ordering::Relaxed) {
-        CODE_TR => tr_text,
-        CODE_FR => fr_text,
-        CODE_RU => ru_text,
-        CODE_ZH => zh_text,
-        _ => en_text,
+    match get_lang() {
+        LANG_TR => tr_text,
+        LANG_EN => en_text,
+        LANG_FR => fr_text,
+        LANG_RU => ru_text,
+        LANG_ZH => zh_text,
+        lang => crate::i18n_catalog::translate_static(en_text, lang).unwrap_or(en_text),
     }
 }
 
@@ -185,11 +246,30 @@ mod tests {
         assert_eq!(map_win_lang_id(0x0419), "ru");
         assert_eq!(map_win_lang_id(0x0804), "zh");
         assert_eq!(map_win_lang_id(0x0404), "zh");
-        assert_eq!(map_win_lang_id(0x0407), "en");
+        assert_eq!(map_win_lang_id(0x0407), "de");
+        assert_eq!(map_win_lang_id(0x0411), "ja");
+        assert_eq!(map_win_lang_id(0x0C0A), "es");
+        assert_eq!(map_win_lang_id(0x0416), "pt");
+        assert_eq!(map_win_lang_id(0x0816), "pt");
+        assert_eq!(map_win_lang_id(0x0412), "ko");
+        assert_eq!(map_win_lang_id(0x0410), "it");
+        assert_eq!(map_win_lang_id(0x0415), "en"); // Polish -> fallback EN
+        for (inp, exp) in [
+            ("ja-JP", "ja"),
+            ("es-MX", "es"),
+            ("de-DE", "de"),
+            ("pt-BR", "pt"),
+            ("ko-KR", "ko"),
+            ("it-IT", "it"),
+        ] {
+            assert_eq!(normalize_lang_pref(inp), exp);
+            assert_eq!(set_lang(inp), exp);
+            assert_eq!(get_lang(), exp);
+        }
         assert_eq!(normalize_lang_pref("auto"), "auto");
         assert_eq!(normalize_lang_pref(""), "auto");
         let sys_l = set_lang("auto");
-        assert!(["tr", "en", "fr", "ru", "zh"].contains(&sys_l));
+        assert!(["tr", "en", "fr", "ru", "zh", "ja", "es", "de", "pt", "ko", "it"].contains(&sys_l));
         set_lang("tr");
     }
 
