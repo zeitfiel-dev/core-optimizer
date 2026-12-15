@@ -914,6 +914,25 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
   background: var(--bg-subtle);
 }
 .finding-row:hover, .list-row:hover { border-color: var(--border-strong); }
+.finding-go-btn {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  flex-shrink: 0;
+}
+.finding-go-btn [data-ci] {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+.finding-go-btn:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+}
+.finding-go-btn:hover [data-ci] {
+  transform: translateX(2px);
+}
 .list-row.is-resolved {
   border-color: var(--good-border);
   background: var(--good-soft);
@@ -2169,6 +2188,25 @@ dialog::backdrop {
 .scan-audit-tile.tone-ok { border-left-color: var(--good); }
 .scan-audit-tile.tone-warn { border-left-color: var(--warn); }
 .scan-audit-tile.tone-bad { border-left-color: var(--bad); }
+.scan-audit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.scan-audit-chev {
+  width: 12px;
+  height: 12px;
+  color: var(--text-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+}
+.scan-audit-tile:hover .scan-audit-chev {
+  opacity: 1;
+  color: var(--accent-bright);
+  transform: translateX(2px);
+}
 .scan-audit-label {
   font-size: 11px;
   color: var(--text-muted);

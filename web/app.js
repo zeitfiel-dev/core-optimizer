@@ -22,6 +22,7 @@
       btn_approve_fix: 'Apply Fix',
       btn_inspect: 'Inspect',
       btn_fix: 'Fix',
+      btn_go_section: 'Go to section',
       btn_review_apply: 'Review & Apply',
       btn_active_reconfig: 'Active — Reconfigure',
       btn_restore_original: 'Restore Original',
@@ -438,6 +439,7 @@
       btn_approve_fix: 'Düzeltmeyi Uygula',
       btn_inspect: 'İncele',
       btn_fix: 'Düzelt',
+      btn_go_section: 'İlgili bölüme git',
       btn_review_apply: 'İncele ve Uygula',
       btn_active_reconfig: 'Aktif — Düzenle',
       btn_restore_original: 'Orijinale Dön',
@@ -854,6 +856,7 @@
       btn_approve_fix: 'Appliquer le correctif',
       btn_inspect: 'Inspecter',
       btn_fix: 'Corriger',
+      btn_go_section: 'Aller à la section',
       btn_review_apply: 'Vérifier et appliquer',
       btn_active_reconfig: 'Actif — Reconfigurer',
       btn_restore_original: 'Rétablir l’origine',
@@ -1269,6 +1272,7 @@
       btn_approve_fix: 'Применить исправление',
       btn_inspect: 'Проверить',
       btn_fix: 'Исправить',
+      btn_go_section: 'Перейти к разделу',
       btn_review_apply: 'Проверить и применить',
       btn_active_reconfig: 'Активен — Настроить',
       btn_restore_original: 'Вернуть исходные',
@@ -1684,6 +1688,7 @@
       btn_approve_fix: '应用修复',
       btn_inspect: '查看',
       btn_fix: '修复',
+      btn_go_section: '前往相关页面',
       btn_review_apply: '查看并应用',
       btn_active_reconfig: '已启用 — 重新配置',
       btn_restore_original: '恢复初始设置',
@@ -2737,9 +2742,9 @@
     const svcCnt = Number(s.running_services_count || 0);
     const defOn = s.defender_enabled !== false;
     const hasVillain = realPending.some((f) => String(f.rec_id || '').includes('villain'));
-    const diskMetric = (state.metrics || []).find((m) => String(m.name || '').toLowerCase().includes('disk'));
-    const diskSubVal = diskMetric ? (diskMetric.subtext || diskMetric.value_text || t('scan_audit_clean')) : t('scan_audit_clean');
-    const diskPct = diskMetric ? Number(diskMetric.percent || 0) : 0;
+    const diskMetric = (state.metrics || []).find((m) => String(m.key || m.name || '').toLowerCase().includes('disk'));
+    const diskSubVal = diskMetric ? (diskMetric.value || diskMetric.subtitle || t('scan_audit_clean')) : t('scan_audit_clean');
+    const diskPct = diskMetric ? Math.round((Number(diskMetric.ratio) || 0) * 100) : 0;
 
     const auditTiles = [
       {
@@ -2786,11 +2791,43 @@
       },
     ];
 
+    const findingNavTarget = (f) => {
+      const id = String((f && f.rec_id) || '').toLowerCase();
+      const act = String((f && f.action_type) || '').toLowerCase();
+      const cat = String((f && f.category) || '').toLowerCase();
+      if (id === 'find_junk') return { nav: 'cleanup', sub: 'cookies' };
+      if (id === 'find_large_dl' || id === 'find_duplicates') return { nav: 'cleanup', sub: 'downloads' };
+      if (id === 'find_disk_low' || id === 'find_disk_warn') return { nav: 'cleanup', sub: 'storage' };
+      if (id === 'find_dev_disk_hogs') return { nav: 'cleanup', sub: 'devdisks' };
+      if (id === 'find_startup' || id === 'villain_webview_cluster' || act === 'open_startup') return { nav: 'tools', sub: 'startup' };
+      if (id === 'villain_trial_av' || id === 'villain_oem_bloat' || act === 'open_apps') return { nav: 'tools', sub: 'uninstaller' };
+      if (id === 'villain_defender_off' || act === 'open_search_settings') return { nav: 'tools', sub: 'integrity' };
+      if (id === 'find_ram_cap' || id === 'villain_os_eol' || id === 'find_uptime') return { nav: 'tools', sub: 'specs' };
+      if (id === 'find_ram_high' || id.startsWith('villain_') || act === 'open_taskmgr') return { nav: 'tools', sub: 'bloat' };
+      if (id.includes('dns') || id.includes('net') || cat.includes('ağ') || cat.includes('net')) return { nav: 'dns', sub: '' };
+      if (id.includes('stutter') || id.includes('crash') || id.includes('error')) return { nav: 'tools', sub: 'stutter' };
+      return { nav: 'tools', sub: 'bloat' };
+    };
+
+    const goToAppTarget = (nav, sub) => {
+      if (nav === 'cleanup') {
+        state.activeCleanTab = sub || 'cookies';
+        navigateTo('cleanup');
+      } else if (nav === 'dns') {
+        navigateTo('dns');
+      } else if (nav === 'tools') {
+        navigateTo('tools', sub || 'uninstaller');
+      }
+    };
+
     const auditHtml = `
       <div class="scan-audit-grid">
         ${auditTiles.map((a) => `
           <button type="button" class="scan-audit-tile tone-${a.tone}" data-audit-nav="${a.nav}" data-audit-sub="${a.sub}">
-            <span class="scan-audit-label">${esc(a.title)}</span>
+            <span class="scan-audit-head">
+              <span class="scan-audit-label">${esc(a.title)}</span>
+              <i class="scan-audit-chev" data-ci="chevron-right" aria-hidden="true"></i>
+            </span>
             <strong class="scan-audit-val">${esc(a.val)}</strong>
           </button>`).join('')}
       </div>`;
@@ -2799,12 +2836,14 @@
     if (!realPending.length) {
       findingsHtml = `<div class="empty-ok-state"><i data-ci="shield-check"></i><span>${esc(t('all_clear_msg'))}</span></div>`;
     } else {
+      const goLbl = t('btn_go_section');
       findingsHtml = `
         <div class="scan-fixable-head">${esc(t('scan_fixable_heading', { n: realPending.length }))}</div>
         ${realPending.slice(0, 4).map((f) => {
           const impLow = String(f.impact || '').toLowerCase();
           const tone = impLow.includes('high') || impLow.includes('yüksek') ? 'bad' : impLow.includes('med') || impLow.includes('orta') ? 'warn' : 'blue';
           const canFix = f.action_type && f.action_type !== 'none';
+          const target = findingNavTarget(f);
           return `
             <div class="finding-row">
               <div class="row-main">
@@ -2816,6 +2855,7 @@
               </div>
               <div class="row-actions">
                 ${canFix ? `<button type="button" class="btn-secondary sm" data-inspect-finding="${esc(f.rec_id)}">${esc(t('btn_fix'))}</button>` : ''}
+                <button type="button" class="icon-btn sm finding-go-btn" data-finding-nav="${target.nav}" data-finding-sub="${target.sub}" title="${esc(goLbl)}" aria-label="${esc(goLbl)}"><i data-ci="arrow-right"></i></button>
               </div>
             </div>`;
         }).join('')}`;
@@ -2825,19 +2865,13 @@
     hydrateIcons(list);
 
     list.querySelectorAll('[data-audit-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nav = btn.dataset.auditNav;
-        const sub = btn.dataset.auditSub;
-        if (nav === 'cleanup') {
-          state.activeCleanTab = sub || 'cookies';
-          navigateTo('cleanup');
-        } else if (nav === 'tools') {
-          navigateTo('tools', sub || 'uninstaller');
-        }
-      });
+      btn.addEventListener('click', () => goToAppTarget(btn.dataset.auditNav, btn.dataset.auditSub));
     });
     list.querySelectorAll('[data-inspect-finding]').forEach((btn) => {
       btn.addEventListener('click', () => openFixPlanModal([btn.dataset.inspectFinding]));
+    });
+    list.querySelectorAll('[data-finding-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => goToAppTarget(btn.dataset.findingNav, btn.dataset.findingSub));
     });
   }
 
