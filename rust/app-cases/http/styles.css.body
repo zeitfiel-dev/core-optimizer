@@ -142,12 +142,15 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
   height: 100%;
+  overflow: hidden;
   background:
     radial-gradient(ellipse 52% 46% at 84% 10%, var(--bg-aurora-1), transparent 64%),
     radial-gradient(ellipse 50% 48% at 12% 88%, var(--bg-aurora-2), transparent 64%),
     radial-gradient(ellipse 44% 40% at 52% 44%, var(--bg-aurora-3), transparent 68%),
     linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 54%, var(--bg-end) 100%);
+  background-attachment: fixed;
   color: var(--text-main);
   font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-size: 14px;
@@ -173,18 +176,20 @@ html, body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 14px 18px 14px;
-  gap: 14px;
+  width: 100%;
+  height: 100dvh;
+  max-width: 100%;
+  margin: 0;
+  padding: clamp(10px, 1vw, 18px) clamp(12px, 1.35vw, 24px);
+  gap: clamp(10px, 1vw, 16px);
 }
 .app-body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: stretch;
-  gap: 14px;
+  gap: clamp(10px, 1vw, 16px);
 }
 
 /* ==================== TOP BAR (LIQUID GLASS) ==================== */
@@ -521,16 +526,23 @@ button { font-family: inherit; }
 /* ==================== MAIN STAGE & VIEWS ==================== */
 .main-stage {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 2px;
+  overflow-x: hidden;
+  padding-right: 3px;
 }
 .page-view {
   display: none;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(12px, 1.05vw, 16px);
+  min-width: 0;
 }
 .page-view.active { display: flex; }
+#view-home.active { min-height: 100%; }
+#view-home .home-bottom-grid { flex: 1; align-items: stretch; }
+#view-home .home-bottom-grid > .surface-card { display: flex; flex-direction: column; min-width: 0; }
+#view-home .home-bottom-grid .quick-tools-compact { margin-top: auto; }
 
 /* ==================== TYPOGRAPHY & CARDS ==================== */
 h1, h2, h3 {
@@ -949,7 +961,7 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 
 .featured-hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin-bottom: 10px;
 }
@@ -1001,7 +1013,7 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 }
 .quick-tools-compact {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 .quick-tool-chip {
@@ -1098,7 +1110,7 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 /* ==================== LEFT LIQUID GLASS SIDEBAR ==================== */
 .side-nav {
   position: relative;
-  width: 212px;
+  width: clamp(188px, 14vw, 248px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -1426,7 +1438,7 @@ p { margin: 0; color: var(--text-sec); font-size: 13.5px; }
 }
 .boot-bars-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 .boot-bar-box {
@@ -1836,7 +1848,7 @@ dialog::backdrop {
   min-width: 10px;
 }
 .geek-tbody {
-  max-height: clamp(320px, 54vh, 520px);
+  max-height: clamp(300px, calc(100dvh - 300px), 78vh);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -2142,7 +2154,7 @@ dialog::backdrop {
 }
 
 .dl-scroll-list {
-  max-height: clamp(260px, 48vh, 460px);
+  max-height: clamp(240px, calc(100dvh - 340px), 72vh);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -2273,15 +2285,48 @@ dialog::backdrop {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-/* ==================== RESPONSIVE ==================== */
+/* ==================== RESPONSIVE & FULLSCREEN ==================== */
+@media (min-width: 1680px) {
+  .surface-card, .value-ledger-card { padding: 18px 22px; }
+  .stat-card { padding: 16px 20px; }
+  .stat-value { font-size: clamp(24px, 1.75vw, 32px); }
+  .mode-card { padding: 18px 20px; min-height: 210px; }
+  .modes-grid, .stats-grid { gap: 16px; }
+  .dns-rank-row { grid-template-columns: 36px minmax(0, 1fr) 230px 112px; gap: 16px; }
+  .hw-showcase-grid { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .netq-targets-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+@media (min-width: 2200px) {
+  .app-shell { padding: 20px 32px; gap: 20px; }
+  .home-bottom-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+@media (max-width: 1220px) {
+  .side-nav { width: 184px; padding: 10px 8px; }
+  .side-nav .nav-btn { padding: 10px 11px; gap: 9px; font-size: 13px; }
+  .home-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+  .scan-audit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-showcase-grid, .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dns-rank-row { grid-template-columns: 32px minmax(0, 1fr) 150px 92px; gap: 10px; }
+}
 @media (max-width: 980px) {
+  .app-shell { padding: 10px 12px; gap: 10px; }
   .app-body { flex-direction: column; }
-  .side-nav { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 6px; }
+  .side-nav { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 6px; overflow-y: visible; }
   .side-nav .nav-btn { width: auto; flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
   .side-nav .nav-btn.active::before { display: none; }
+  .top-bar { padding: 9px 12px; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .modes-grid { grid-template-columns: 1fr; }
-  .home-bottom-grid, .two-col-grid, .boot-bars-grid { grid-template-columns: 1fr; }
+  .modes-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-bottom-grid, .two-col-grid, .boot-bars-grid, .dns-status-grid { grid-template-columns: minmax(0, 1fr); }
   .dns-rank-row { grid-template-columns: 32px minmax(0, 1fr); }
-  .netq-targets-grid, .hw-showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dns-ping-col { grid-column: 1 / -1; }
+  .dns-rank-row .row-actions { grid-column: 1 / -1; justify-content: stretch !important; }
+  .netq-targets-grid, .hw-showcase-grid, .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .list-row { flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  .featured-hero-grid, .quick-tools-compact, .scan-audit-grid, .hw-showcase-grid, .netq-targets-grid { grid-template-columns: minmax(0, 1fr); }
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
+  .geek-thead, .geek-row { grid-template-columns: minmax(0, 1fr) 76px; }
+  .geek-th:last-child, .geek-cell-date { display: none; }
 }
