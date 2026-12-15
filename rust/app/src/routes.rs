@@ -765,12 +765,51 @@ async fn api_tools_drivers(
     json_response(StatusCode::OK, payload)
 }
 
+fn canonical_incident_key(raw_key: &str, incident_id: &str) -> String {
+    let id = incident_id.trim();
+    if !id.is_empty() {
+        return id.to_string();
+    }
+    raw_key
+        .split("::")
+        .next()
+        .unwrap_or(raw_key)
+        .trim()
+        .to_string()
+}
+
 fn load_resolved_incidents_list() -> Vec<Value> {
-    crate::settings_store::load_settings()
+    let raw = crate::settings_store::load_settings()
         .get("resolved_incidents")
         .and_then(Value::as_array)
         .cloned()
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(raw.len());
+    for mut item in raw {
+        let raw_key = item
+            .get("key")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let raw_id = item
+            .get("incident_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let canon = canonical_incident_key(&raw_key, &raw_id);
+        if canon.is_empty() || !seen.insert(canon.clone()) {
+            continue;
+        }
+        if let Some(obj) = item.as_object_mut() {
+            obj.insert("key".into(), json!(canon));
+            if raw_id.trim().is_empty() {
+                obj.insert("incident_id".into(), json!(canon));
+            }
+        }
+        out.push(item);
+    }
+    out
 }
 
 async fn api_tools_stutter(
@@ -808,20 +847,24 @@ async fn api_tools_stutter_resolve(
         return unauthorized();
     }
     let body = parse_body(&body_bytes);
-    let key = body
-        .get("key")
+    let raw_key = body.get("key").and_then(Value::as_str).unwrap_or("");
+    let raw_id = body
+        .get("incident_id")
         .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    if key.is_empty() {
+        .unwrap_or("");
+    let canon = canonical_incident_key(raw_key, raw_id);
+    if canon.is_empty() {
         return json_response(StatusCode::BAD_REQUEST, json!({ "ok": false }));
     }
     let mut list = load_resolved_incidents_list();
-    list.retain(|x| x.get("key").and_then(Value::as_str) != Some(key.as_str()));
+    list.retain(|x| {
+        let xk = x.get("key").and_then(Value::as_str).unwrap_or("");
+        let xi = x.get("incident_id").and_then(Value::as_str).unwrap_or("");
+        canonical_incident_key(xk, xi) != canon
+    });
     let entry = json!({
-        "key": key,
-        "incident_id": body.get("incident_id").and_then(Value::as_str).unwrap_or(""),
+        "key": canon,
+        "incident_id": canon,
         "title": body.get("title").and_then(Value::as_str).unwrap_or(""),
         "category_label": body.get("category_label").and_then(Value::as_str).unwrap_or(""),
         "last_seen": body.get("last_seen").and_then(Value::as_str).unwrap_or(""),
@@ -848,14 +891,18 @@ async fn api_tools_stutter_reopen(
         return unauthorized();
     }
     let body = parse_body(&body_bytes);
-    let key = body
-        .get("key")
+    let raw_key = body.get("key").and_then(Value::as_str).unwrap_or("");
+    let raw_id = body
+        .get("incident_id")
         .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_string();
+        .unwrap_or("");
+    let canon = canonical_incident_key(raw_key, raw_id);
     let mut list = load_resolved_incidents_list();
-    list.retain(|x| x.get("key").and_then(Value::as_str) != Some(key.as_str()));
+    list.retain(|x| {
+        let xk = x.get("key").and_then(Value::as_str).unwrap_or("");
+        let xi = x.get("incident_id").and_then(Value::as_str).unwrap_or("");
+        canonical_incident_key(xk, xi) != canon
+    });
     save_setting("resolved_incidents", json!(list));
     json_response(
         StatusCode::OK,

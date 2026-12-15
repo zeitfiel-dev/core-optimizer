@@ -4064,7 +4064,7 @@
       return [
         {
           id: 'open_drivers',
-          checked: true,
+          checked: false,
           title: tr5(
             'Ekran Kartı Sürücüsünü Resmi Kaynaktan Kontrol Et',
             'Check GPU Driver from Official Vendor',
@@ -4269,7 +4269,7 @@
         },
         {
           id: 'open_dns',
-          checked: true,
+          checked: false,
           title: tr5(
             'Akıllı DNS & Ping Sıralamasını Aç',
             'Open Smart DNS & Ping Ranking',
@@ -4374,7 +4374,7 @@
         },
         {
           id: 'open_thermal',
-          checked: true,
+          checked: false,
           title: tr5(
             'Canlı Sıcaklık Sensörlerini Aç',
             'Open Live Temperature Sensors',
@@ -4436,7 +4436,7 @@
       },
       {
         id: 'open_startup',
-        checked: true,
+        checked: false,
         title: tr5(
           'Başlangıç Uygulamaları ve Görevleri Aç',
           'Open Startup Apps & Scheduled Tasks',
@@ -4475,18 +4475,26 @@
     ];
   }
 
+  function canonicalResolvedKey(item) {
+    if (!item) return '';
+    const incId = String(item.incident_id || '').trim();
+    if (incId) return incId;
+    const rawKey = String(item.key || item.title || '').trim();
+    return rawKey.includes('::') ? rawKey.split('::')[0].trim() : rawKey;
+  }
   function incidentResolvedKey(inc) {
-    return `${inc.incident_id || ''}::${inc.last_seen || ''}`;
+    return canonicalResolvedKey(inc);
   }
   function isIncidentResolved(inc) {
     const k = incidentResolvedKey(inc);
-    return (state.resolvedIncidents || []).some((r) => r && r.key === k);
+    if (!k) return false;
+    return (state.resolvedIncidents || []).some((r) => canonicalResolvedKey(r) === k);
   }
   async function markIncidentResolved(inc, summaryText = '') {
     const key = incidentResolvedKey(inc);
     const localEntry = {
       key,
-      incident_id: inc.incident_id || '',
+      incident_id: key,
       title: inc.title || '',
       category_label: inc.category_label || '',
       last_seen: inc.last_seen || '',
@@ -4495,8 +4503,11 @@
     };
     state.resolvedIncidents = [
       localEntry,
-      ...(state.resolvedIncidents || []).filter((r) => r && r.key !== key),
+      ...(state.resolvedIncidents || []).filter((r) => canonicalResolvedKey(r) !== key),
     ];
+    if (state.toolsCache.stutter) {
+      state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
+    }
     try {
       const r = await api('/api/tools/stutter/resolve', {
         method: 'POST',
@@ -4504,11 +4515,11 @@
       });
       if (Array.isArray(r.resolved_incidents)) {
         state.resolvedIncidents = r.resolved_incidents;
+        if (state.toolsCache.stutter) {
+          state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
+        }
       }
     } catch (_) {}
-    if (state.toolsCache.stutter) {
-      state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
-    }
   }
 
   function openIncidentFixModal(inc) {
@@ -4674,9 +4685,9 @@
         runBtn.disabled = true;
         $('aiModalScore').className = 'badge-pill ok';
         $('aiModalScore').textContent = t('stutter_resolved_badge');
-        const stg = $('toolsStage');
+        const stg = $('toolStageContent');
         const cachedRep = state.toolsCache.stutter;
-        if (stg && cachedRep && state.activeTool === 'stutter') {
+        if (stg && cachedRep && (state.activeTool === 'stutter' || state.activeNav === 'errors')) {
           renderStutterTool(stg, cachedRep);
         }
       } else {
@@ -4708,10 +4719,11 @@
     const activeCrit = activeIncidents.filter((inc) => inc.severity === 'critical').length;
     const activeWarn = activeIncidents.filter((inc) => inc.severity === 'warn').length;
 
-    // Combine currently-resolved incidents + persisted history entries (deduped by key)
+    // Combine currently-resolved incidents + persisted history entries (deduped by canonical key)
     const resolvedMap = new Map();
     for (const r of (state.resolvedIncidents || [])) {
-      if (r && r.key) resolvedMap.set(r.key, r);
+      const rk = canonicalResolvedKey(r);
+      if (rk && !resolvedMap.has(rk)) resolvedMap.set(rk, Object.assign({}, r, { key: rk }));
     }
     const resolvedItems = Array.from(resolvedMap.values());
     const tab = state.stutterTab === 'resolved' ? 'resolved' : 'active';
@@ -4815,10 +4827,10 @@
     stage.querySelectorAll('[data-inc-reopen]').forEach((b) => {
       b.addEventListener('click', async () => {
         const key = b.dataset.incReopen;
-        state.resolvedIncidents = (state.resolvedIncidents || []).filter((r) => r && r.key !== key);
+        state.resolvedIncidents = (state.resolvedIncidents || []).filter((r) => canonicalResolvedKey(r) !== key);
         if (state.toolsCache.stutter) state.toolsCache.stutter.resolved_incidents = state.resolvedIncidents;
         try {
-          const r = await api('/api/tools/stutter/reopen', { method: 'POST', body: { key } });
+          const r = await api('/api/tools/stutter/reopen', { method: 'POST', body: { key, incident_id: key } });
           if (Array.isArray(r.resolved_incidents)) {
             state.resolvedIncidents = r.resolved_incidents;
             if (state.toolsCache.stutter) state.toolsCache.stutter.resolved_incidents = r.resolved_incidents;
