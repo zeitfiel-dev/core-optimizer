@@ -3,3 +3,6 @@ __pycache__/
 rust/app/target/
 CoreOptimizer.exe
 dist/
+*.pfx
+*.p12
+*.key
