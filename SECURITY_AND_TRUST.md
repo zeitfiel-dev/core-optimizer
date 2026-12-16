@@ -36,3 +36,12 @@ Geliştiriciler yeni bir dağıtım paketi ve `SHA256SUMS.txt` üretmek için:
 # Kod imzalama sertifikası ile:
 .\packaging\build-release.ps1 -SignThumbprint "<CERT_SHA1_THUMBPRINT>"
 ```
+
+## 5. Sorumluluk Reddi (Disclaimer)
+Core Optimizer, [MIT Lisansı](LICENSE) kapsamında herhangi bir garanti verilmeksizin **"olduğu gibi" (as is)** sunulmaktadır.
+
+Uygulama çekirdek sürücüsü kurmaz ve Windows Güç Planı, CPU/GPU voltajı veya BIOS fan eğrileri gibi kritik donanım/sistem ayarlarına dokunmaz; ayrıca sistem değişikliklerinden önce geri alınabilir otomatik yedek alır. Buna rağmen **yazılımın kullanımı tamamen kullanıcının kendi sorumluluğundadır**:
+
+- Değişiklikleri uygulamadan, Geri Dönüşüm Kutusu'nu boşaltmadan veya **Uygulama Kaldırıcı** içinde kalıcı kalıntı silme işlemini onaylamadan önce seçili öğeleri mutlaka gözden geçirin.
+- Önemli kişisel dosyalarınızın düzenli yedeğini alın.
+- Yürürlükteki yasaların izin verdiği azami ölçüde, geliştiriciler ve katkıda bulunanlar bu yazılımın kullanımından veya hatalı kullanımından doğabilecek veri kaybı, sistem kararsızlığı veya diğer zararlardan sorumlu tutulamaz.

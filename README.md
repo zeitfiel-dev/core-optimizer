@@ -91,6 +91,18 @@ Packaged outputs (`setup.exe`, `portable.exe`, `portable.zip`, `SHA256SUMS.txt`,
 
 ---
 
+## Disclaimer
+
+Core Optimizer is a system maintenance utility provided **"as is"**, without warranty of any kind, express or implied, under the [MIT License](LICENSE).
+
+While Core Optimizer intentionally avoids critical low-level modifications (it does **not** install kernel drivers or change Windows Power Plans, CPU/GPU voltages, or BIOS fan curves) and saves automatic reversible snapshots before applying system tweaks, **you use this software at your own risk**:
+
+- Always review the selected items before applying changes, emptying the Windows Recycle Bin, or confirming permanent leftover removal in the **App Uninstaller**.
+- Keep regular backups of important personal files on any Windows machine.
+- To the maximum extent permitted by law, the authors and contributors (`@zeitfiel-dev` and contributors) are not liable for any data loss, system instability, misconfiguration, or other damages arising from the use or misuse of this software.
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE).

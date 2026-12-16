@@ -23,3 +23,6 @@ For a detailed Turkish transparency breakdown, see [`SECURITY_AND_TRUST.md`](SEC
   ```powershell
   Get-FileHash .\CoreOptimizer-v0.1.0-win64-setup.exe -Algorithm SHA256
   ```
+
+## Disclaimer
+Core Optimizer is provided **"as is"** under the [MIT License](LICENSE), without warranty of any kind. Although it avoids kernel drivers and critical hardware/power-plan changes and saves reversible snapshots for tweaks, you use it at your own risk. The authors and contributors are not liable for any data loss, system instability, or damages resulting from its use, including user-confirmed permanent deletions in the App Uninstaller or emptying the Recycle Bin.
