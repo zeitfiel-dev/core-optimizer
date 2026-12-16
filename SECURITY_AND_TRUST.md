@@ -3,16 +3,16 @@
 Core Optimizer, klasik reklamlı / kara kutu "PC Optimizer" araçlarına karşı **%100 şeffaf, sıfır telemetri ve her adımı geri alınabilir** olacak şekilde saf Rust ile geliştirilmiştir.
 
 ## 1. Ne Yapmaz? (Kesin Kırmızı Çizgiler)
-- **Sıfır telemetri ve sıfır reklam:** Arka planda hiçbir sunucuya kullanım verisi, donanım kimliği veya dosya listesi göndermez. Yalnızca siz açıkça "Güncellemeleri Denetle" butonuna bastığınızda tanımladığınız GitHub Releases adresini sorgular.
+- **Sıfır telemetri ve sıfır reklam:** Arka planda hiçbir sunucuya kullanım verisi, donanım kimliği veya dosya listesi göndermez. Yalnızca siz açıkça "Güncellemeleri Denetle" butonuna bastığınızda GitHub Releases adresini veya "DNS Hızını Ölç" dediğinizde bilinen genel DNS sunucularını sorgular.
 - **Kişisel dosyalarınıza dokunmaz:** `Belgelerim (Documents)`, `Masaüstü`, `Resimler`, şifreler ve tarayıcı oturum dosyaları hiçbir temizlik kuralına dahil edilmez.
-- **Kalıcı silme yapmaz:** Disk temizleme ve Çok-GB Ölü Alan Avcısı dosyaları kalıcı olarak silmek yerine **Windows Geri Dönüşüm Kutusu'na (`SHFileOperationW` + `FOF_ALLOWUNDO`)** veya geri yüklenebilir kasa yedeğine taşır.
+- **Depolama temizliği geri alınabilirdir:** Önbellek, geçici dosya ve Eski İndirilenler temizliği dosyaları kalıcı olarak silmek yerine **Windows Geri Dönüşüm Kutusu'na (`SHFileOperationW` + `FOF_ALLOWUNDO`)** taşır (çıkışta isteğe bağlı inceleme/boşaltma ekranı ile). *(Yalnızca **Uygulama Kaldırıcı** modülü, açık kullanıcı onayı sonrası seçilen uygulama kalıntılarını ve kayıt defteri anahtarlarını kalıcı olarak siler.)*
 - **Çekirdek sürücüsü (kernel driver) kurmaz:** Güvenlik riski oluşturan imzasız çekirdek sürücüleri yüklemez; yalnızca standart belgelenmiş Windows API'lerini kullanır.
 - **Fan hızlarınızı kapsül geçişlerinde bozmaz:** Anakart/BIOS PWM fan eğrilerine müdahale etmez.
 
 ## 2. Kullandığı Standart Windows Mekanizmaları
 | Özellik | Kullanılan Standart Mekanizma | Geri Alma Yöntemi |
 | :--- | :--- | :--- |
-| Performans Kapsülleri | `powercfg`, `HKCU` GameMode/GameDVR/Görsel ayarlar | Otomatik `BackupSnapshot` (1 tıkla geri al) |
+| Performans Modları | `HKCU` GameMode/GameDVR/Görsel ayarlar (Güç Planı/voltaj/fan değiştirilmez) | Otomatik `BackupSnapshot` (1 tıkla geri al) |
 | EcoQoS Arka Plan Freni | `SetProcessInformation(ProcessPowerThrottling)` | Kapsül kapanınca / tek tıkla eski önceliğe dönüş |
 | Akıllı DNS & TCP/IP | `netsh`, `IcmpSendEcho`, kayıt defteri | Otomatik `BackupSnapshot` + DHCP tek tık dönüş |
 | Başlangıç & Görevler | Windows yerel `StartupApproved` + `schtasks` | Otomatik `BackupSnapshot` (kayıt silinmez) |

@@ -8,6 +8,7 @@ use crate::i18n::{tr_en, tr_en_string};
 use crate::settings_store::{load_settings, save_setting};
 
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const DEFAULT_UPDATE_REPO: &str = "zeitfiel-dev/core-optimizer";
 const RUN_VALUE_NAME: &str = "CoreOptimizer";
 const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED_SUBKEY: &str =
@@ -102,12 +103,10 @@ pub fn compare_semver(current: &str, latest: &str) -> Ordering {
 
 pub fn get_saved_update_repo() -> String {
     let saved = load_settings();
-    saved
-        .get("update_repo")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_string()
+    match saved.get("update_repo").and_then(Value::as_str) {
+        Some(raw) => raw.trim().to_string(),
+        None => DEFAULT_UPDATE_REPO.to_string(),
+    }
 }
 
 pub fn get_autostart_status() -> AutostartStatus {

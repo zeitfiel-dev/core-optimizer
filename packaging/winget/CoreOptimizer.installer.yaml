@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
-# Replace <GITHUB_OWNER>/<GITHUB_REPO> and <SHA256_UPPERCASE> with values from dist/v0.1.0/SHA256SUMS.txt after publishing the GitHub Release.
+# Replace <SHA256_UPPERCASE> with the value from dist/v0.1.0/SHA256SUMS.txt after publishing the GitHub Release.
 PackageIdentifier: CoreOptimizer.CoreOptimizer
 PackageVersion: 0.1.0
 Platform:
@@ -11,7 +11,7 @@ Commands:
 UpgradeBehavior: install
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/<GITHUB_OWNER>/<GITHUB_REPO>/releases/download/v0.1.0/CoreOptimizer-v0.1.0-win64-portable.exe
+    InstallerUrl: https://github.com/zeitfiel-dev/core-optimizer/releases/download/v0.1.0/CoreOptimizer-v0.1.0-win64-portable.exe
     InstallerSha256: <SHA256_UPPERCASE>
 ManifestType: installer
 ManifestVersion: 1.6.0

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  check-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/app -> target
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate frontend JS syntax and 11-language parity
+        shell: pwsh
+        run: |
+          node --check web/app.js
+          node --check web/icons.js
+          Get-ChildItem web/i18n_*.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          @'
+          const fs = require('fs');
+          const vm = require('vm');
+          const app = fs.readFileSync('web/app.js', 'utf8');
+          const I18N = (new Function('return ' + app.match(/const I18N = (\{[\s\S]*?\r?\n  \});/)[1]))();
+          const sb = { window: {} }; vm.createContext(sb);
+          for (const l of ['ja','es','de','pt','ko','it']) {
+            vm.runInContext(fs.readFileSync(`web/i18n_${l}.js`, 'utf8'), sb);
+          }
+          Object.assign(I18N, sb.window.__I18N_EXTRA);
+          const enKeys = Object.keys(I18N.en);
+          for (const l of Object.keys(I18N)) {
+            const miss = enKeys.filter(k => !(k in I18N[l]));
+            const extra = Object.keys(I18N[l]).filter(k => !(k in I18N.en));
+            if (miss.length || extra.length) throw new Error(`Parity fail for ${l}: miss=${miss.length} extra=${extra.length}`);
+          }
+          for (const f of ['web/tray_menu.html', 'web/alert_toast.html']) {
+            const html = fs.readFileSync(f, 'utf8');
+            new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+          }
+          console.log(`Frontend i18n parity OK: ${Object.keys(I18N).length} languages x ${enKeys.length} keys`);
+          '@ | node
+
+      - name: Run Rust unit tests
+        shell: pwsh
+        run: cargo test --manifest-path rust/app/Cargo.toml

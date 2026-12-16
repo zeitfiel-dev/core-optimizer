@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 description = "Core Optimizer — Pure Rust Windows PC Optimizer (Axum + WebView2 + Tray)"
+license = "MIT"
+repository = "https://github.com/zeitfiel-dev/core-optimizer"
 
 [[bin]]
 name = "CoreOptimizer"

@@ -3,13 +3,19 @@ PackageIdentifier: CoreOptimizer.CoreOptimizer
 PackageVersion: 0.1.0
 PackageLocale: en-US
 Publisher: Core Optimizer
+PublisherUrl: https://github.com/zeitfiel-dev/core-optimizer
+PublisherSupportUrl: https://github.com/zeitfiel-dev/core-optimizer/issues
+PrivacyUrl: https://github.com/zeitfiel-dev/core-optimizer/blob/master/PRIVACY.md
 PackageName: Core Optimizer
+PackageUrl: https://github.com/zeitfiel-dev/core-optimizer
 License: MIT
-ShortDescription: Lightweight (~6 MB) Rust Windows performance, startup, storage & diagnostics cockpit with 100% 1-click undo.
+LicenseUrl: https://github.com/zeitfiel-dev/core-optimizer/blob/master/LICENSE
+ShortDescription: Lightweight (~11 MB) Rust Windows performance, startup, storage & diagnostics cockpit with 1-click undo.
 Description: >-
   Core Optimizer is a standalone native Rust desktop utility for Windows 10/11 featuring
-  1-click reversible performance capsules, EcoQoS background throttling, native Win32 DNS & Bufferbloat testing,
-  Windows Event Log Error Center, SSD S.M.A.R.T. & visual Treemap cleanup, and reversible Startup & Scheduled Tasks management.
+  Smart Optimization auto-switching modes, EcoQoS background throttling, live anomaly inspection,
+  Smart DNS & Bufferbloat testing, Windows Event Log Error Center, Recycle Bin-safe cleanup,
+  an App Uninstaller, reversible Startup & Scheduled Tasks management, and 11 languages.
 Tags:
   - windows
   - performance

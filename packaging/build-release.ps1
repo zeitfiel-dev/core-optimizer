@@ -184,9 +184,11 @@ if ($UpdateRootExe) {
 $zipStage = Join-Path $outDir "_zip_stage"
 New-Item -ItemType Directory -Path $zipStage -Force | Out-Null
 Copy-Item -LiteralPath $portableExe -Destination (Join-Path $zipStage "CoreOptimizer.exe") -Force
-$trustDoc = Join-Path $repoRoot "SECURITY_AND_TRUST.md"
-if (Test-Path -LiteralPath $trustDoc) {
-    Copy-Item -LiteralPath $trustDoc -Destination (Join-Path $zipStage "SECURITY_AND_TRUST.md") -Force
+foreach ($docName in @("LICENSE", "PRIVACY.md", "SECURITY.md", "SECURITY_AND_TRUST.md")) {
+    $docPath = Join-Path $repoRoot $docName
+    if (Test-Path -LiteralPath $docPath) {
+        Copy-Item -LiteralPath $docPath -Destination (Join-Path $zipStage $docName) -Force
+    }
 }
 $portableZip = Join-Path $outDir "CoreOptimizer-v$version-win64-portable.zip"
 Compress-Archive -Path (Join-Path $zipStage "*") -DestinationPath $portableZip -CompressionLevel Optimal -Force

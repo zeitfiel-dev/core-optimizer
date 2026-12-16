@@ -26,10 +26,10 @@ Aşağıdaki seçeneklerden birini edindiğinizde `build-release.ps1` scriptini 
 
 | Sağlayıcı | Tip | Uygun Olduğu Senaryo |
 | :--- | :--- | :--- |
-| **Azure Trusted Signing** | Bulut HSM (~$9.99/ay) | Anında SmartScreen itibarı; modern CI/CD ve ticari/bireysel dağıtım |
-| **Certum Cloud Code Signing** | Bulut / Open Source (~$30–$100/yıl) | Bireysel geliştiriciler ve açık kaynak projeler için en ekonomik resmi CA |
-| **SignPath.io** | Bulut CI (Açık kaynak ücretsiz) | GitHub Actions üzerinden açık kaynak yayınlar |
-| **DigiCert / Sectigo / SSL.com** | OV / EV Token veya HSM | Geleneksel kurumsal dağıtım |
+| **SignPath Foundation** | Bulut HSM (Açık kaynak ücretsiz) | GitHub Actions (`windows-latest`) üzerinden açık kaynak yayınlar (önerilen) |
+| **Certum Open Source** | Bulut SimplySign / Kart (İndirimli) | Kendi adınızla (`Open Source Developer`) imzalama; public repo + kimlik/adres gerekir |
+| **Azure Artifact Signing** | Bulut HSM (~$9.99/ay) | *Not: Bireysel genel güven (Public Trust) şu an yalnızca ABD/Kanada'da desteklenir* |
+| **DigiCert / Sectigo / SSL.com** | OV / EV Token veya HSM | Ticari veya kapalı kaynak dağıtım |
 
 ### Resmi Sertifika ile Paketleme Komutları
 

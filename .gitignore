@@ -6,3 +6,6 @@ dist/
 *.pfx
 *.p12
 *.key
+CoreOptimizer_Presentation_*.pdf
+.DS_Store
+Thumbs.db

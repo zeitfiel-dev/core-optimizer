@@ -11,6 +11,7 @@
 #define AppName "Core Optimizer"
 #define AppPublisher "Core Optimizer"
 #define AppExeName "CoreOptimizer.exe"
+#define AppURL "https://github.com/zeitfiel-dev/core-optimizer"
 
 [Setup]
 AppId={{7B6F5C42-3A91-4B2A-9D8E-1F2E3D4C5B6A}
@@ -18,6 +19,9 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} v{#AppVersion}
 AppPublisher={#AppPublisher}
+AppPublisherURL={#AppURL}
+AppSupportURL={#AppURL}/issues
+AppUpdatesURL={#AppURL}/releases
 VersionInfoVersion={#AppVersion}.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription={#AppName} Setup
