@@ -6754,7 +6754,7 @@
         try {
           const res = await api('/api/auto-capsule/config', {
             method: 'POST',
-            body: { enabled: nextOn, mode: nextOn ? (cur.mode || 'auto') : cur.mode },
+            body: { enabled: nextOn },
           });
           if (res.auto_capsule) state.autoCapsule = res.auto_capsule;
           renderSmartFocus();

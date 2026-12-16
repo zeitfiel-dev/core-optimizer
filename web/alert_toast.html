@@ -253,17 +253,17 @@
 <script>
 (() => {
   const TXT = {
-    tr: { inspect: 'İncele ve Çöz', info: 'BİLGİ', warn: 'UYARI', critical: 'KRİTİK' },
-    en: { inspect: 'Inspect & Fix', info: 'INFO', warn: 'ALERT', critical: 'CRITICAL' },
-    fr: { inspect: 'Examiner & réparer', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
-    ru: { inspect: 'Проверить и решить', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
-    zh: { inspect: '查看并修复', info: '提示', warn: '警告', critical: '严重' },
-    ja: { inspect: '確認して修復', info: '情報', warn: '警告', critical: '重大' },
-    es: { inspect: 'Revisar y resolver', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
-    de: { inspect: 'Prüfen & lösen', info: 'INFO', warn: 'WARNUNG', critical: 'KRITISCH' },
-    pt: { inspect: 'Verificar e corrigir', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
-    ko: { inspect: '확인 및 해결', info: '정보', warn: '경고', critical: '심각' },
-    it: { inspect: 'Verifica e risolvi', info: 'INFO', warn: 'AVVISO', critical: 'CRITICO' },
+    tr: { inspect: 'İncele ve Çöz', ok: 'Tamam', info: 'BİLGİ', warn: 'UYARI', critical: 'KRİTİK' },
+    en: { inspect: 'Inspect & Fix', ok: 'OK', info: 'INFO', warn: 'ALERT', critical: 'CRITICAL' },
+    fr: { inspect: 'Examiner & réparer', ok: 'OK', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
+    ru: { inspect: 'Проверить и решить', ok: 'ОК', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
+    zh: { inspect: '查看并修复', ok: '好的', info: '提示', warn: '警告', critical: '严重' },
+    ja: { inspect: '確認して修復', ok: 'OK', info: '情報', warn: '警告', critical: '重大' },
+    es: { inspect: 'Revisar y resolver', ok: 'Entendido', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    de: { inspect: 'Prüfen & lösen', ok: 'OK', info: 'INFO', warn: 'WARNUNG', critical: 'KRITISCH' },
+    pt: { inspect: 'Verificar e corrigir', ok: 'OK', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    ko: { inspect: '확인 및 해결', ok: '확인', info: '정보', warn: '경고', critical: '심각' },
+    it: { inspect: 'Verifica e risolvi', ok: 'OK', info: 'INFO', warn: 'AVVISO', critical: 'CRITICO' },
   };
   const ICONS = {
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15H6c1.2-1.4 1.8-3 1.8-5a4.2 4.2 0 1 1 8.4 0c0 2 .6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
@@ -289,13 +289,14 @@
   const toastEl = document.getElementById('toast');
   const progEl = document.getElementById('progFill');
 
+  let isInfoOnly = false;
   toastEl.addEventListener('mouseenter', () => { hovered = true; });
   toastEl.addEventListener('mouseleave', () => { hovered = false; });
-  toastEl.addEventListener('click', () => { stopTimer(); post('toast_inspect'); });
+  toastEl.addEventListener('click', () => { stopTimer(); post(isInfoOnly ? 'toast_close' : 'toast_inspect'); });
   document.getElementById('inspectBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     stopTimer();
-    post('toast_inspect');
+    post(isInfoOnly ? 'toast_close' : 'toast_inspect');
   });
   document.getElementById('closeBtn').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -314,8 +315,9 @@
     document.getElementById('icoBox').innerHTML = ICONS[sev] || ICONS.info;
     document.getElementById('tTitle').textContent = p.title || 'Core Optimizer';
     document.getElementById('tMsg').textContent = p.message || '';
+    isInfoOnly = sev === 'info';
     document.getElementById('tBadge').textContent = p.badge || d[sev] || d.info;
-    document.getElementById('inspectBtn').textContent = d.inspect;
+    document.getElementById('inspectBtn').textContent = isInfoOnly ? d.ok : d.inspect;
 
     toastEl.style.animation = 'none';
     void toastEl.offsetWidth;

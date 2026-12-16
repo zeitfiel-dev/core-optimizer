@@ -968,7 +968,7 @@ fn build_reversible_temp_items(scan_result: Option<&ScanResult>) -> Vec<DiskClea
     }]
 }
 
-fn capsule_display_label(capsule_id: &str) -> String {
+pub fn capsule_display_label(capsule_id: &str) -> String {
     match capsule_id {
         CAPSULE_GAMING => tr_en("Oyun Modu", "Gaming Mode"),
         CAPSULE_BALANCED => tr_en("Dengeli Mod", "Balanced Mode"),
@@ -1017,8 +1017,9 @@ pub fn run_capsule_with_selection(
     };
 
     // Power Plan, voltage & fan curves are NEVER touched by Performance Modes.
+    // On automatic game/app triggers, also skip heavy temp-file disk cleanup to avoid launch stutters.
     let should_apply = |key: &str| -> bool {
-        if key == "power_plan" {
+        if key == "power_plan" || (is_auto_trigger && key == "temp_cache") {
             return false;
         }
         match selected_keys {
@@ -2527,6 +2528,7 @@ pub struct AutoCapsuleWatcher {
 struct AutoCapsuleInner {
     enabled: bool,
     mode: String,
+    mode_explicit: bool,
     revert_enabled: bool,
     cooldown_sec: i64,
     revert_delay_sec: i64,
@@ -2546,14 +2548,22 @@ impl AutoCapsuleWatcher {
             .get("auto_capsule_enabled")
             .and_then(Value::as_bool)
             .unwrap_or(true);
+        let mode_explicit = saved
+            .get("auto_capsule_mode_explicit")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let raw_mode = saved
             .get("auto_capsule_mode")
             .and_then(Value::as_str)
             .unwrap_or(AUTO_CAPSULE_MODE_AUTO);
-        let mode = if raw_mode == AUTO_CAPSULE_MODE_AUTO {
-            AUTO_CAPSULE_MODE_AUTO.to_string()
+        // One-time migration: older builds persisted `auto_capsule_mode: "suggest"` as default.
+        // Upgrade legacy entries to `"auto"` so Smart Optimization switches automatically unless
+        // the user explicitly chose "Suggest Only".
+        let (mode, migrated_legacy) = if raw_mode == AUTO_CAPSULE_MODE_SUGGEST && mode_explicit {
+            (AUTO_CAPSULE_MODE_SUGGEST.to_string(), false)
         } else {
-            AUTO_CAPSULE_MODE_SUGGEST.to_string()
+            let was_legacy_suggest = raw_mode == AUTO_CAPSULE_MODE_SUGGEST && !mode_explicit;
+            (AUTO_CAPSULE_MODE_AUTO.to_string(), was_legacy_suggest)
         };
         let revert_enabled = saved
             .get("auto_capsule_revert_enabled")
@@ -2603,10 +2613,11 @@ impl AutoCapsuleWatcher {
             .and_then(Value::as_bool)
             .unwrap_or(false);
 
-        Self {
+        let watcher = Self {
             inner: Arc::new(Mutex::new(AutoCapsuleInner {
                 enabled,
                 mode,
+                mode_explicit: mode_explicit || migrated_legacy,
                 revert_enabled,
                 cooldown_sec,
                 revert_delay_sec,
@@ -2618,13 +2629,21 @@ impl AutoCapsuleWatcher {
                 last_trigger_mono: None,
                 missing_since_mono: None,
             })),
+        };
+        if migrated_legacy && let Ok(st) = watcher.inner.lock() {
+            Self::persist(&st);
         }
+        watcher
     }
 
     fn persist(st: &AutoCapsuleInner) {
         let mut m = Map::new();
         m.insert("auto_capsule_enabled".into(), json!(st.enabled));
         m.insert("auto_capsule_mode".into(), json!(st.mode));
+        m.insert(
+            "auto_capsule_mode_explicit".into(),
+            json!(st.mode_explicit),
+        );
         m.insert(
             "auto_capsule_revert_enabled".into(),
             json!(st.revert_enabled),
@@ -2685,6 +2704,7 @@ impl AutoCapsuleWatcher {
             let low = m.trim().to_ascii_lowercase();
             if low == AUTO_CAPSULE_MODE_AUTO || low == AUTO_CAPSULE_MODE_SUGGEST {
                 st.mode = low;
+                st.mode_explicit = true;
             }
         }
         if let Some(rev) = revert_enabled {

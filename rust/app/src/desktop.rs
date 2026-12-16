@@ -845,6 +845,7 @@ pub mod win_desktop {
                             dark,
                             popup_border_color(dark, severity.as_str()),
                         );
+                        let duration_ms: u32 = if severity == "info" { 4500 } else { 8000 };
                         let payload = serde_json::json!({
                             "dark": dark,
                             "lang": get_lang(),
@@ -852,7 +853,7 @@ pub mod win_desktop {
                             "message": message,
                             "severity": severity,
                             "badge": badge,
-                            "duration_ms": 8000,
+                            "duration_ms": duration_ms,
                         })
                         .to_string();
                         let script = format!(

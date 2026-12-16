@@ -524,6 +524,8 @@ impl AppState {
             let mut last_cpu_scan: Option<Instant> = None;
             let mut last_ram_scan: Option<Instant> = None;
             let mut last_culprit_alert: HashMap<String, Instant> = HashMap::new();
+            let mut suggested_this_launch: std::collections::HashSet<String> =
+                std::collections::HashSet::new();
 
             // Warm up CPU/RAM baseline (defer thermal subprocess until UI is actively polled).
             let _ = crate::scanner::read_live_cpu_ram();
@@ -841,16 +843,25 @@ impl AppState {
                 }
 
                 if tick.is_multiple_of(4) {
-                    // Auto-capsule process detection & auto-revert heartbeat (every 10s)
-                    let custom_apps = state_wd
+                    // Auto-capsule process detection & auto-revert heartbeat (every 10s).
+                    // Refresh names/PIDs only (zero CPU/RAM/disk/env overhead while gaming).
+                    let (custom_apps, cur_active_cap) = state_wd
                         .inner
                         .lock()
-                        .map(|g| g.custom_apps.clone())
-                        .unwrap_or_default();
+                        .map(|g| (g.custom_apps.clone(), g.active_capsule_id.clone()))
+                        .unwrap_or_else(|_| (Vec::new(), String::new()));
                     let status = state_wd.auto_capsule.get_status();
 
+                    if status.mode == "auto" {
+                        suggested_this_launch.clear();
+                    }
+
                     if !status.active_snapshot_id.is_empty() && !status.trigger_app.is_empty() {
-                        proc_sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+                        proc_sys.refresh_processes_specifics(
+                            sysinfo::ProcessesToUpdate::All,
+                            true,
+                            sysinfo::ProcessRefreshKind::nothing(),
+                        );
                         let target_low = status.trigger_app.to_ascii_lowercase();
                         let still_running = proc_sys
                             .processes()
@@ -869,17 +880,12 @@ impl AppState {
                                     g.active_capsule_id.clear();
                                 }
                                 state_wd.persist_fixes_state();
+                                let (title, msg) = format_auto_opt_toast("reverted", &app_name, &cap_id);
                                 state_wd.push_anomaly(
                                     "auto_capsule_reverted",
                                     "info",
-                                    &tr_en_string(
-                                        format!("{app_name} kapandı — Önceki Ayarlara Dönüldü"),
-                                        format!("{app_name} closed — Previous Settings Restored"),
-                                    ),
-                                    tr_en(
-                                        "Otomatik kapsül yedeği güvenle geri yüklendi.",
-                                        "Auto-capsule snapshot was safely restored.",
-                                    ),
+                                    &title,
+                                    &msg,
                                     &app_name,
                                     "nav:backups",
                                 );
@@ -889,73 +895,102 @@ impl AppState {
                         && !status.manual_override
                         && state_wd.auto_capsule.cooldown_ready()
                     {
-                        proc_sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+                        proc_sys.refresh_processes_specifics(
+                            sysinfo::ProcessesToUpdate::All,
+                            true,
+                            sysinfo::ProcessRefreshKind::nothing(),
+                        );
+                        let fg_low = get_foreground_process_name().to_ascii_lowercase();
+                        let mut running_names: std::collections::HashSet<String> =
+                            std::collections::HashSet::new();
+                        // Pick highest-priority candidate (foreground > gaming > custom > work)
+                        // instead of arbitrary HashMap order so CS2 always beats e.g. code.exe.
+                        let mut best: Option<(u8, String, &'static str)> = None;
                         for p in proc_sys.processes().values() {
                             let pname = p.name().to_string_lossy().to_string();
+                            let plow = pname.to_ascii_lowercase();
+                            running_names.insert(plow.clone());
                             if let Some(cid) =
                                 crate::capsules::match_process_to_capsule(&pname, &custom_apps)
                             {
-                                if status.mode == "auto" {
-                                    let res = crate::capsules::run_capsule(
-                                        cid,
-                                        None,
-                                        Some(&custom_apps),
-                                        &pname,
-                                        true,
-                                    );
-                                    if !res.snapshot.snapshot_id.is_empty() {
-                                        state_wd.auto_capsule.record_auto_trigger(
-                                            &res.snapshot.snapshot_id,
-                                            &pname,
-                                            cid,
-                                        );
-                                        if let Ok(mut g) = state_wd.inner.lock() {
-                                            g.active_capsule_id = cid.to_string();
-                                        }
-                                        state_wd.persist_fixes_state();
-                                        state_wd.push_anomaly(
-                                            "auto_capsule_applied",
-                                            "info",
-                                            &tr_en_string(
-                                                format!("{pname} algılandı — Otomatik Kapsül Aktif"),
-                                                format!("Detected {pname} — Auto Capsule Active"),
-                                            ),
-                                            &tr_en_string(
-                                                format!("'{cid}' kapsülü otomatik başlatıldı (uygulama kapanınca geri alınır)."),
-                                                format!("'{cid}' capsule launched automatically (reverts when app exits)."),
-                                            ),
-                                            &pname,
-                                            "nav:backups",
-                                        );
-                                    }
+                                let prio: u8 = if !fg_low.is_empty() && plow == fg_low {
+                                    4
+                                } else if cid == crate::capsules::CAPSULE_GAMING {
+                                    3
+                                } else if cid == crate::capsules::CAPSULE_CUSTOM {
+                                    2
                                 } else {
-                                    let now = Instant::now();
-                                    let cooled = last_alert
-                                        .get("auto_cap")
-                                        .map(|t| {
-                                            now.duration_since(*t).as_secs()
-                                                >= status.cooldown_sec.max(180) as u64
-                                        })
-                                        .unwrap_or(true);
-                                    if cooled {
-                                        last_alert.insert("auto_cap", now);
-                                        state_wd.push_anomaly(
-                                            "auto_capsule_suggest",
-                                            "warn",
-                                            &tr_en_string(
-                                                format!("{pname} algılandı — Kapsül Önerisi"),
-                                                format!("Detected {pname} — Capsule Suggestion"),
-                                            ),
-                                            &tr_en_string(
-                                                format!("{pname} çalışıyor. '{cid}' kapsülünü tek tıkla başlatabilirsin."),
-                                                format!("{pname} is running. Start the '{cid}' capsule in one click."),
-                                            ),
-                                            &pname,
-                                            &format!("run_capsule:{cid}"),
-                                        );
-                                    }
+                                    1
+                                };
+                                if best.as_ref().map(|b| prio > b.0).unwrap_or(true) {
+                                    best = Some((prio, pname, cid));
                                 }
-                                break;
+                            }
+                        }
+                        // Forget apps that have exited so re-launching them later works normally.
+                        suggested_this_launch.retain(|n| running_names.contains(n));
+
+                        if let Some((_, pname, cid)) = best {
+                            let plow = pname.to_ascii_lowercase();
+                            if cur_active_cap == cid {
+                                // Already in the matching mode; nothing to switch or notify.
+                            } else if status.mode == "auto" {
+                                let res = crate::capsules::run_capsule(
+                                    cid,
+                                    None,
+                                    Some(&custom_apps),
+                                    &pname,
+                                    true,
+                                );
+                                if !res.snapshot.snapshot_id.is_empty() {
+                                    state_wd.auto_capsule.record_auto_trigger(
+                                        &res.snapshot.snapshot_id,
+                                        &pname,
+                                        cid,
+                                    );
+                                    if let Ok(mut g) = state_wd.inner.lock() {
+                                        g.active_capsule_id = cid.to_string();
+                                    }
+                                    state_wd.persist_fixes_state();
+                                    let (title, msg) = format_auto_opt_toast("applied", &pname, cid);
+                                    state_wd.push_anomaly_rich(
+                                        "auto_capsule_applied",
+                                        "info",
+                                        &title,
+                                        &msg,
+                                        &pname,
+                                        "nav:backups",
+                                        Vec::new(),
+                                        Some(json!({ "primary_culprit": plow, "capsule_id": cid })),
+                                    );
+                                }
+                            } else {
+                                // Explicit "Suggest Only" mode: notify AT MOST ONCE per app launch
+                                // and respect a 60-minute per-app cooldown (never spam mid-match).
+                                let now = Instant::now();
+                                let sug_key = format!("auto_cap:{plow}");
+                                let cooled = last_culprit_alert
+                                    .get(&sug_key)
+                                    .map(|t| now.duration_since(*t).as_secs() >= 3600)
+                                    .unwrap_or(true);
+                                let snoozed =
+                                    state_wd.is_anomaly_snoozed("auto_capsule_suggest", &plow);
+                                if !suggested_this_launch.contains(&plow) && cooled && !snoozed {
+                                    suggested_this_launch.insert(plow.clone());
+                                    last_culprit_alert.insert(sug_key, now);
+                                    let (title, msg) =
+                                        format_auto_opt_toast("suggest", &pname, cid);
+                                    state_wd.push_anomaly_rich(
+                                        "auto_capsule_suggest",
+                                        "warn",
+                                        &title,
+                                        &msg,
+                                        &pname,
+                                        &format!("run_capsule:{cid}"),
+                                        Vec::new(),
+                                        Some(json!({ "primary_culprit": plow, "capsule_id": cid })),
+                                    );
+                                }
                             }
                         }
                     }
@@ -1370,6 +1405,79 @@ impl AppState {
             "metrics": res.metrics,
         })
     }
+}
+
+fn format_auto_opt_toast(kind: &str, app: &str, cid: &str) -> (String, String) {
+    let mode_lbl = crate::capsules::capsule_display_label(cid);
+    let lang = crate::i18n::get_lang();
+    let title = match lang {
+        "tr" => "Akıllı Optimizasyon",
+        "fr" => "Optimisation intelligente",
+        "ru" => "Умная оптимизация",
+        "zh" => "智能优化",
+        "ja" => "スマート最適化",
+        "es" => "Optimización inteligente",
+        "de" => "Smarte Optimierung",
+        "pt" => "Otimização inteligente",
+        "ko" => "스마트 최적화",
+        "it" => "Ottimizzazione smart",
+        _ => "Smart Optimization",
+    }
+    .to_string();
+    let msg = match (kind, lang) {
+        ("applied", "tr") => {
+            format!("{app} algılandı — {mode_lbl} aktif edildi. Kapanınca otomatik geri alınır.")
+        }
+        ("applied", "fr") => {
+            format!("{app} détecté — {mode_lbl} activé. Restauration auto à la fermeture.")
+        }
+        ("applied", "ru") => {
+            format!("Обнаружен {app} — включён «{mode_lbl}». Откат после закрытия.")
+        }
+        ("applied", "zh") => format!("检测到 {app} — 已切换至{mode_lbl}，关闭后自动恢复。"),
+        ("applied", "ja") => format!("{app} を検出 — {mode_lbl}に切り替えました。終了時に元に戻ります。"),
+        ("applied", "es") => {
+            format!("{app} detectado — {mode_lbl} activado. Se restaura al cerrar.")
+        }
+        ("applied", "de") => {
+            format!("{app} erkannt — {mode_lbl} aktiviert. Wird beim Beenden zurückgesetzt.")
+        }
+        ("applied", "pt") => {
+            format!("{app} detectado — {mode_lbl} ativado. Restaura ao fechar.")
+        }
+        ("applied", "ko") => format!("{app} 감지됨 — {mode_lbl}로 전환되었습니다. 종료 시 자동 복원됩니다."),
+        ("applied", "it") => {
+            format!("{app} rilevato — {mode_lbl} attivata. Ripristino automatico alla chiusura.")
+        }
+        ("applied", _) => {
+            format!("Detected {app} — Switched to {mode_lbl}. Restores automatically on exit.")
+        }
+
+        ("reverted", "tr") => format!("{app} kapandı — Önceki ayarlara otomatik dönüldü."),
+        ("reverted", "fr") => format!("{app} fermé — Paramètres précédents restaurés."),
+        ("reverted", "ru") => format!("{app} закрыт — Предыдущие настройки восстановлены."),
+        ("reverted", "zh") => format!("{app} 已关闭 — 已自动恢复之前的设置。"),
+        ("reverted", "ja") => format!("{app} が終了しました — 元の設定に戻しました。"),
+        ("reverted", "es") => format!("{app} se cerró — Configuración anterior restaurada."),
+        ("reverted", "de") => format!("{app} beendet — Vorherige Einstellungen wiederhergestellt."),
+        ("reverted", "pt") => format!("{app} fechado — Configurações anteriores restauradas."),
+        ("reverted", "ko") => format!("{app} 종료됨 — 이전 설정으로 복원되었습니다."),
+        ("reverted", "it") => format!("{app} chiuso — Impostazioni precedenti ripristinate."),
+        ("reverted", _) => format!("{app} closed — Previous settings restored."),
+
+        (_, "tr") => format!("{app} algılandı — {mode_lbl} profiline tek tıkla geçebilirsin."),
+        (_, "fr") => format!("{app} détecté — Activez {mode_lbl} en un clic."),
+        (_, "ru") => format!("Обнаружен {app} — Включите «{mode_lbl}» в один клик."),
+        (_, "zh") => format!("检测到 {app} — 可一键切换至{mode_lbl}。"),
+        (_, "ja") => format!("{app} を検出 — ワンクリックで{mode_lbl}に切り替えられます。"),
+        (_, "es") => format!("{app} detectado — Cambia a {mode_lbl} en un clic."),
+        (_, "de") => format!("{app} erkannt — Mit 1 Klick zu {mode_lbl} wechseln."),
+        (_, "pt") => format!("{app} detectado — Ative o {mode_lbl} em um clique."),
+        (_, "ko") => format!("{app} 감지됨 — 한 번의 클릭으로 {mode_lbl}로 전환할 수 있습니다."),
+        (_, "it") => format!("{app} rilevato — Passa a {mode_lbl} con un clic."),
+        (_, _) => format!("Detected {app} — Switch to {mode_lbl} in one click."),
+    };
+    (title, msg)
 }
 
 #[cfg(test)]
