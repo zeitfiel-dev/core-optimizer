@@ -50,7 +50,10 @@ pub mod win_desktop {
             severity: String,
             badge: Option<String>,
         },
+        ToastReady,
+        RaiseToast(u64),
         HideToast,
+        HideToastIfSeq(u64),
     }
 
     fn now_epoch_ms() -> u64 {
@@ -261,6 +264,31 @@ pub mod win_desktop {
         (0, 0, 1920, 1040)
     }
 
+    fn active_monitor_work_area() -> (i32, i32, i32, i32) {
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        // SAFETY: Read-only Win32 monitor query for the active foreground window.
+        unsafe {
+            let fg = GetForegroundWindow();
+            if !fg.is_null() {
+                let hmon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+                if !hmon.is_null() {
+                    let mut mi: MONITORINFO = std::mem::zeroed();
+                    mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                    if GetMonitorInfoW(hmon, &mut mi) != 0 {
+                        let r = mi.rcWork;
+                        if r.right - r.left >= 400 && r.bottom - r.top >= 300 {
+                            return (r.left, r.top, r.right, r.bottom);
+                        }
+                    }
+                }
+            }
+        }
+        monitor_work_area(0, 0, true)
+    }
+
     fn hide_main_window_to_tray(window: &tao::window::Window, webview: &wry::WebView) {
         let _ = webview.set_visible(false);
         let _ = window.set_skip_taskbar(true);
@@ -462,6 +490,9 @@ pub mod win_desktop {
             .with_background_color(bg_rgba)
             .with_browser_accelerator_keys(false)
             .with_ipc_handler(move |req| match req.body().as_str() {
+                "toast_ready" => {
+                    let _ = toast_ipc_proxy.send_event(UserEvent::ToastReady);
+                }
                 "toast_inspect" => {
                     let _ = toast_ipc_proxy.send_event(UserEvent::HideToast);
                     let _ = toast_ipc_proxy.send_event(UserEvent::InspectLatestAnomaly);
@@ -529,6 +560,11 @@ pub mod win_desktop {
         let tray_hwnd_atomic = Arc::new(AtomicIsize::new(tray_win.hwnd()));
         let tray_initial_fg = Arc::new(AtomicIsize::new(0));
         let tray_got_fg = Arc::new(AtomicBool::new(false));
+        let toast_visible = Arc::new(AtomicBool::new(false));
+        let toast_gen = Arc::new(AtomicU64::new(0));
+        let toast_ready = Arc::new(AtomicBool::new(false));
+        let pending_toast_payload: Arc<std::sync::Mutex<Option<(String, u64)>>> =
+            Arc::new(std::sync::Mutex::new(None));
 
         // Synchronous tray click handler (0ms latency inside Win32 tray WndProc so foreground activation succeeds)
         let click_proxy = proxy.clone();
@@ -833,19 +869,56 @@ pub mod win_desktop {
                             }
                         }
                     }
+                    UserEvent::ToastReady => {
+                        toast_ready.store(true, Ordering::SeqCst);
+                        let pending = pending_toast_payload
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| g.take());
+                        if let Some((payload, ts_ms)) = pending
+                            && now_epoch_ms().saturating_sub(ts_ms) <= 8000
+                        {
+                            let script = format!("window.__showToast&&window.__showToast({payload});");
+                            let _ = toast_wv.evaluate_script(&script);
+                        }
+                    }
+                    UserEvent::RaiseToast(seq) => {
+                        if toast_visible.load(Ordering::SeqCst)
+                            && toast_gen.load(Ordering::SeqCst) == seq
+                        {
+                            // SAFETY: Re-assert topmost Z-order without activating or moving the toast.
+                            unsafe {
+                                use windows_sys::Win32::UI::WindowsAndMessaging::{
+                                    HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+                                    SWP_SHOWWINDOW, SetWindowPos,
+                                };
+                                SetWindowPos(
+                                    toast_win.hwnd() as _,
+                                    HWND_TOPMOST,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                                );
+                            }
+                        }
+                    }
                     UserEvent::ShowToast {
                         title,
                         message,
                         severity,
                         badge,
                     } => {
+                        let seq = toast_gen.fetch_add(1, Ordering::SeqCst) + 1;
                         let dark = current_is_dark(&state_ev);
+                        make_tool_popup_style(toast_win.hwnd(), true);
                         apply_popup_dwm(
                             toast_win.hwnd(),
                             dark,
                             popup_border_color(dark, severity.as_str()),
                         );
-                        let duration_ms: u32 = if severity == "info" { 4500 } else { 8000 };
+                        let duration_ms: u32 = if severity == "info" { 7500 } else { 8500 };
                         let payload = serde_json::json!({
                             "dark": dark,
                             "lang": get_lang(),
@@ -856,10 +929,18 @@ pub mod win_desktop {
                             "duration_ms": duration_ms,
                         })
                         .to_string();
-                        let script = format!(
-                            "if(window.__showToast){{window.__showToast({payload});}}else{{window.addEventListener('DOMContentLoaded',function(){{window.__showToast&&window.__showToast({payload});}},{{once:true}});}}"
-                        );
-                        let _ = toast_wv.evaluate_script(&script);
+                        if let Ok(mut slot) = pending_toast_payload.lock() {
+                            *slot = Some((payload.clone(), now_epoch_ms()));
+                        }
+                        if toast_ready.load(Ordering::SeqCst) {
+                            let script = format!("window.__showToast&&window.__showToast({payload});");
+                            let _ = toast_wv.evaluate_script(&script);
+                        } else {
+                            let script = format!(
+                                "if(window.__showToast){{window.__showToast({payload});}}"
+                            );
+                            let _ = toast_wv.evaluate_script(&script);
+                        }
 
                         let scale = toast_win.scale_factor().max(1.0);
                         let outer = toast_win.outer_size();
@@ -873,34 +954,84 @@ pub mod win_desktop {
                         } else {
                             (TOAST_LOGICAL_H * scale).round() as i32
                         };
-                        let (wl, wt, wr, wb) = monitor_work_area(0, 0, true);
-                        let margin = (16.0 * scale).round() as i32;
+                        let (wl, wt, wr, wb) = active_monitor_work_area();
+                        let margin = (18.0 * scale).round() as i32;
                         let tx = (wr - w - margin).max(wl + margin);
                         let ty = (wb - h - margin).max(wt + margin);
 
+                        toast_visible.store(true, Ordering::SeqCst);
                         let _ = toast_wv.set_visible(true);
-                        // SAFETY: SWP_NOACTIVATE guarantees we NEVER steal focus from games or active apps.
+                        // SAFETY: SW_SHOWNOACTIVATE + SWP_NOACTIVATE guarantee we NEVER steal focus
+                        // from games or active apps while reliably surfacing the toast on Windows 11.
                         unsafe {
+                            use windows_sys::Win32::Graphics::Gdi::UpdateWindow;
                             use windows_sys::Win32::UI::WindowsAndMessaging::{
-                                HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
+                                HWND_TOPMOST, SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+                                SWP_SHOWWINDOW, SetWindowPos, ShowWindow,
                             };
+                            let th = toast_win.hwnd() as _;
                             SetWindowPos(
-                                toast_win.hwnd() as _,
+                                th,
                                 HWND_TOPMOST,
                                 tx,
                                 ty,
                                 w,
                                 h,
-                                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
                             );
+                            let _ = ShowWindow(th, SW_SHOWNOACTIVATE);
+                            let _ = UpdateWindow(th);
                         }
+
+                        // Re-assert Z-order briefly while a game finishes initializing its window,
+                        // and guarantee Rust-side auto-hide even if WebView2 throttles JS timers.
+                        let p_raise = proxy.clone();
+                        let tv_chk = toast_visible.clone();
+                        let tg_chk = toast_gen.clone();
+                        std::thread::spawn(move || {
+                            let mut elapsed = 0u64;
+                            for target in [350u64, 1500, 3200] {
+                                let wait = target.saturating_sub(elapsed);
+                                if wait > 0 {
+                                    std::thread::sleep(Duration::from_millis(wait));
+                                    elapsed = target;
+                                }
+                                if !tv_chk.load(Ordering::SeqCst) || tg_chk.load(Ordering::SeqCst) != seq {
+                                    return;
+                                }
+                                let _ = p_raise.send_event(UserEvent::RaiseToast(seq));
+                            }
+                            let hide_at = u64::from(duration_ms) + 2500;
+                            if hide_at > elapsed {
+                                std::thread::sleep(Duration::from_millis(hide_at - elapsed));
+                            }
+                            if tv_chk.load(Ordering::SeqCst) && tg_chk.load(Ordering::SeqCst) == seq {
+                                let _ = p_raise.send_event(UserEvent::HideToastIfSeq(seq));
+                            }
+                        });
                     }
                     UserEvent::HideToast => {
+                        toast_visible.store(false, Ordering::SeqCst);
+                        toast_gen.fetch_add(1, Ordering::SeqCst);
+                        if let Ok(mut slot) = pending_toast_payload.lock() {
+                            *slot = None;
+                        }
                         let _ = toast_wv.set_visible(false);
                         // SAFETY: Valid HWND owned by this thread.
                         unsafe {
                             use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
                             ShowWindow(toast_win.hwnd() as _, SW_HIDE);
+                        }
+                    }
+                    UserEvent::HideToastIfSeq(seq) => {
+                        if toast_gen.load(Ordering::SeqCst) == seq {
+                            toast_visible.store(false, Ordering::SeqCst);
+                            let _ = toast_wv.set_visible(false);
+                            // SAFETY: Valid HWND owned by this thread.
+                            unsafe {
+                                use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                                ShowWindow(toast_win.hwnd() as _, SW_HIDE);
+                            }
                         }
                     }
                     UserEvent::InspectLatestAnomaly => {

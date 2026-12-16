@@ -953,16 +953,51 @@ impl AppState {
                                     }
                                     state_wd.persist_fixes_state();
                                     let (title, msg) = format_auto_opt_toast("applied", &pname, cid);
-                                    state_wd.push_anomaly_rich(
-                                        "auto_capsule_applied",
-                                        "info",
-                                        &title,
-                                        &msg,
-                                        &pname,
-                                        "nav:backups",
-                                        Vec::new(),
-                                        Some(json!({ "primary_culprit": plow, "capsule_id": cid })),
-                                    );
+                                    if cid == crate::capsules::CAPSULE_GAMING {
+                                        // Gaming Mode is already applied; wait briefly (up to 3.5s)
+                                        // for the game window to take foreground so the toast isn't
+                                        // lost during Steam's launcher splash / display mode switch.
+                                        let st_toast = state_wd.clone();
+                                        let pn = pname.clone();
+                                        let pl = plow.clone();
+                                        let cid_s = cid.to_string();
+                                        std::thread::spawn(move || {
+                                            for _ in 0..7 {
+                                                if get_foreground_process_name()
+                                                    .eq_ignore_ascii_case(&pn)
+                                                {
+                                                    std::thread::sleep(
+                                                        std::time::Duration::from_millis(800),
+                                                    );
+                                                    break;
+                                                }
+                                                std::thread::sleep(
+                                                    std::time::Duration::from_millis(500),
+                                                );
+                                            }
+                                            st_toast.push_anomaly_rich(
+                                                "auto_capsule_applied",
+                                                "info",
+                                                &title,
+                                                &msg,
+                                                &pn,
+                                                "nav:backups",
+                                                Vec::new(),
+                                                Some(json!({ "primary_culprit": pl, "capsule_id": cid_s })),
+                                            );
+                                        });
+                                    } else {
+                                        state_wd.push_anomaly_rich(
+                                            "auto_capsule_applied",
+                                            "info",
+                                            &title,
+                                            &msg,
+                                            &pname,
+                                            "nav:backups",
+                                            Vec::new(),
+                                            Some(json!({ "primary_culprit": plow, "capsule_id": cid })),
+                                        );
+                                    }
                                 }
                             } else {
                                 // Explicit "Suggest Only" mode: notify AT MOST ONCE per app launch

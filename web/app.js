@@ -6679,12 +6679,18 @@
       state.scanMsg = res.scan_msg || '';
       state.scanPath = res.scan_path || '';
       state.guardEnabled = Boolean(res.guard_enabled);
+      const prevCapsuleId = state.activeCapsuleId;
+      const prevAutoSnap = state.autoCapsule ? (state.autoCapsule.active_snapshot_id || '') : '';
       state.activeCapsuleId = res.active_capsule_id || '';
       state.originalBaseline = res.original_baseline || null;
       if (res.ecoqos) state.ecoqos = res.ecoqos;
       if (res.auto_capsule) {
         state.autoCapsule = res.auto_capsule;
         renderSmartFocus();
+      }
+      const nextAutoSnap = state.autoCapsule ? (state.autoCapsule.active_snapshot_id || '') : '';
+      if (state.activeCapsuleId !== prevCapsuleId || nextAutoSnap !== prevAutoSnap) {
+        renderModes();
       }
       state.anomalies = res.anomalies || [];
 
