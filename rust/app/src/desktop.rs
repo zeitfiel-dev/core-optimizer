@@ -676,54 +676,60 @@ pub mod win_desktop {
                     UserEvent::TestAlert => {
                         let st_bg = state_ev.clone();
                         std::thread::spawn(move || {
-                            let (top_cpu, _) = crate::state::sample_live_top_processes(5);
+                            let (top_cpu, _) = crate::state::sample_live_top_processes(6);
+                            let prim = top_cpu
+                                .first()
+                                .and_then(|p| p.get("name"))
+                                .and_then(serde_json::Value::as_str)
+                                .unwrap_or("")
+                                .to_string();
                             let (title, msg) = match get_lang() {
                                 "en" => (
                                     "Live Anomaly Guard Active (Test)",
-                                    "Bottom-right live alerts are working! Click Inspect to review active processes.",
+                                    "Bottom-right live alerts are working! Click Inspect & Fix to diagnose active processes.",
                                 ),
                                 "fr" => (
                                     "Protection en direct active (Test)",
-                                    "Les alertes en bas à droite fonctionnent ! Cliquez sur Examiner pour voir les processus.",
+                                    "Les alertes en bas à droite fonctionnent ! Cliquez sur Examiner & réparer pour voir les processus.",
                                 ),
                                 "ru" => (
                                     "Защита от аномалий активна (Test)",
-                                    "Уведомления в правом нижнем углу работают! Нажмите «Открыть» для проверки.",
+                                    "Уведомления в правом нижнем углу работают! Нажмите «Проверить и решить».",
                                 ),
                                 "zh" => (
                                     "实时异常防护已启用 (Test)",
-                                    "右下角实时提醒运行正常！点击“查看”检查当前活跃进程。",
+                                    "右下角实时提醒运行正常！点击“查看并修复”检查当前活跃进程。",
                                 ),
                                 "ja" => (
                                     "ライブ異常ガード有効 (Test)",
-                                    "右下のライブ通知は正常に動作しています。「確認」をクリックして実行中のプロセスを確認できます。",
+                                    "右下のライブ通知は正常に動作しています。「確認して修復」で実行中のプロセスを診断できます。",
                                 ),
                                 "es" => (
                                     "Protección en vivo activa (Test)",
-                                    "¡Las alertas en vivo de la esquina inferior derecha funcionan! Haz clic en Revisar para ver los procesos activos.",
+                                    "¡Las alertas en vivo funcionan! Haz clic en Revisar y resolver para diagnosticar los procesos activos.",
                                 ),
                                 "de" => (
                                     "Live-Anomalieschutz aktiv (Test)",
-                                    "Live-Benachrichtigungen unten rechts funktionieren! Klicken Sie auf Prüfen, um aktive Prozesse anzuzeigen.",
+                                    "Live-Benachrichtigungen funktionieren! Klicken Sie auf Prüfen & lösen, um aktive Prozesse zu prüfen.",
                                 ),
                                 "pt" => (
                                     "Proteção ao vivo ativa (Test)",
-                                    "Os alertas no canto inferior direito estão funcionando! Clique em Verificar para ver os processos ativos.",
+                                    "Os alertas no canto inferior direito estão funcionando! Clique em Verificar e corrigir.",
                                 ),
                                 "ko" => (
                                     "실시간 이상 보호 활성 (Test)",
-                                    "오른쪽 하단 실시간 알림이 정상 작동 중입니다! '확인'을 클릭해 활성 프로세스를 확인하세요.",
+                                    "오른쪽 하단 실시간 알림이 정상 작동 중입니다! '확인 및 해결'을 클릭해 프로세스를 진단하세요.",
                                 ),
                                 "it" => (
                                     "Protezione live attiva (Test)",
-                                    "Gli avvisi in basso a destra funzionano correttamente! Fai clic su Verifica per controllare i processi attivi.",
+                                    "Gli avvisi in basso a destra funzionano! Fai clic su Verifica e risolvi per controllare i processi.",
                                 ),
                                 _ => (
                                     "Canlı Anomali Koruması Aktif (Test)",
-                                    "Sağ alt canlı uyarı sistemi aktif! İncelemek için bu bildirime tıklayın.",
+                                    "Sağ alt canlı uyarı sistemi aktif! İncele ve Çöz'e tıklayarak aktif işlemleri analiz edebilirsin.",
                                 ),
                             };
-                            st_bg.push_anomaly_with_culprits(
+                            st_bg.push_anomaly_rich(
                                 "cpu_spike",
                                 "warn",
                                 title,
@@ -731,6 +737,11 @@ pub mod win_desktop {
                                 "TEST",
                                 "inspect_anomaly",
                                 top_cpu,
+                                Some(serde_json::json!({
+                                    "primary_culprit": prim,
+                                    "in_game": false,
+                                    "is_test": true,
+                                })),
                             );
                         });
                     }

@@ -193,11 +193,13 @@
     background: var(--tone);
     color: var(--btn-text);
     font: inherit;
-    font-size: 11.3px;
+    font-size: 11.1px;
     font-weight: 700;
-    padding: 4px 12px;
+    padding: 4px 11px;
     border-radius: 999px;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: filter 0.14s ease, transform 0.1s ease;
   }
   .cta:hover {
@@ -243,7 +245,7 @@
         <svg viewBox="0 0 100 56" fill="none" stroke="currentColor" stroke-width="9.6" stroke-linecap="butt"><path d="M43.82 12.87A19.2 19.2 0 1 0 45.58 41.58L57.6 29.56"/><path d="M56.18 43.13A19.2 19.2 0 1 0 54.42 14.42L42.4 26.44"/></svg>
         Core Optimizer
       </span>
-      <button class="cta" id="inspectBtn">İncele</button>
+      <button class="cta" id="inspectBtn">İncele ve Çöz</button>
     </div>
     <div class="progress"><div class="progress-fill" id="progFill"></div></div>
   </div>
@@ -251,17 +253,17 @@
 <script>
 (() => {
   const TXT = {
-    tr: { inspect: 'İncele', info: 'BİLGİ', warn: 'UYARI', critical: 'KRİTİK' },
-    en: { inspect: 'Inspect', info: 'INFO', warn: 'ALERT', critical: 'CRITICAL' },
-    fr: { inspect: 'Examiner', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
-    ru: { inspect: 'Открыть', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
-    zh: { inspect: '查看', info: '提示', warn: '警告', critical: '严重' },
-    ja: { inspect: '確認', info: '情報', warn: '警告', critical: '重大' },
-    es: { inspect: 'Revisar', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
-    de: { inspect: 'Prüfen', info: 'INFO', warn: 'WARNUNG', critical: 'KRITISCH' },
-    pt: { inspect: 'Verificar', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
-    ko: { inspect: '확인', info: '정보', warn: '경고', critical: '심각' },
-    it: { inspect: 'Verifica', info: 'INFO', warn: 'AVVISO', critical: 'CRITICO' },
+    tr: { inspect: 'İncele ve Çöz', info: 'BİLGİ', warn: 'UYARI', critical: 'KRİTİK' },
+    en: { inspect: 'Inspect & Fix', info: 'INFO', warn: 'ALERT', critical: 'CRITICAL' },
+    fr: { inspect: 'Examiner & réparer', info: 'INFO', warn: 'ALERTE', critical: 'CRITIQUE' },
+    ru: { inspect: 'Проверить и решить', info: 'ИНФО', warn: 'ВНИМАНИЕ', critical: 'КРИТИЧНО' },
+    zh: { inspect: '查看并修复', info: '提示', warn: '警告', critical: '严重' },
+    ja: { inspect: '確認して修復', info: '情報', warn: '警告', critical: '重大' },
+    es: { inspect: 'Revisar y resolver', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    de: { inspect: 'Prüfen & lösen', info: 'INFO', warn: 'WARNUNG', critical: 'KRITISCH' },
+    pt: { inspect: 'Verificar e corrigir', info: 'INFO', warn: 'ALERTA', critical: 'CRÍTICO' },
+    ko: { inspect: '확인 및 해결', info: '정보', warn: '경고', critical: '심각' },
+    it: { inspect: 'Verifica e risolvi', info: 'INFO', warn: 'AVVISO', critical: 'CRITICO' },
   };
   const ICONS = {
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15H6c1.2-1.4 1.8-3 1.8-5a4.2 4.2 0 1 1 8.4 0c0 2 .6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',

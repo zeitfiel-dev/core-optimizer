@@ -250,6 +250,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/anomalies/toggle", post(api_anomalies_toggle))
         .route("/api/anomalies/test", post(api_anomalies_test))
         .route("/api/anomalies/dismiss", post(api_anomalies_dismiss))
+        .route("/api/anomalies/fix", post(api_anomalies_fix))
+        .route("/api/anomalies/snooze", post(api_anomalies_snooze))
         .route("/api/window/minimize", post(api_window_minimize))
         .route("/api/window/minimize-tray", post(api_window_minimize_tray))
         .route("/api/window/confirm-exit", post(api_window_confirm_exit))
@@ -2713,20 +2715,161 @@ async fn api_anomalies_test(
     if !check_token(&state, &headers, &qs) {
         return unauthorized();
     }
-    let alert = state.push_anomaly(
-        "test",
+    let (top_cpu, _) = tokio::task::spawn_blocking(|| crate::state::sample_live_top_processes(6))
+        .await
+        .unwrap_or_default();
+    let prim = top_cpu
+        .first()
+        .and_then(|p| p.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let alert = state.push_anomaly_rich(
+        "cpu_spike",
         "warn",
-        tr_en("Anlık Koruma Test Uyarısı", "Live Guard Test Alert"),
+        tr_en("Canlı Anomali Koruması Aktif (Test)", "Live Anomaly Guard Active (Test)"),
         tr_en(
-            "Sağ alt canlı uyarı sistemi aktif! Ani kasma, ısı yükselmesi veya voltaj/güç dalgalanması olduğunda burada anında bilgilendirileceksin.",
-            "Bottom-right live alert system is active! You will be notified instantly on lag spikes, thermal surges, or voltage/power drops.",
+            "Sağ alt canlı uyarı sistemi aktif! İncele ve Çöz'e tıklayarak aktif işlemleri analiz edip tek tıkla kısıtlayabilirsin.",
+            "Bottom-right live alert system is active! Click Inspect & Fix to diagnose active processes and apply 1-click fixes.",
         ),
-        "CANLI TEST",
-        "open_tool:thermal",
+        "TEST",
+        "inspect_anomaly",
+        top_cpu,
+        Some(json!({ "primary_culprit": prim, "in_game": false, "is_test": true })),
     );
     json_response(
         StatusCode::OK,
         json!({ "ok": true, "alert": alert, "anomalies": state.serialize_anomalies() }),
+    )
+}
+
+async fn api_anomalies_fix(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let action = body
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let proc_name = body
+        .get("process_name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let exclude_app = body
+        .get("exclude_app")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    let (ok, count, protected, freed_mb, msg, ecoqos_st) = tokio::task::spawn_blocking(move || {
+        match action.as_str() {
+            "throttle_proc" => {
+                let (cnt, prot, m) = crate::ecoqos::apply_ecoqos_to_process_name(&proc_name);
+                let st = crate::ecoqos::get_ecoqos_status(false);
+                (cnt > 0, cnt, prot, 0.0_f64, m, Some(st))
+            }
+            "throttle_all_bg" => {
+                let (recs, m) =
+                    crate::ecoqos::apply_ecoqos_for_capsule("cpu_spike_guard", &exclude_app);
+                let st = crate::ecoqos::get_ecoqos_status(false);
+                (!recs.is_empty(), recs.len(), false, 0.0_f64, m, Some(st))
+            }
+            "trim_ram" => {
+                let (cnt, mb) = crate::capsules::trim_idle_background_ram(&exclude_app);
+                let mb_r = (mb * 10.0).round() / 10.0;
+                let m = if cnt > 0 {
+                    tr_en_string(
+                        format!("{cnt} arka plan süreci sıkıştırıldı (~{mb_r:.0} MB RAM serbest bırakıldı)."),
+                        format!("Trimmed {cnt} background process(es) (~{mb_r:.0} MB RAM released)."),
+                    )
+                } else {
+                    tr_en(
+                        "Sıkıştırılacak uygun arka plan süreci bulunmadı.",
+                        "No idle background processes needed memory trimming.",
+                    )
+                    .to_string()
+                };
+                (cnt > 0, cnt, false, mb_r, m, None)
+            }
+            "revert_ecoqos" => {
+                let (cnt, m) = crate::ecoqos::revert_ecoqos_from_backup(None);
+                let st = crate::ecoqos::get_ecoqos_status(false);
+                (true, cnt, false, 0.0_f64, m, Some(st))
+            }
+            _ => (
+                false,
+                0,
+                false,
+                0.0_f64,
+                tr_en("Bilinmeyen işlem.", "Unknown action.").to_string(),
+                None,
+            ),
+        }
+    })
+    .await
+    .expect("anomaly fix");
+
+    if ok {
+        let culprit_key = body
+            .get("process_name")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !culprit_key.is_empty() {
+            state.snooze_anomaly("cpu_spike", culprit_key, 1200);
+        }
+    }
+
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": ok,
+            "count": count,
+            "protected": protected,
+            "freed_mb": freed_mb,
+            "message": msg,
+            "ecoqos": ecoqos_st,
+        }),
+    )
+}
+
+async fn api_anomalies_snooze(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+    body_bytes: axum::body::Bytes,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let body = parse_body(&body_bytes);
+    let kind = body.get("kind").and_then(Value::as_str).unwrap_or("cpu_spike");
+    let culprit = body.get("culprit").and_then(Value::as_str).unwrap_or("");
+    let minutes = body.get("minutes").and_then(Value::as_u64).unwrap_or(60).clamp(5, 720);
+    let alert_id = body.get("alert_id").and_then(Value::as_str).unwrap_or("");
+    state.snooze_anomaly(kind, culprit, minutes * 60);
+    if !alert_id.is_empty() {
+        state.dismiss_anomaly(alert_id);
+    }
+    json_response(
+        StatusCode::OK,
+        json!({
+            "ok": true,
+            "minutes": minutes,
+            "anomalies": state.serialize_anomalies(),
+        }),
     )
 }
 

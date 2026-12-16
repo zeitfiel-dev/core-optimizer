@@ -22,8 +22,93 @@ use crate::scanner::{
 use crate::sensors::read_thermal_snapshot;
 use crate::settings_store::{load_settings, save_settings};
 
+#[cfg(windows)]
+pub fn get_foreground_process_name() -> String {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+    // SAFETY: Standard Win32 query on foreground HWND; handle is always closed.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return String::new();
+        }
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid <= 4 {
+            return String::new();
+        }
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return String::new();
+        }
+        let mut buf = [0u16; 512];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) != 0;
+        let _ = CloseHandle(h);
+        if !ok || len == 0 {
+            return String::new();
+        }
+        let full = String::from_utf16_lossy(&buf[..len as usize]);
+        Path::new(&full)
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(not(windows))]
+pub fn get_foreground_process_name() -> String {
+    String::new()
+}
+
+#[cfg(windows)]
+pub fn is_user_in_fullscreen_app() -> bool {
+    use windows_sys::Win32::UI::Shell::{
+        QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+        QUERY_USER_NOTIFICATION_STATE, SHQueryUserNotificationState,
+    };
+    // SAFETY: Standard Win32 shell notification state query taking a valid out-pointer.
+    unsafe {
+        let mut st: QUERY_USER_NOTIFICATION_STATE = 0;
+        SHQueryUserNotificationState(&mut st) == 0
+            && matches!(st, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn is_user_in_fullscreen_app() -> bool {
+    false
+}
+
+fn build_process_row(name: &str, cpu_pct: f64, ram_mb: f64, count: usize) -> Value {
+    let protected = crate::ecoqos::is_protected_process(name, "")
+        || crate::capsules::match_process_to_capsule(name, &[])
+            == Some(crate::capsules::CAPSULE_GAMING);
+    let throttled = crate::ecoqos::is_process_currently_throttled(name);
+    json!({
+        "name": name,
+        "cpu_pct": cpu_pct,
+        "ram_mb": ram_mb,
+        "count": count,
+        "protected": protected,
+        "throttled": throttled,
+    })
+}
+
 pub fn sample_live_top_processes(limit: usize) -> (Vec<Value>, Vec<Value>) {
     let mut sys = sysinfo::System::new();
+    sample_live_top_processes_with(&mut sys, limit)
+}
+
+fn sample_live_top_processes_with(
+    sys: &mut sysinfo::System,
+    limit: usize,
+) -> (Vec<Value>, Vec<Value>) {
     sys.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing());
     let cores = sys.cpus().len().max(1) as f64;
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
@@ -58,14 +143,14 @@ pub fn sample_live_top_processes(limit: usize) -> (Vec<Value>, Vec<Value>) {
         .iter()
         .filter(|r| r.1 >= 0.5)
         .take(limit)
-        .map(|(n, c, r, cnt)| json!({ "name": n, "cpu_pct": c, "ram_mb": r, "count": cnt }))
+        .map(|(n, c, r, cnt)| build_process_row(n, *c, *r, *cnt))
         .collect();
 
     rows.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
     let top_ram: Vec<Value> = rows
         .iter()
         .take(limit)
-        .map(|(n, c, r, cnt)| json!({ "name": n, "cpu_pct": c, "ram_mb": r, "count": cnt }))
+        .map(|(n, c, r, cnt)| build_process_row(n, *c, *r, *cnt))
         .collect();
 
     (top_cpu, top_ram)
@@ -152,6 +237,7 @@ pub struct CoreOptimizerInner {
     pub ai_snapshot: Option<AIAnalysisSnapshot>,
 
     pub anomalies: Vec<Value>,
+    pub snoozed_alerts: HashMap<String, Instant>,
     pub prev_gpu_temp: Option<f64>,
     pub prev_gpu_power: Option<f64>,
 
@@ -263,6 +349,7 @@ impl AppState {
             driver_report: None,
             ai_snapshot: None,
             anomalies: Vec::new(),
+            snoozed_alerts: HashMap::new(),
             prev_gpu_temp: None,
             prev_gpu_power: None,
             last_heartbeat: Instant::now(),
@@ -418,20 +505,28 @@ impl AppState {
     pub fn start_background_monitors(&self) {
         let state_wd = self.clone();
         std::thread::spawn(move || {
+            // Keep the background watchdog below normal priority so it never preempts active games.
+            #[cfg(windows)]
+            unsafe {
+                use windows_sys::Win32::System::Threading::{
+                    GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+                };
+                let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+            }
+
             let mut proc_sys = sysinfo::System::new();
             let mut high_cpu_streak = 0u32;
+            let mut high_ram_streak = 0u32;
+            let mut cpu_recovered = true;
+            let mut ram_recovered = true;
+            let mut last_cpu_dedup: Option<String> = None;
+            let mut last_ram_dedup: Option<String> = None;
+            let mut last_cpu_scan: Option<Instant> = None;
+            let mut last_ram_scan: Option<Instant> = None;
+            let mut last_culprit_alert: HashMap<String, Instant> = HashMap::new();
 
-            // Warm up CPU/RAM baseline and initial GPU thermal reading immediately
-            let (init_cpu, _, _, _, _, init_ram) = crate::scanner::read_live_cpu_ram();
-            let mut prev_cpu = init_cpu;
-            let mut prev_ram = init_ram;
-            {
-                let th0 = read_thermal_snapshot(false);
-                if let Ok(mut g) = state_wd.inner.lock() {
-                    g.prev_gpu_temp = th0.gpu_temp_c;
-                    g.prev_gpu_power = th0.gpu_power_w;
-                }
-            }
+            // Warm up CPU/RAM baseline (defer thermal subprocess until UI is actively polled).
+            let _ = crate::scanner::read_live_cpu_ram();
 
             let mut tick = 0u64;
             let mut last_alert: HashMap<&'static str, Instant> = HashMap::new();
@@ -449,7 +544,21 @@ impl AppState {
                 tick += 1;
                 let (cpu, _, _, _, _, ram) = crate::scanner::read_live_cpu_ram();
 
-                if tick % 4 == 1 {
+                let (guard_on, ui_active, custom_apps) = state_wd
+                    .inner
+                    .lock()
+                    .map(|g| {
+                        (
+                            g.guard_enabled,
+                            g.last_heartbeat.elapsed().as_secs() < 15,
+                            g.custom_apps.clone(),
+                        )
+                    })
+                    .unwrap_or((false, false, Vec::new()));
+
+                // Only query nvidia-smi / WMI thermal sensors when the UI is actually open and
+                // no fullscreen game is active (spawning nvidia-smi every 10s stalls GPU frames).
+                if tick % 4 == 1 && ui_active && !is_user_in_fullscreen_app() {
                     let th = read_thermal_snapshot(false);
                     if let Ok(mut g) = state_wd.inner.lock() {
                         g.prev_gpu_temp = th.gpu_temp_c;
@@ -457,110 +566,277 @@ impl AppState {
                     }
                 }
 
-                let guard_on = state_wd
-                    .inner
-                    .lock()
-                    .map(|g| g.guard_enabled)
-                    .unwrap_or(false);
                 if guard_on {
                     let now = Instant::now();
-                    let cooled = |k: &'static str, map: &HashMap<&'static str, Instant>| {
-                        map.get(k)
-                            .map(|t| now.duration_since(*t).as_secs() >= 90)
-                            .unwrap_or(true)
-                    };
-
-                    if cpu >= 92.0 {
-                        high_cpu_streak += 1;
+                    let fg_name = get_foreground_process_name();
+                    let fg_low = fg_name.to_ascii_lowercase();
+                    let fg_cap = if fg_name.is_empty() {
+                        None
                     } else {
+                        crate::capsules::match_process_to_capsule(&fg_name, &custom_apps)
+                    };
+                    let in_fullscreen = is_user_in_fullscreen_app();
+                    let in_game_fg =
+                        in_fullscreen || fg_cap == Some(crate::capsules::CAPSULE_GAMING);
+
+                    // ---- CPU spike detection (sustained + hysteresis + per-culprit cooldown) ----
+                    if cpu < 75.0 {
+                        cpu_recovered = true;
                         high_cpu_streak = 0;
+                    } else {
+                        let cpu_thresh = if in_game_fg { 94.0 } else { 92.0 };
+                        if cpu >= cpu_thresh {
+                            high_cpu_streak += 1;
+                        } else {
+                            high_cpu_streak = 0;
+                        }
                     }
-                    if (high_cpu_streak >= 2 || (cpu - prev_cpu >= 48.0 && cpu >= 86.0))
-                        && cooled("cpu_spike", &last_alert)
-                    {
-                        last_alert.insert("cpu_spike", now);
-                        let (top_cpu, _) = sample_live_top_processes(5);
-                        let top_summary: String = top_cpu
-                            .iter()
-                            .take(2)
-                            .filter_map(|p| {
+
+                    let cpu_need_ticks = if in_game_fg { 5 } else { 4 }; // 12.5s in game, 10s desktop
+                    let cpu_global_gap = if in_game_fg { 600 } else { 300 }; // 10m game, 5m desktop
+                    let cpu_global_ready = last_alert
+                        .get("cpu_spike")
+                        .map(|t| now.duration_since(*t).as_secs() >= cpu_global_gap)
+                        .unwrap_or(true);
+                    let cpu_scan_ready = last_cpu_scan
+                        .map(|t| now.duration_since(t).as_secs() >= 60)
+                        .unwrap_or(true);
+
+                    if high_cpu_streak >= cpu_need_ticks && cpu_global_ready && cpu_scan_ready {
+                        last_cpu_scan = Some(now);
+                        let (top_cpu, _) = sample_live_top_processes_with(&mut proc_sys, 6);
+                        let primary = top_cpu.first().and_then(|p| {
+                            Some((
+                                p.get("name")?.as_str()?.to_string(),
+                                p.get("cpu_pct")?.as_f64()?,
+                            ))
+                        });
+                        if let Some((ref prim_name, _)) = primary
+                            && !prim_name.to_ascii_lowercase().starts_with("coreoptimizer")
+                        {
+                            let prim_low = prim_name.to_ascii_lowercase();
+                            let running_game = top_cpu.iter().find_map(|p| {
+                                let n = p.get("name")?.as_str()?;
+                                (crate::capsules::match_process_to_capsule(n, &custom_apps)
+                                    == Some(crate::capsules::CAPSULE_GAMING))
+                                .then(|| n.to_string())
+                            });
+                            let game_active = in_game_fg || running_game.is_some();
+                            let top_bg = top_cpu.iter().find_map(|p| {
                                 let n = p.get("name")?.as_str()?;
                                 let c = p.get("cpu_pct")?.as_f64()?;
-                                Some(tr_en_string(
-                                    format!("{n} (%{c:.0})"),
-                                    format!("{n} ({c:.0}%)"),
-                                ))
-                            })
-                            .collect::<Vec<_>>()
-                            .join(", ");
-                        let msg = if top_summary.is_empty() {
-                            tr_en_string(
-                                format!("İşlemci kullanımı %{cpu:.0} seviyesine yükseldi."),
-                                format!("CPU usage spiked to {cpu:.0}%."),
-                            )
-                        } else {
-                            tr_en_string(
-                                format!(
-                                    "İşlemci kullanımı %{cpu:.0} seviyesine yükseldi. En yüksek yük: {top_summary}."
-                                ),
-                                format!("CPU usage spiked to {cpu:.0}%. Top load: {top_summary}."),
-                            )
-                        };
-                        state_wd.push_anomaly_with_culprits(
-                            "cpu_spike",
-                            "critical",
-                            tr_en(
-                                "Ani CPU Kasma / Yük Sıçraması!",
-                                "Sudden CPU Lag / Load Spike!",
-                            ),
-                            &msg,
-                            &tr_en_string(format!("CPU %{cpu:.0}"), format!("CPU {cpu:.0}%")),
-                            "inspect_anomaly",
-                            top_cpu,
-                        );
+                                let nl = n.to_ascii_lowercase();
+                                if c >= 12.0
+                                    && nl != fg_low
+                                    && !nl.starts_with("coreoptimizer")
+                                    && crate::capsules::match_process_to_capsule(n, &custom_apps)
+                                        != Some(crate::capsules::CAPSULE_GAMING)
+                                {
+                                    Some((n.to_string(), c))
+                                } else {
+                                    None
+                                }
+                            });
+                            let dedup = top_bg
+                                .as_ref()
+                                .map(|(n, _)| n.to_ascii_lowercase())
+                                .unwrap_or_else(|| prim_low.clone());
+
+                            let is_snoozed = state_wd.is_anomaly_snoozed("cpu_spike", &dedup)
+                                || state_wd.is_anomaly_snoozed("cpu_spike", &prim_low);
+                            let in_heavy = game_active
+                                || fg_cap.is_some()
+                                || crate::capsules::match_process_to_capsule(prim_name, &custom_apps)
+                                    .is_some();
+                            let culprit_cd: u64 = if game_active && top_bg.is_none() {
+                                2700 // 45 min: active game itself is the main load (once per match)
+                            } else if in_heavy {
+                                1800 // 30 min while gaming or running heavy creator/dev apps
+                            } else {
+                                1200 // 20 min on normal desktop
+                            };
+                            let dedup_key = format!("cpu_spike:{dedup}");
+                            let culprit_ready = last_culprit_alert
+                                .get(&dedup_key)
+                                .map(|t| now.duration_since(*t).as_secs() >= culprit_cd)
+                                .unwrap_or(true);
+                            let same_ongoing =
+                                !cpu_recovered && last_cpu_dedup.as_deref() == Some(dedup.as_str());
+
+                            if !is_snoozed && culprit_ready && !same_ongoing {
+                                last_alert.insert("cpu_spike", now);
+                                last_culprit_alert.insert(dedup_key, now);
+                                last_cpu_dedup = Some(dedup);
+                                cpu_recovered = false;
+                                high_cpu_streak = 0;
+
+                                let mut summary_parts: Vec<String> = Vec::new();
+                                if let Some((ref bg_n, bg_c)) = top_bg
+                                    && game_active
+                                    && bg_n.to_ascii_lowercase() != prim_low
+                                {
+                                    summary_parts.push(tr_en_string(
+                                        format!("{bg_n} (%{bg_c:.0})"),
+                                        format!("{bg_n} ({bg_c:.0}%)"),
+                                    ));
+                                }
+                                for p in top_cpu.iter().take(2) {
+                                    if summary_parts.len() >= 2 {
+                                        break;
+                                    }
+                                    if let (Some(n), Some(c)) = (
+                                        p.get("name").and_then(Value::as_str),
+                                        p.get("cpu_pct").and_then(Value::as_f64),
+                                    ) {
+                                        let entry = tr_en_string(
+                                            format!("{n} (%{c:.0})"),
+                                            format!("{n} ({c:.0}%)"),
+                                        );
+                                        if !summary_parts.contains(&entry) {
+                                            summary_parts.push(entry);
+                                        }
+                                    }
+                                }
+                                let top_summary = summary_parts.join(", ");
+                                let msg = if top_summary.is_empty() {
+                                    tr_en_string(
+                                        format!("İşlemci kullanımı %{cpu:.0} seviyesine yükseldi."),
+                                        format!("CPU usage spiked to {cpu:.0}%."),
+                                    )
+                                } else {
+                                    tr_en_string(
+                                        format!(
+                                            "İşlemci kullanımı %{cpu:.0} seviyesine yükseldi. En yüksek yük: {top_summary}."
+                                        ),
+                                        format!(
+                                            "CPU usage spiked to {cpu:.0}%. Top load: {top_summary}."
+                                        ),
+                                    )
+                                };
+                                let sev = if game_active && top_bg.is_none() {
+                                    "warn"
+                                } else {
+                                    "critical"
+                                };
+                                let meta = json!({
+                                    "foreground_app": if !fg_name.is_empty() { fg_name.clone() } else { running_game.clone().unwrap_or_default() },
+                                    "in_game": game_active,
+                                    "primary_culprit": prim_name,
+                                    "top_bg_culprit": top_bg.as_ref().map(|(n, c)| json!({ "name": n, "cpu_pct": c })),
+                                    "peak_pct": cpu.round(),
+                                });
+                                state_wd.push_anomaly_rich(
+                                    "cpu_spike",
+                                    sev,
+                                    tr_en(
+                                        "Ani CPU Kasma / Yük Sıçraması!",
+                                        "Sudden CPU Lag / Load Spike!",
+                                    ),
+                                    &msg,
+                                    &tr_en_string(format!("CPU %{cpu:.0}"), format!("CPU {cpu:.0}%")),
+                                    "inspect_anomaly",
+                                    top_cpu,
+                                    Some(meta),
+                                );
+                            }
+                        }
                     }
 
-                    if (ram >= 88.0 || (ram - prev_ram >= 14.0 && ram >= 80.0))
-                        && cooled("ram_pressure", &last_alert)
-                    {
-                        last_alert.insert("ram_pressure", now);
-                        let sev = if ram >= 93.0 { "critical" } else { "warn" };
-                        let (_, top_ram) = sample_live_top_processes(5);
-                        let top_summary: String = top_ram
-                            .iter()
-                            .take(2)
-                            .filter_map(|p| {
-                                let n = p.get("name")?.as_str()?;
-                                let r = p.get("ram_mb")?.as_f64()?;
-                                Some(format!("{n} ({r:.0} MB)"))
-                            })
-                            .collect::<Vec<_>>()
-                            .join(", ");
-                        let msg = if top_summary.is_empty() {
-                            tr_en_string(
-                                format!("RAM kullanımı %{ram:.0} düzeyinde."),
-                                format!("RAM usage reached {ram:.0}%."),
-                            )
+                    // ---- RAM pressure detection (sustained + hysteresis + cooldown) ----
+                    if ram < 80.0 {
+                        ram_recovered = true;
+                        high_ram_streak = 0;
+                    } else {
+                        let ram_thresh = if in_game_fg { 92.0 } else { 90.0 };
+                        if ram >= ram_thresh {
+                            high_ram_streak += 1;
                         } else {
-                            tr_en_string(
-                                format!(
-                                    "RAM kullanımı %{ram:.0} düzeyinde. En çok kullanan: {top_summary}."
+                            high_ram_streak = 0;
+                        }
+                    }
+
+                    let ram_global_gap = if in_game_fg { 900 } else { 420 };
+                    let ram_global_ready = last_alert
+                        .get("ram_pressure")
+                        .map(|t| now.duration_since(*t).as_secs() >= ram_global_gap)
+                        .unwrap_or(true);
+                    let ram_scan_ready = last_ram_scan
+                        .map(|t| now.duration_since(t).as_secs() >= 60)
+                        .unwrap_or(true);
+
+                    if high_ram_streak >= 3 && ram_global_ready && ram_scan_ready {
+                        last_ram_scan = Some(now);
+                        let (_, top_ram) = sample_live_top_processes_with(&mut proc_sys, 6);
+                        let prim_name = top_ram
+                            .first()
+                            .and_then(|p| p.get("name"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let prim_low = prim_name.to_ascii_lowercase();
+                        let dedup_key = format!("ram_pressure:{prim_low}");
+                        let culprit_cd: u64 = if in_game_fg { 2700 } else { 1200 };
+                        let culprit_ready = last_culprit_alert
+                            .get(&dedup_key)
+                            .map(|t| now.duration_since(*t).as_secs() >= culprit_cd)
+                            .unwrap_or(true);
+                        let same_ongoing =
+                            !ram_recovered && last_ram_dedup.as_deref() == Some(prim_low.as_str());
+                        let is_snoozed = state_wd.is_anomaly_snoozed("ram_pressure", &prim_low);
+
+                        if !is_snoozed && culprit_ready && !same_ongoing {
+                            last_alert.insert("ram_pressure", now);
+                            last_culprit_alert.insert(dedup_key, now);
+                            last_ram_dedup = Some(prim_low);
+                            ram_recovered = false;
+                            high_ram_streak = 0;
+
+                            let sev = if ram >= 94.0 { "critical" } else { "warn" };
+                            let top_summary: String = top_ram
+                                .iter()
+                                .take(2)
+                                .filter_map(|p| {
+                                    let n = p.get("name")?.as_str()?;
+                                    let r = p.get("ram_mb")?.as_f64()?;
+                                    Some(format!("{n} ({r:.0} MB)"))
+                                })
+                                .collect::<Vec<_>>()
+                                .join(", ");
+                            let msg = if top_summary.is_empty() {
+                                tr_en_string(
+                                    format!("RAM kullanımı %{ram:.0} düzeyinde."),
+                                    format!("RAM usage reached {ram:.0}%."),
+                                )
+                            } else {
+                                tr_en_string(
+                                    format!(
+                                        "RAM kullanımı %{ram:.0} düzeyinde. En çok kullanan: {top_summary}."
+                                    ),
+                                    format!(
+                                        "RAM usage reached {ram:.0}%. Top memory: {top_summary}."
+                                    ),
+                                )
+                            };
+                            let meta = json!({
+                                "foreground_app": fg_name,
+                                "in_game": in_game_fg,
+                                "primary_culprit": prim_name,
+                                "peak_pct": ram.round(),
+                            });
+                            state_wd.push_anomaly_rich(
+                                "ram_pressure",
+                                sev,
+                                tr_en(
+                                    "Yüksek RAM Baskısı / Ani Bellek Artışı",
+                                    "High RAM Pressure / Memory Surge",
                                 ),
-                                format!("RAM usage reached {ram:.0}%. Top memory: {top_summary}."),
-                            )
-                        };
-                        state_wd.push_anomaly_with_culprits(
-                            "ram_pressure",
-                            sev,
-                            tr_en(
-                                "Yüksek RAM Baskısı / Ani Bellek Artışı",
-                                "High RAM Pressure / Memory Surge",
-                            ),
-                            &msg,
-                            &tr_en_string(format!("RAM %{ram:.0}"), format!("RAM {ram:.0}%")),
-                            "inspect_anomaly",
-                            top_ram,
-                        );
+                                &msg,
+                                &tr_en_string(format!("RAM %{ram:.0}"), format!("RAM {ram:.0}%")),
+                                "inspect_anomaly",
+                                top_ram,
+                                Some(meta),
+                            );
+                        }
                     }
                 }
 
@@ -685,8 +961,6 @@ impl AppState {
                     }
                 }
 
-                prev_cpu = cpu;
-                prev_ram = ram;
             }
         });
     }
@@ -722,6 +996,30 @@ impl AppState {
         action_hint: &str,
         culprits: Vec<Value>,
     ) -> Value {
+        self.push_anomaly_rich(
+            kind,
+            severity,
+            title,
+            message,
+            metric_badge,
+            action_hint,
+            culprits,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn push_anomaly_rich(
+        &self,
+        kind: &str,
+        severity: &str,
+        title: &str,
+        message: &str,
+        metric_badge: &str,
+        action_hint: &str,
+        culprits: Vec<Value>,
+        meta: Option<Value>,
+    ) -> Value {
         let now_ms = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_millis())
@@ -738,23 +1036,63 @@ impl AppState {
         } else {
             false
         };
-        let alert = json!({
-            "alert_id": format!("al_{now_ms}_{rnd:06x}"),
-            "timestamp": Local::now().format("%H:%M:%S").to_string(),
-            "created_ts": now_sec,
-            "kind": kind,
-            "severity": severity,
-            "title": title,
-            "message": message,
-            "metric_badge": metric_badge,
-            "action_hint": action_hint,
-            "culprits": culprits,
-            "os_notified": os_notified,
-        });
+        let mut obj = Map::new();
+        obj.insert("alert_id".into(), json!(format!("al_{now_ms}_{rnd:06x}")));
+        obj.insert(
+            "timestamp".into(),
+            json!(Local::now().format("%H:%M:%S").to_string()),
+        );
+        obj.insert("created_ts".into(), json!(now_sec));
+        obj.insert("kind".into(), json!(kind));
+        obj.insert("severity".into(), json!(severity));
+        obj.insert("title".into(), json!(title));
+        obj.insert("message".into(), json!(message));
+        obj.insert("metric_badge".into(), json!(metric_badge));
+        obj.insert("action_hint".into(), json!(action_hint));
+        obj.insert("culprits".into(), json!(culprits));
+        obj.insert("os_notified".into(), json!(os_notified));
+        if let Some(Value::Object(m)) = meta {
+            for (k, v) in m {
+                obj.insert(k, v);
+            }
+        }
+        let alert = Value::Object(obj);
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         g.anomalies.insert(0, alert.clone());
         g.anomalies.truncate(20);
         alert
+    }
+
+    pub fn snooze_anomaly(&self, kind: &str, culprit: &str, duration_secs: u64) {
+        let dur = std::time::Duration::from_secs(duration_secs.clamp(60, 86400));
+        let until = Instant::now() + dur;
+        let k = kind.trim().to_ascii_lowercase();
+        let c = culprit.trim().to_ascii_lowercase();
+        if let Ok(mut g) = self.inner.lock() {
+            if k.is_empty() || k == "*" {
+                g.snoozed_alerts.insert("*".to_string(), until);
+            } else if c.is_empty() {
+                g.snoozed_alerts.insert(k, until);
+            } else {
+                g.snoozed_alerts.insert(format!("{k}:{c}"), until);
+            }
+        }
+    }
+
+    pub fn is_anomaly_snoozed(&self, kind: &str, culprit: &str) -> bool {
+        let now = Instant::now();
+        let k = kind.trim().to_ascii_lowercase();
+        let c = culprit.trim().to_ascii_lowercase();
+        if let Ok(mut g) = self.inner.lock() {
+            g.snoozed_alerts.retain(|_, until| *until > now);
+            if g.snoozed_alerts.contains_key("*") || g.snoozed_alerts.contains_key(&k) {
+                return true;
+            }
+            if !c.is_empty() && g.snoozed_alerts.contains_key(&format!("{k}:{c}")) {
+                return true;
+            }
+        }
+        false
     }
 
     pub fn serialize_anomalies(&self) -> Vec<Value> {
@@ -767,6 +1105,30 @@ impl AppState {
         if alert_id.is_empty() {
             g.anomalies.clear();
         } else {
+            if let Some(target) = g
+                .anomalies
+                .iter()
+                .find(|a| a.get("alert_id").and_then(Value::as_str) == Some(alert_id))
+                .cloned()
+                && let Some(kind) = target.get("kind").and_then(Value::as_str)
+            {
+                let until = Instant::now() + std::time::Duration::from_secs(1800);
+                if let Some(prim) = target.get("primary_culprit").and_then(Value::as_str)
+                    && !prim.is_empty()
+                {
+                    g.snoozed_alerts
+                        .insert(format!("{}:{}", kind.to_ascii_lowercase(), prim.to_ascii_lowercase()), until);
+                }
+                if let Some(bg) = target
+                    .get("top_bg_culprit")
+                    .and_then(|v| v.get("name"))
+                    .and_then(Value::as_str)
+                    && !bg.is_empty()
+                {
+                    g.snoozed_alerts
+                        .insert(format!("{}:{}", kind.to_ascii_lowercase(), bg.to_ascii_lowercase()), until);
+                }
+            }
             g.anomalies
                 .retain(|a| a.get("alert_id").and_then(Value::as_str) != Some(alert_id));
         }
@@ -1007,5 +1369,40 @@ impl AppState {
             "top_ram_processes": top_ram,
             "metrics": res.metrics,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn anomaly_snooze_and_dismiss_auto_mute() {
+        let st = AppState::new("test_tok".into(), false);
+        assert!(!st.is_anomaly_snoozed("cpu_spike", "cs2.exe"));
+        st.snooze_anomaly("cpu_spike", "CS2.EXE", 600);
+        assert!(st.is_anomaly_snoozed("cpu_spike", "cs2.exe"));
+        assert!(!st.is_anomaly_snoozed("cpu_spike", "chrome.exe"));
+
+        let alert = st.push_anomaly_rich(
+            "cpu_spike",
+            "critical",
+            "Spike",
+            "Msg",
+            "CPU 98%",
+            "inspect_anomaly",
+            vec![],
+            Some(json!({
+                "primary_culprit": "cs2.exe",
+                "top_bg_culprit": { "name": "chrome.exe", "cpu_pct": 28.0 },
+            })),
+        );
+        let aid = alert.get("alert_id").and_then(Value::as_str).unwrap();
+        st.dismiss_anomaly(aid);
+        assert!(st.is_anomaly_snoozed("cpu_spike", "chrome.exe"));
+        assert!(!st.is_anomaly_snoozed("ram_pressure", "chrome.exe"));
+
+        st.snooze_anomaly("*", "", 300);
+        assert!(st.is_anomaly_snoozed("ram_pressure", "anything.exe"));
     }
 }

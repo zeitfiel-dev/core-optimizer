@@ -530,7 +530,7 @@ fn boost_selected_processes(apps: &[String]) -> usize {
     boosted
 }
 
-fn trim_idle_background_ram(exclude_app: &str) -> (usize, f64) {
+pub fn trim_idle_background_ram(exclude_app: &str) -> (usize, f64) {
     const SAFE_BG_HELPERS: &[&str] = &[
         "chrome.exe",
         "msedge.exe",

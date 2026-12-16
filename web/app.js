@@ -20,7 +20,7 @@
       btn_apply: 'Apply',
       btn_apply_selected: 'Apply Selected',
       btn_approve_fix: 'Apply Fix',
-      btn_inspect: 'Inspect',
+      btn_inspect: "Inspect & Fix",
       btn_fix: 'Fix',
       btn_go_section: 'Go to section',
       btn_review_apply: 'Review & Apply',
@@ -426,6 +426,59 @@
       anom_btn_fixes: 'Open Recommended Fixes',
       anom_no_culprits: 'Spike ended quickly — live process list is shown below.',
       anom_ecoqos_done: 'Background processes throttled safely via EcoQoS.',
+      anom_diag_title: "Diagnosis & Fix",
+      anom_cooldown_note: "Auto-muted for {min} min so this alert won't repeat.",
+      anom_tag_protected: "Protected",
+      anom_tag_throttled: "Throttled ✓",
+      anom_btn_throttle: "Throttle",
+      anom_btn_throttle_proc: "Throttle {name} (EcoQoS)",
+      anom_btn_lighten_bg: "Ease Background ({app} Protected)",
+      anom_btn_trim_ram: "Free Background RAM",
+      anom_btn_revert_eco: "Revert EcoQoS",
+      anom_btn_snooze: "Mute 1h",
+      anom_btn_startup: "Startup Apps",
+      anom_snoozed_toast: "Muted alerts for {target} for {min} min.",
+      anom_fix_throttled_ok: "{name} ({n} process) moved to Efficiency Mode — 1-click reversible.",
+      anom_fix_throttled_fail: "{name} is no longer running or requires Administrator rights.",
+      anom_fix_protected: "{name} is a protected game or system process and cannot be throttled.",
+      anom_fix_bg_none: "No extra background helper processes needed throttling.",
+      anom_fix_ram_ok: "Trimmed {n} background process(es) (~{mb} MB RAM released).",
+      anom_fix_ram_none: "No idle background processes needed memory trimming.",
+      anom_fix_reverted: "EcoQoS reverted — {n} process(es) restored to normal priority.",
+      anom_d_game_bg_why: "{bg} ({bgPct}%) is using heavy CPU in the background while you play {app}. This is the likely cause of stutter.",
+      anom_d_game_bg_s1: "Throttle {bg} with EcoQoS below — {app} stays completely untouched.",
+      anom_d_game_bg_s2: "Close unused tabs, overlays, or background downloads inside {bg} while playing.",
+      anom_d_game_why: "Your active game {app} ({pct}%) is using the CPU itself. This is normal, and no heavy background culprit was found.",
+      anom_d_game_s1: "{app} is protected and will not be throttled. You can still ease minor background apps below for steadier FPS.",
+      anom_d_game_s2: "If it stutters, cap FPS in-game (e.g. fps_max) or lower CPU-heavy settings like shadows and particles.",
+      anom_d_heavy_why: "{app} ({pct}%) is running a heavy workload (rendering, compiling, or encoding). High CPU is normal until it finishes.",
+      anom_d_heavy_s1: "Ease background apps below to keep the system responsive while {app} finishes.",
+      anom_d_defender_why: "Windows Defender ({app}) is running a security scan ({pct}%). Windows protects it from external throttling.",
+      anom_d_defender_s1: "It usually finishes in 2–5 minutes. To avoid scans during matches, add your game folder to Windows Security exclusions.",
+      anom_d_update_why: "Windows Update ({app}) is installing or finalizing updates in the background ({pct}%).",
+      anom_d_update_s1: "Let it finish and restart your PC when convenient — avoid force-closing update services.",
+      anom_d_search_why: "Windows Search ({app}) is indexing files on disk ({pct}%).",
+      anom_d_search_s1: "Indexing settles automatically within a few minutes; let it finish or pause Windows Search in Services if it keeps spiking.",
+      anom_d_browser_why: "Browser {app} ({pct}%) is using heavy CPU — usually a video stream, heavy tab, or extension.",
+      anom_d_browser_s1: "Throttle {app} below with EcoQoS (keeps all open tabs intact, 1-click reversible).",
+      anom_d_browser_s2: "Pause background videos or close idle tabs while gaming.",
+      anom_d_launcher_why: "Game launcher / overlay {app} ({pct}%) is active in the background (store page, update, or overlay).",
+      anom_d_launcher_s1: "Throttle {app} below with EcoQoS — your game keeps running normally.",
+      anom_d_launcher_s2: "Pause background downloads or disable the in-game overlay if stutter continues.",
+      anom_d_cloud_why: "Cloud sync {app} ({pct}%) is uploading or indexing files in the background.",
+      anom_d_cloud_s1: "Throttle {app} below or pause syncing temporarily while gaming.",
+      anom_d_voice_why: "Voice / streaming app {app} ({pct}%) is using noticeable CPU (screen share, recording, or noise filter).",
+      anom_d_voice_s1: "{app} is protected so your audio/stream won't cut out. Disable unused screen share or overlay if needed.",
+      anom_d_sys_why: "Core Windows process {app} ({pct}%) is handling drivers, audio, or system maintenance. It is protected by Windows.",
+      anom_d_sys_s1: "Open Error Center to check for repeating driver/service errors, or restart if uptime is very long.",
+      anom_d_app_why: "{app} ({pct}%) is the main process causing high CPU load right now.",
+      anom_d_app_s1: "Throttle {app} below with EcoQoS without closing it — 1-click reversible.",
+      anom_d_app_s2: "If you don't need {app} running automatically, disable it in Startup Apps.",
+      anom_d_ram_why: "{app} is the largest memory consumer ({mb} MB), pushing RAM usage to {pct}%.",
+      anom_d_ram_s1: "Free idle background RAM below without closing your open apps.",
+      anom_d_ram_s2: "Close unused browser tabs or heavy apps if RAM stays above 85%.",
+      anom_d_clean_why: "The spike has already subsided — no single process is currently saturating the CPU.",
+      anom_d_clean_s1: "Ease background apps below preemptively or open Error Center for driver/service logs.",
     },
     tr: {
       btn_scan: 'Sistemi Tara',
@@ -437,7 +490,7 @@
       btn_apply: 'Uygula',
       btn_apply_selected: 'Seçilenleri Uygula',
       btn_approve_fix: 'Düzeltmeyi Uygula',
-      btn_inspect: 'İncele',
+      btn_inspect: "İncele ve Çöz",
       btn_fix: 'Düzelt',
       btn_go_section: 'İlgili bölüme git',
       btn_review_apply: 'İncele ve Uygula',
@@ -843,6 +896,59 @@
       anom_btn_fixes: 'Önerilen Düzeltmeler',
       anom_no_culprits: 'Sıçrama hızlıca sona erdi — anlık işlem listesi aşağıda gösteriliyor.',
       anom_ecoqos_done: 'Arka plan işlemleri EcoQoS ile güvenle kısıtlandı.',
+      anom_diag_title: "Teşhis ve Çözüm",
+      anom_cooldown_note: "Sürekli rahatsız etmemesi için {min} dk boyunca otomatik susturuldu.",
+      anom_tag_protected: "Korumalı",
+      anom_tag_throttled: "Kısıtlandı ✓",
+      anom_btn_throttle: "Kısıtla",
+      anom_btn_throttle_proc: "{name} İşlemini Kısıtla",
+      anom_btn_lighten_bg: "Arka Planı Hafiflet ({app} Korunur)",
+      anom_btn_trim_ram: "Arka Plan RAM'i Rahatlat",
+      anom_btn_revert_eco: "Geri Al",
+      anom_btn_snooze: "1 Saat Sustur",
+      anom_btn_startup: "Başlangıç Uygulamaları",
+      anom_snoozed_toast: "{target} için uyarılar {min} dakika susturuldu.",
+      anom_fix_throttled_ok: "{name} ({n} işlem) Verimlilik Moduna alındı — tek tıkla geri alınabilir.",
+      anom_fix_throttled_fail: "{name} artık çalışmıyor veya yönetici izni gerektiriyor.",
+      anom_fix_protected: "{name} korumalı bir oyun veya sistem işlemidir; güvenliğiniz için kısıtlanamaz.",
+      anom_fix_bg_none: "Kısıtlanacak ek arka plan yardımcı süreci bulunmadı.",
+      anom_fix_ram_ok: "{n} arka plan süreci sıkıştırıldı (~{mb} MB RAM serbest bırakıldı).",
+      anom_fix_ram_none: "Sıkıştırılacak uygun arka plan süreci bulunmadı.",
+      anom_fix_reverted: "EcoQoS geri alındı — {n} işlem normal önceliğine döndürüldü.",
+      anom_d_game_bg_why: "{app} oynarken arka planda {bg} (%{bgPct}) yüksek CPU kullanıyor. Takılmanın en olası sebebi bu işlem.",
+      anom_d_game_bg_s1: "Aşağıdan {bg} işlemini EcoQoS ile kısıtla — {app} hiç etkilenmez.",
+      anom_d_game_bg_s2: "Oyun sırasında {bg} içindeki gereksiz sekmeleri, katmanları (overlay) veya indirmeleri duraklat.",
+      anom_d_game_why: "İşlemci yükünü doğrudan aktif oyunun {app} (%{pct}) oluşturuyor. Bu normaldir; arka planda ağır başka bir uygulama yok.",
+      anom_d_game_s1: "{app} korumalı olduğu için kısıtlanmaz. Daha stabil FPS için yine de aşağıdan arka plan uygulamalarını hafifletebilirsin.",
+      anom_d_game_s2: "Takılma hissediyorsan oyun içinde FPS sınırı koy (örn. fps_max) veya gölge/parçacık ayarlarını düşür.",
+      anom_d_heavy_why: "{app} (%{pct}) ağır bir iş yapıyor (render, derleme veya video işleme). İşlem bitene kadar yüksek CPU normaldir.",
+      anom_d_heavy_s1: "{app} devam ederken sistemin akıcı kalması için aşağıdan arka plan uygulamalarını hafifletebilirsin.",
+      anom_d_defender_why: "Windows Defender ({app}) arka planda tarama yapıyor (%{pct}). Windows bu işlemi dış kısıtlamaya karşı korur.",
+      anom_d_defender_s1: "Genellikle 2–5 dakikada biter. Oyun sırasında tekrarlamaması için oyun klasörünü Windows Güvenliği dışlamalarına ekleyebilirsin.",
+      anom_d_update_why: "Windows Update ({app}) arka planda güncelleme kuruyor veya tamamlıyor (%{pct}).",
+      anom_d_update_s1: "Bitmesini bekle ve uygun olduğunda bilgisayarı yeniden başlat; güncelleme servisini zorla kapatma.",
+      anom_d_search_why: "Windows Arama ({app}) diskteki dosyaları dizine ekliyor (%{pct}).",
+      anom_d_search_s1: "Birkaç dakikada kendiliğinden sakinleşir; sürekli tekrarlıyorsa Hizmetler'den Windows Search dizinlemeyi duraklatabilirsin.",
+      anom_d_browser_why: "Tarayıcı {app} (%{pct}) yüksek CPU tüketiyor — genellikle arka plandaki video, yoğun sekme veya eklentiden kaynaklanır.",
+      anom_d_browser_s1: "Aşağıdan {app} tarayıcısını EcoQoS ile kısıtla (açık sekmelerin kapanmaz, tek tıkla geri alınır).",
+      anom_d_browser_s2: "Oyun oynarken arka plandaki videoları duraklat veya kullanmadığın sekmeleri kapat.",
+      anom_d_launcher_why: "Oyun başlatıcısı / arayüz {app} (%{pct}) arka planda aktif (mağaza sayfası, güncelleme veya overlay).",
+      anom_d_launcher_s1: "Aşağıdan {app} işlemini EcoQoS ile kısıtla — oyunun normal şekilde çalışmaya devam eder.",
+      anom_d_launcher_s2: "Takılma sürerse arka plan indirmelerini duraklat veya oyun içi katmanı (overlay) kapat.",
+      anom_d_cloud_why: "Bulut eşitleme {app} (%{pct}) arka planda dosya yüklüyor veya tarıyor.",
+      anom_d_cloud_s1: "Aşağıdan {app} işlemini kısıtla veya oyun süresince eşitlemeyi geçici olarak duraklat.",
+      anom_d_voice_why: "Ses / yayın uygulaması {app} (%{pct}) belirgin CPU kullanıyor (ekran paylaşımı, kayıt veya gürültü engelleme).",
+      anom_d_voice_s1: "Sesin veya yayının kesilmemesi için {app} korumalıdır. Gerekmiyorsa ekran paylaşımını veya overlay'i kapat.",
+      anom_d_sys_why: "Çekirdek Windows işlemi {app} (%{pct}) sürücü, ses veya sistem bakımı yürütüyor. Windows tarafından korunur.",
+      anom_d_sys_s1: "Tekrarlayan sürücü/servis hataları için Hata Merkezi'ni aç; bilgisayar uzun süredir açıksa yeniden başlat.",
+      anom_d_app_why: "Şu an yüksek CPU yükünün ana kaynağı {app} (%{pct}) işlemi.",
+      anom_d_app_s1: "Aşağıdan {app} işlemini kapatmadan Verimlilik Moduna (EcoQoS) al — tek tıkla geri alınabilir.",
+      anom_d_app_s2: "{app} otomatik açılmasın istiyorsan Başlangıç Uygulamaları'ndan devre dışı bırak.",
+      anom_d_ram_why: "En fazla belleği {app} ({mb} MB) kullanıyor; toplam RAM kullanımı %{pct} seviyesinde.",
+      anom_d_ram_s1: "Aşağıdan açık uygulamalarını kapatmadan arka plan RAM'ini güvenle rahatlat.",
+      anom_d_ram_s2: "RAM %85 üzerinde kalıyorsa kullanılmayan tarayıcı sekmelerini veya ağır uygulamaları kapat.",
+      anom_d_clean_why: "Sıçrama zaten sona erdi — şu an işlemciyi tek başına zorlayan bir uygulama görünmüyor.",
+      anom_d_clean_s1: "Önlem olarak aşağıdan arka plan uygulamalarını hafifletebilir veya Hata Merkezi'ni kontrol edebilirsin.",
     },
     fr: {
       btn_scan: 'Analyser le PC',
@@ -854,7 +960,7 @@
       btn_apply: 'Appliquer',
       btn_apply_selected: 'Appliquer la sélection',
       btn_approve_fix: 'Appliquer le correctif',
-      btn_inspect: 'Inspecter',
+      btn_inspect: "Examiner & réparer",
       btn_fix: 'Corriger',
       btn_go_section: 'Aller à la section',
       btn_review_apply: 'Vérifier et appliquer',
@@ -1259,6 +1365,59 @@
       anom_btn_fixes: 'Ouvrir les correctifs recommandés',
       anom_no_culprits: 'Le pic s’est terminé rapidement — la liste en direct est affichée ci-dessous.',
       anom_ecoqos_done: 'Processus d’arrière-plan limités en toute sécurité via EcoQoS.',
+      anom_diag_title: "Diagnostic et solution",
+      anom_cooldown_note: "Mis en sourdine {min} min pour éviter les répétitions.",
+      anom_tag_protected: "Protégé",
+      anom_tag_throttled: "Limité ✓",
+      anom_btn_throttle: "Limiter",
+      anom_btn_throttle_proc: "Limiter {name} (EcoQoS)",
+      anom_btn_lighten_bg: "Alléger le fond ({app} protégé)",
+      anom_btn_trim_ram: "Libérer la RAM en fond",
+      anom_btn_revert_eco: "Annuler EcoQoS",
+      anom_btn_snooze: "Muet 1 h",
+      anom_btn_startup: "Applications au démarrage",
+      anom_snoozed_toast: "Alertes pour {target} désactivées pendant {min} min.",
+      anom_fix_throttled_ok: "{name} ({n} processus) placé en mode Efficacité — réversible en 1 clic.",
+      anom_fix_throttled_fail: "{name} ne s'exécute plus ou requiert des droits administrateur.",
+      anom_fix_protected: "{name} est un jeu ou processus système protégé et ne peut pas être limité.",
+      anom_fix_bg_none: "Aucun processus d'arrière-plan supplémentaire à limiter.",
+      anom_fix_ram_ok: "{n} processus en arrière-plan allégé(s) (~{mb} Mo libérés).",
+      anom_fix_ram_none: "Aucun processus inactif ne nécessitait d'allègement mémoire.",
+      anom_fix_reverted: "EcoQoS annulé — {n} processus rétabli(s) en priorité normale.",
+      anom_d_game_bg_why: "{bg} ({bgPct} %) consomme beaucoup de CPU pendant que vous jouez à {app}. C'est la cause probable des saccades.",
+      anom_d_game_bg_s1: "Limitez {bg} avec EcoQoS ci-dessous — {app} reste totalement intact.",
+      anom_d_game_bg_s2: "Fermez les onglets, overlays ou téléchargements inutiles dans {bg}.",
+      anom_d_game_why: "Votre jeu actif {app} ({pct} %) utilise lui-même le CPU. C'est normal, aucun processus d'arrière-plan lourd détecté.",
+      anom_d_game_s1: "{app} est protégé et ne sera pas limité. Vous pouvez alléger les apps secondaires ci-dessous.",
+      anom_d_game_s2: "En cas de saccades, limitez les FPS en jeu (ex. fps_max) ou baissez les ombres/particules.",
+      anom_d_heavy_why: "{app} ({pct} %) exécute une tâche lourde (rendu, compilation ou encodage). C'est normal jusqu'à la fin.",
+      anom_d_heavy_s1: "Allégez l'arrière-plan ci-dessous pour garder le PC fluide pendant {app}.",
+      anom_d_defender_why: "Windows Defender ({app}) effectue une analyse ({pct} %). Windows le protège contre la limitation.",
+      anom_d_defender_s1: "L'analyse dure 2 à 5 min. Ajoutez votre dossier de jeux aux exclusions Sécurité Windows si besoin.",
+      anom_d_update_why: "Windows Update ({app}) installe des mises à jour en arrière-plan ({pct} %).",
+      anom_d_update_s1: "Laissez-le terminer puis redémarrez dès que possible sans le forcer à fermer.",
+      anom_d_search_why: "Windows Search ({app}) indexe les fichiers ({pct} %).",
+      anom_d_search_s1: "L'indexation se calme d'elle-même en quelques minutes.",
+      anom_d_browser_why: "Le navigateur {app} ({pct} %) utilise beaucoup de CPU (vidéo, onglet lourd ou extension).",
+      anom_d_browser_s1: "Limitez {app} avec EcoQoS ci-dessous (vos onglets restent ouverts).",
+      anom_d_browser_s2: "Mettez en pause les vidéos en arrière-plan ou fermez les onglets inactifs.",
+      anom_d_launcher_why: "Le lanceur / overlay {app} ({pct} %) est actif en arrière-plan.",
+      anom_d_launcher_s1: "Limitez {app} avec EcoQoS — votre jeu continue normalement.",
+      anom_d_launcher_s2: "Mettez en pause les téléchargements ou désactivez l'overlay en jeu.",
+      anom_d_cloud_why: "La synchronisation cloud {app} ({pct} %) transfère ou indexe des fichiers.",
+      anom_d_cloud_s1: "Limitez {app} ci-dessous ou suspendez la synchronisation pendant le jeu.",
+      anom_d_voice_why: "L'app audio / stream {app} ({pct} %) consomme du CPU (partage d'écran, enregistrement).",
+      anom_d_voice_s1: "{app} est protégé pour éviter les coupures. Désactivez le partage d'écran ou l'overlay inutile.",
+      anom_d_sys_why: "Le processus Windows {app} ({pct} %) gère pilotes, audio ou maintenance. Il est protégé.",
+      anom_d_sys_s1: "Ouvrez le Centre d'erreurs ou redémarrez le PC si la session est longue.",
+      anom_d_app_why: "{app} ({pct} %) est la principale cause de la charge CPU actuelle.",
+      anom_d_app_s1: "Limitez {app} avec EcoQoS sans le fermer — réversible en 1 clic.",
+      anom_d_app_s2: "Désactivez {app} dans Applications au démarrage s'il est inutile.",
+      anom_d_ram_why: "{app} consomme le plus de mémoire ({mb} Mo), portant la RAM à {pct} %.",
+      anom_d_ram_s1: "Libérez la RAM en arrière-plan ci-dessous sans fermer vos apps.",
+      anom_d_ram_s2: "Fermez les onglets ou apps lourds si la RAM reste au-dessus de 85 %.",
+      anom_d_clean_why: "Le pic est déjà retombé — aucun processus ne sature actuellement le CPU.",
+      anom_d_clean_s1: "Allégez l'arrière-plan ci-dessous ou consultez le Centre d'erreurs.",
     },
     ru: {
       btn_scan: 'Сканировать ПК',
@@ -1270,7 +1429,7 @@
       btn_apply: 'Применить',
       btn_apply_selected: 'Применить выбранное',
       btn_approve_fix: 'Применить исправление',
-      btn_inspect: 'Проверить',
+      btn_inspect: "Проверить и решить",
       btn_fix: 'Исправить',
       btn_go_section: 'Перейти к разделу',
       btn_review_apply: 'Проверить и применить',
@@ -1675,6 +1834,59 @@
       anom_btn_fixes: 'Открыть рекомендуемые исправления',
       anom_no_culprits: 'Скачок быстро завершился — ниже показан текущий список процессов.',
       anom_ecoqos_done: 'Фоновые процессы безопасно ограничены с помощью EcoQoS.',
+      anom_diag_title: "Диагностика и решение",
+      anom_cooldown_note: "Повторы отключены на {min} мин, чтобы не мешать вам.",
+      anom_tag_protected: "Защищён",
+      anom_tag_throttled: "Ограничен ✓",
+      anom_btn_throttle: "Ограничить",
+      anom_btn_throttle_proc: "Ограничить {name} (EcoQoS)",
+      anom_btn_lighten_bg: "Разгрузить фон ({app} защищён)",
+      anom_btn_trim_ram: "Освободить фоновую ОЗУ",
+      anom_btn_revert_eco: "Отменить EcoQoS",
+      anom_btn_snooze: "Тишина 1 ч",
+      anom_btn_startup: "Автозагрузка",
+      anom_snoozed_toast: "Уведомления для {target} отключены на {min} мин.",
+      anom_fix_throttled_ok: "{name} (проц.: {n}) переведён в режим эффективности — откат в 1 клик.",
+      anom_fix_throttled_fail: "{name} уже завершён или требует прав администратора.",
+      anom_fix_protected: "{name} — защищённая игра или системный процесс; ограничивать нельзя.",
+      anom_fix_bg_none: "Дополнительных фоновых процессов для ограничения не найдено.",
+      anom_fix_ram_ok: "Сжата память {n} фоновых процессов (~{mb} МБ освобождено).",
+      anom_fix_ram_none: "Неактивных процессов для очистки памяти не найдено.",
+      anom_fix_reverted: "EcoQoS отменён — {n} процессов возвращено к обычному приоритету.",
+      anom_d_game_bg_why: "{bg} ({bgPct}%) нагружает ЦП в фоне во время игры в {app}. Это вероятная причина фризов.",
+      anom_d_game_bg_s1: "Ограничьте {bg} через EcoQoS ниже — {app} останется нетронутым.",
+      anom_d_game_bg_s2: "Закройте лишние вкладки, оверлеи или загрузки в {bg}.",
+      anom_d_game_why: "Основную нагрузку создаёт сама игра {app} ({pct}%). Это нормально, тяжёлых фоновых процессов нет.",
+      anom_d_game_s1: "{app} защищён и не ограничивается. Можно разгрузить мелкие фоновые приложения ниже.",
+      anom_d_game_s2: "При фризах ограничьте FPS в игре (напр. fps_max) или снизьте тени и частицы.",
+      anom_d_heavy_why: "{app} ({pct}%) выполняет тяжёлую задачу (рендер, компиляция). Высокая загрузка ЦП нормальна.",
+      anom_d_heavy_s1: "Разгрузите фоновые приложения ниже, чтобы система оставалась отзывчивой, пока работает {app}.",
+      anom_d_defender_why: "Windows Defender ({app}) выполняет проверку ({pct}%). Windows защищает его от ограничения.",
+      anom_d_defender_s1: "Обычно длится 2–5 минут. Добавьте папку с играми в исключения Безопасности Windows.",
+      anom_d_update_why: "Центр обновления Windows ({app}) устанавливает обновления в фоне ({pct}%).",
+      anom_d_update_s1: "Дождитесь завершения и перезагрузите ПК, не закрывайте процесс принудительно.",
+      anom_d_search_why: "Поиск Windows ({app}) индексирует файлы на диске ({pct}%).",
+      anom_d_search_s1: "Индексация обычно завершается за пару минут сама.",
+      anom_d_browser_why: "Браузер {app} ({pct}%) сильно нагружает ЦП (видео, тяжёлая вкладка или расширение).",
+      anom_d_browser_s1: "Ограничьте {app} через EcoQoS ниже — вкладки останутся открытыми.",
+      anom_d_browser_s2: "Поставьте видео на паузу или закройте лишние вкладки на время игры.",
+      anom_d_launcher_why: "Лаунчер / оверлей {app} ({pct}%) активен в фоне (магазин, загрузка, оверлей).",
+      anom_d_launcher_s1: "Ограничьте {app} через EcoQoS — игра продолжит работать нормально.",
+      anom_d_launcher_s2: "Приостановите фоновые загрузки или отключите внутриигровой оверлей.",
+      anom_d_cloud_why: "Облачная синхронизация {app} ({pct}%) загружает или индексирует файлы.",
+      anom_d_cloud_s1: "Ограничьте {app} ниже или временно приостановите синхронизацию.",
+      anom_d_voice_why: "Приложение связи / стрима {app} ({pct}%) нагружает ЦП (демонстрация экрана, запись).",
+      anom_d_voice_s1: "{app} защищён, чтобы звук не прерывался. Отключите лишнюю трансляцию или оверлей.",
+      anom_d_sys_why: "Системный процесс Windows {app} ({pct}%) обслуживает драйверы, звук или систему. Он защищён.",
+      anom_d_sys_s1: "Проверьте Центр ошибок или перезагрузите ПК при долгой работе.",
+      anom_d_app_why: "{app} ({pct}%) — главный источник текущей нагрузки на ЦП.",
+      anom_d_app_s1: "Ограничьте {app} через EcoQoS без закрытия — откат в 1 клик.",
+      anom_d_app_s2: "Отключите {app} в Автозагрузке, если программа не нужна постоянно.",
+      anom_d_ram_why: "{app} потребляет больше всего памяти ({mb} МБ), загрузка ОЗУ достигла {pct}%.",
+      anom_d_ram_s1: "Освободите фоновую ОЗУ ниже без закрытия открытых приложений.",
+      anom_d_ram_s2: "Закройте лишние вкладки или тяжёлые программы, если ОЗУ выше 85%.",
+      anom_d_clean_why: "Скачок уже прошёл — сейчас ни один процесс не перегружает ЦП.",
+      anom_d_clean_s1: "Разгрузите фон для профилактики или откройте Центр ошибок.",
     },
     zh: {
       btn_scan: '扫描电脑',
@@ -1686,7 +1898,7 @@
       btn_apply: '应用',
       btn_apply_selected: '应用所选',
       btn_approve_fix: '应用修复',
-      btn_inspect: '查看',
+      btn_inspect: "查看并修复",
       btn_fix: '修复',
       btn_go_section: '前往相关页面',
       btn_review_apply: '查看并应用',
@@ -2091,6 +2303,59 @@
       anom_btn_fixes: '打开推荐修复',
       anom_no_culprits: '峰值已快速回落 — 下方显示当前实时进程列表。',
       anom_ecoqos_done: '已通过 EcoQoS 安全限制后台进程。',
+      anom_diag_title: "诊断与解决方案",
+      anom_cooldown_note: "已自动静音 {min} 分钟，避免反复弹窗打扰。",
+      anom_tag_protected: "受保护",
+      anom_tag_throttled: "已限制 ✓",
+      anom_btn_throttle: "限制",
+      anom_btn_throttle_proc: "限制 {name} (EcoQoS)",
+      anom_btn_lighten_bg: "减轻后台负载（保护 {app}）",
+      anom_btn_trim_ram: "释放后台内存",
+      anom_btn_revert_eco: "撤销 EcoQoS",
+      anom_btn_snooze: "静音 1 小时",
+      anom_btn_startup: "启动应用",
+      anom_snoozed_toast: "已将 {target} 的提醒静音 {min} 分钟。",
+      anom_fix_throttled_ok: "已将 {name}（{n} 个进程）设为效率模式 — 支持一键还原。",
+      anom_fix_throttled_fail: "{name} 已退出或需要管理员权限。",
+      anom_fix_protected: "{name} 是受保护的游戏或系统进程，无法限制。",
+      anom_fix_bg_none: "暂无需要额外限制的后台辅助进程。",
+      anom_fix_ram_ok: "已整理 {n} 个后台进程（约释放 {mb} MB 内存）。",
+      anom_fix_ram_none: "暂无需要整理内存的空闲后台进程。",
+      anom_fix_reverted: "已撤销 EcoQoS — {n} 个进程恢复正常优先级。",
+      anom_d_game_bg_why: "在运行 {app} 时，后台 {bg}（{bgPct}%）占用了大量 CPU，这很可能是卡顿原因。",
+      anom_d_game_bg_s1: "点击下方使用 EcoQoS 限制 {bg} — 不会影响 {app}。",
+      anom_d_game_bg_s2: "游戏时请关闭 {bg} 中闲置的标签页、覆盖层或后台下载。",
+      anom_d_game_why: "当前高 CPU 占用主要来自您正在游玩的游戏 {app}（{pct}%），属正常现象，未发现高占用后台进程。",
+      anom_d_game_s1: "{app} 受保护不会被限制；您仍可在下方减轻其他后台负载以稳定帧率。",
+      anom_d_game_s2: "如仍觉卡顿，请在游戏内限制帧率（如 fps_max）或调低阴影/粒子等高 CPU 选项。",
+      anom_d_heavy_why: "{app}（{pct}%）正在执行高负载任务（渲染、编译或转码），完成前 CPU 偏高属正常。",
+      anom_d_heavy_s1: "可在下方减轻后台辅助进程，在 {app} 运行期间保持系统响应流畅。",
+      anom_d_defender_why: "Windows Defender（{app}）正在进行安全扫描（{pct}%），系统禁止外部限制。",
+      anom_d_defender_s1: "通常 2–5 分钟完成；可将游戏目录添加到 Windows 安全中心排除项。",
+      anom_d_update_why: "Windows 更新（{app}）正在后台安装或完成更新（{pct}%）。",
+      anom_d_update_s1: "请等待更新完成并在方便时重启，切勿强制结束。",
+      anom_d_search_why: "Windows 搜索（{app}）正在为磁盘文件建立索引（{pct}%）。",
+      anom_d_search_s1: "通常几分钟内会自动回落，无需手动干预。",
+      anom_d_browser_why: "浏览器 {app}（{pct}%）占用较高 CPU，通常由视频播放、重型标签页或扩展引起。",
+      anom_d_browser_s1: "点击下方通过 EcoQoS 限制 {app}（不会关闭已打开标签页，可一键还原）。",
+      anom_d_browser_s2: "游戏时建议暂停后台视频或关闭闲置标签页。",
+      anom_d_launcher_why: "游戏启动器/覆盖层 {app}（{pct}%）正在后台运行（商店页、更新或覆盖层）。",
+      anom_d_launcher_s1: "使用 EcoQoS 限制 {app}，游戏将正常运行不受影响。",
+      anom_d_launcher_s2: "如仍卡顿，请暂停后台下载或关闭游戏内覆盖层。",
+      anom_d_cloud_why: "云同步 {app}（{pct}%）正在后台上传或索引文件。",
+      anom_d_cloud_s1: "可在下方限制 {app} 或在游戏时暂停同步。",
+      anom_d_voice_why: "语音/直播应用 {app}（{pct}%）占用较多 CPU（屏幕共享、录制或降噪）。",
+      anom_d_voice_s1: "{app} 受保护以免中断语音/直播。如不需要可关闭屏幕共享或覆盖层。",
+      anom_d_sys_why: "Windows 核心进程 {app}（{pct}%）正在处理驱动、音频或系统维护，受系统保护。",
+      anom_d_sys_s1: "请打开错误中心检查重复的驱动/服务错误，或长时间运行后重启电脑。",
+      anom_d_app_why: "{app}（{pct}%）是目前导致 CPU 负载过高的主要进程。",
+      anom_d_app_s1: "点击下方在不关闭的情况下将 {app} 设为 EcoQoS 效率模式（可一键还原）。",
+      anom_d_app_s2: "如无需自启动，可在“启动应用”中禁用 {app}。",
+      anom_d_ram_why: "{app} 当前占用内存最多（{mb} MB），总内存已达 {pct}%。",
+      anom_d_ram_s1: "点击下方在不关闭应用的前提下安全释放空闲后台内存。",
+      anom_d_ram_s2: "如内存持续高于 85%，请关闭闲置标签页或大型程序。",
+      anom_d_clean_why: "峰值已回落 — 当前没有单个进程持续占满 CPU。",
+      anom_d_clean_s1: "可预先减轻后台负载，或打开错误中心查看驱动与服务日志。",
     },
   };
   if (window.__I18N_EXTRA && typeof window.__I18N_EXTRA === 'object') {
@@ -3998,6 +4263,175 @@
     }
   }
 
+  function diagnoseAnomaly(alertObj, captured, liveRows) {
+    const isRam = alertObj.kind === 'ram_pressure';
+    const rows = (captured && captured.length) ? captured : (liveRows || []);
+    const liveTop = (liveRows && liveRows.length) ? liveRows[0] : null;
+    const prim = rows[0] || null;
+    const primName = alertObj.primary_culprit || prim?.name || '';
+    const primLow = primName.toLowerCase();
+    const primPct = Math.round(prim?.cpu_pct ?? liveTop?.cpu_pct ?? 0);
+    const primMb = Math.round(prim?.ram_mb ?? liveTop?.ram_mb ?? 0);
+    const peakPct = Math.round(alertObj.peak_pct ?? (isRam ? 90 : 95));
+    const fgApp = alertObj.foreground_app || '';
+    const inGame = Boolean(alertObj.in_game);
+    const topBg = alertObj.top_bg_culprit || null;
+    const bgName = topBg?.name || '';
+    const bgPct = Math.round(topBg?.cpu_pct ?? 0);
+    const cooldownMin = isRam ? (inGame ? 45 : 20) : (inGame && !bgName ? 45 : inGame ? 30 : 20);
+
+    const hasAny = (s, list) => list.some((p) => s === p || s.startsWith(p));
+    const isGameExe = (s) => hasAny(s, [
+      'cs2', 'csgo', 'valorant', 'league of legends', 'dota2', 'fortnite', 'r5apex',
+      'tslgame', 'gta5', 'cyberpunk2077', 'eldenring', 'overwatch', 'cod.exe',
+      'modernwarfare', 'blackops6', 'rustclient', 'bg3', 'witcher3', 'rdr2',
+      'helldivers2', 'warframe', 'destiny2', 'rocketleague', 'fc24', 'fc25',
+      'forzahorizon', 'rainbowsix', 'escapefromtarkov', 'deadlock', 'marvel-win64',
+    ]);
+    const isHeavyExe = (s) => hasAny(s, [
+      'resolve', 'davinci', 'adobe premiere', 'afterfx', 'blender', 'handbrake',
+      'ffmpeg', 'cinema 4d', 'maya', '3dsmax', 'houdini', 'unrealeditor', 'unity',
+      'capcut', 'vegas', 'cargo', 'rustc', 'cl.exe', 'msbuild', 'javac', 'gradle',
+      'devenv', 'code.exe', 'node.exe', 'python', 'ollama', 'lm studio',
+    ]);
+    const isBrowser = (s) => hasAny(s, [
+      'chrome', 'msedge', 'brave', 'opera', 'vivaldi', 'firefox',
+    ]);
+    const isLauncher = (s) => hasAny(s, [
+      'steamwebhelper', 'epicwebhelper', 'epicgameslauncher', 'battle.net',
+      'eadesktop', 'eabackgroundservice', 'ubisoftconnect', 'upc.exe',
+      'overwolf', 'galaxyclient', 'riotclient',
+    ]);
+    const isCloud = (s) => hasAny(s, ['onedrive', 'dropbox', 'googledrivefs']);
+    const isVoice = (s) => hasAny(s, ['discord', 'obs64', 'obs32', 'streamlabs', 'nvidia broadcast', 'teamspeak']);
+    const isDefender = (s) => hasAny(s, ['msmpeng', 'mpcmdrun', 'nissrv', 'securityhealth']);
+    const isUpdate = (s) => hasAny(s, ['tiworker', 'trustedinstaller', 'wuauclt', 'usoclient', 'musnotifyicon', 'mousocoreworker', 'sedlauncher']);
+    const isSearch = (s) => hasAny(s, ['searchindexer', 'searchhost', 'searchapp']);
+    const isSys = (s) => hasAny(s, ['svchost', 'wmiprvse', 'system', 'ntoskrnl', 'dwm', 'audiodg', 'runtimebroker', 'compattelrunner', 'csrss', 'lsass', 'services']);
+
+    if (isRam) {
+      return {
+        tone: 'warn',
+        cooldownMin,
+        why: t('anom_d_ram_why', { app: primName || 'Windows', mb: primMb, pct: peakPct }),
+        steps: [t('anom_d_ram_s1'), t('anom_d_ram_s2')],
+        primaryAction: { action: 'trim_ram', exclude_app: fgApp, label: t('anom_btn_trim_ram') },
+        snoozeTarget: primName,
+      };
+    }
+
+    if (inGame && bgName) {
+      const bgRow = rows.find((r) => r.name && r.name.toLowerCase() === bgName.toLowerCase());
+      const bgProt = Boolean(bgRow?.protected) || isDefender(bgName.toLowerCase()) || isSys(bgName.toLowerCase());
+      const gameLabel = fgApp || primName || 'Game';
+      return {
+        tone: 'bad',
+        cooldownMin,
+        why: t('anom_d_game_bg_why', { bg: bgName, bgPct, app: gameLabel }),
+        steps: [t('anom_d_game_bg_s1', { bg: bgName, app: gameLabel }), t('anom_d_game_bg_s2', { bg: bgName })],
+        primaryAction: bgProt
+          ? { action: 'throttle_all_bg', exclude_app: gameLabel, label: t('anom_btn_lighten_bg', { app: gameLabel }) }
+          : { action: 'throttle_proc', process_name: bgName, label: t('anom_btn_throttle_proc', { name: bgName }) },
+        snoozeTarget: bgName,
+      };
+    }
+
+    if (!primName || (primPct < 8 && (!liveTop || liveTop.cpu_pct < 10))) {
+      return {
+        tone: 'ok',
+        cooldownMin,
+        why: t('anom_d_clean_why'),
+        steps: [t('anom_d_clean_s1')],
+        primaryAction: { action: 'throttle_all_bg', exclude_app: fgApp, label: t('anom_btn_ecoqos') },
+        snoozeTarget: primName,
+      };
+    }
+
+    if (inGame || isGameExe(primLow)) {
+      const gameLabel = isGameExe(primLow) ? primName : (fgApp || primName);
+      return {
+        tone: 'ok',
+        cooldownMin: 45,
+        why: t('anom_d_game_why', { app: gameLabel, pct: primPct }),
+        steps: [t('anom_d_game_s1', { app: gameLabel }), t('anom_d_game_s2')],
+        primaryAction: { action: 'throttle_all_bg', exclude_app: gameLabel, label: t('anom_btn_lighten_bg', { app: gameLabel }) },
+        snoozeTarget: gameLabel,
+      };
+    }
+
+    if (isDefender(primLow)) {
+      return { tone: 'warn', cooldownMin, why: t('anom_d_defender_why', { app: primName, pct: primPct }), steps: [t('anom_d_defender_s1')], primaryAction: null, snoozeTarget: primName };
+    }
+    if (isUpdate(primLow)) {
+      return { tone: 'warn', cooldownMin, why: t('anom_d_update_why', { app: primName, pct: primPct }), steps: [t('anom_d_update_s1')], primaryAction: null, snoozeTarget: primName };
+    }
+    if (isSearch(primLow)) {
+      const canThrottle = !primLow.startsWith('searchindexer');
+      return {
+        tone: 'warn',
+        cooldownMin,
+        why: t('anom_d_search_why', { app: primName, pct: primPct }),
+        steps: [t('anom_d_search_s1')],
+        primaryAction: canThrottle ? { action: 'throttle_proc', process_name: primName, label: t('anom_btn_throttle_proc', { name: primName }) } : null,
+        snoozeTarget: primName,
+      };
+    }
+    if (isBrowser(primLow)) {
+      return {
+        tone: 'warn',
+        cooldownMin,
+        why: t('anom_d_browser_why', { app: primName, pct: primPct }),
+        steps: [t('anom_d_browser_s1', { app: primName }), t('anom_d_browser_s2')],
+        primaryAction: { action: 'throttle_proc', process_name: primName, label: t('anom_btn_throttle_proc', { name: primName }) },
+        snoozeTarget: primName,
+      };
+    }
+    if (isLauncher(primLow)) {
+      return {
+        tone: 'warn',
+        cooldownMin,
+        why: t('anom_d_launcher_why', { app: primName, pct: primPct }),
+        steps: [t('anom_d_launcher_s1', { app: primName }), t('anom_d_launcher_s2')],
+        primaryAction: { action: 'throttle_proc', process_name: primName, label: t('anom_btn_throttle_proc', { name: primName }) },
+        snoozeTarget: primName,
+      };
+    }
+    if (isCloud(primLow)) {
+      return {
+        tone: 'warn',
+        cooldownMin,
+        why: t('anom_d_cloud_why', { app: primName, pct: primPct }),
+        steps: [t('anom_d_cloud_s1', { app: primName })],
+        primaryAction: { action: 'throttle_proc', process_name: primName, label: t('anom_btn_throttle_proc', { name: primName }) },
+        snoozeTarget: primName,
+      };
+    }
+    if (isVoice(primLow)) {
+      return { tone: 'warn', cooldownMin, why: t('anom_d_voice_why', { app: primName, pct: primPct }), steps: [t('anom_d_voice_s1', { app: primName })], primaryAction: null, snoozeTarget: primName };
+    }
+    if (isHeavyExe(primLow)) {
+      return {
+        tone: 'ok',
+        cooldownMin: 30,
+        why: t('anom_d_heavy_why', { app: primName, pct: primPct }),
+        steps: [t('anom_d_heavy_s1', { app: primName })],
+        primaryAction: { action: 'throttle_all_bg', exclude_app: primName, label: t('anom_btn_lighten_bg', { app: primName }) },
+        snoozeTarget: primName,
+      };
+    }
+    if (isSys(primLow) || prim?.protected) {
+      return { tone: 'warn', cooldownMin, why: t('anom_d_sys_why', { app: primName, pct: primPct }), steps: [t('anom_d_sys_s1')], primaryAction: null, snoozeTarget: primName };
+    }
+    return {
+      tone: 'bad',
+      cooldownMin,
+      why: t('anom_d_app_why', { app: primName, pct: primPct }),
+      steps: [t('anom_d_app_s1', { app: primName }), t('anom_d_app_s2', { app: primName })],
+      primaryAction: { action: 'throttle_proc', process_name: primName, label: t('anom_btn_throttle_proc', { name: primName }) },
+      snoozeTarget: primName,
+    };
+  }
+
   async function openAnomalyInspectModal(alertObj) {
     const dlg = $('aiModal');
     if (!dlg) return;
@@ -4007,98 +4441,202 @@
     $('aiModalScore').textContent = alertObj.metric_badge || '—';
     $('aiModalRunBtn').classList.add('hidden');
 
+    const captured = Array.isArray(alertObj.culprits) ? alertObj.culprits : [];
+    const throttledSet = new Set();
+    let liveRows = null;
+    let bannerState = null;
+
+    const markThrottled = (rows) => {
+      if (!Array.isArray(rows)) return;
+      rows.forEach((r) => { if (r.throttled && r.name) throttledSet.add(r.name.toLowerCase()); });
+    };
+    markThrottled(captured);
+
     const renderProcRows = (rows, focusRam) => {
       if (!rows || !rows.length) return `<div class="muted sm">${esc(t('anom_no_culprits'))}</div>`;
-      return `<div class="clean-list">${rows.slice(0, 5).map((p) => {
+      return `<div class="clean-list">${rows.slice(0, 6).map((p) => {
         const cpuTxt = state.lang === 'tr' ? `CPU %${p.cpu_pct}` : `CPU ${p.cpu_pct}%`;
         const ramTxt = `${Math.round(p.ram_mb || 0)} MB`;
         const primary = focusRam ? ramTxt : cpuTxt;
         const secondary = focusRam ? cpuTxt : ramTxt;
         const badgeCls = (!focusRam && p.cpu_pct >= 30) || (focusRam && p.ram_mb >= 1500) ? 'bad' : (!focusRam && p.cpu_pct >= 12) ? 'warn' : 'blue';
+        const isThrot = Boolean(p.throttled) || throttledSet.has(String(p.name || '').toLowerCase());
+        let ctrlHtml = '';
+        if (!focusRam) {
+          if (p.protected) {
+            ctrlHtml = `<span class="anom-row-chip">${esc(t('anom_tag_protected'))}</span>`;
+          } else if (isThrot) {
+            ctrlHtml = `<span class="anom-row-chip is-done">${esc(t('anom_tag_throttled'))}</span>`;
+          } else if (p.cpu_pct >= 2) {
+            ctrlHtml = `<button type="button" class="btn-secondary anom-row-btn" data-throttle-proc="${esc(p.name)}">${esc(t('anom_btn_throttle'))}</button>`;
+          }
+        }
         return `
-          <div class="list-row" style="padding:7px 10px;">
+          <div class="list-row" style="padding:7px 10px;gap:8px;">
             <div class="row-title" style="flex:1;min-width:0;">
               <strong>${esc(p.name)}</strong>
               ${p.count > 1 ? `<span class="muted sm">×${p.count}</span>` : ''}
               <span class="muted sm">• ${esc(secondary)}</span>
             </div>
+            ${ctrlHtml}
             <span class="badge-pill ${badgeCls}">${esc(primary)}</span>
           </div>`;
       }).join('')}</div>`;
     };
 
-    const captured = Array.isArray(alertObj.culprits) ? alertObj.culprits : [];
-    const tips = isRam
-      ? [t('anom_ram_tip_1'), t('anom_ram_tip_2')]
-      : [t('anom_cpu_tip_1'), t('anom_cpu_tip_2'), t('anom_cpu_tip_3')];
-
-    const renderBody = (liveHtml) => `
-      <div class="stack-md">
-        <div class="info-block">
-          <strong>${esc(t('anom_captured_title'))}</strong>
-          ${renderProcRows(captured, isRam)}
-        </div>
-        <div class="info-block">
-          <strong>${esc(isRam ? t('anom_live_ram_title') : t('anom_live_cpu_title'))}</strong>
-          ${liveHtml}
-        </div>
-        <div class="info-block">
-          <strong>${esc(t('anom_solutions_title'))}</strong>
-          <ul class="clean-bullets">${tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-          <div class="row-inline" style="margin-top:8px;">
-            ${!isRam ? `<button type="button" class="btn-primary sm" id="anomEcoQosBtn">${esc(t('anom_btn_ecoqos'))}</button>` : ''}
-            <button type="button" class="${isRam ? 'btn-primary' : 'btn-secondary'} sm" id="anomFixesBtn">${esc(t('anom_btn_fixes'))}</button>
-            <button type="button" class="btn-secondary sm" id="anomBloatBtn">${esc(t('anom_btn_bloat'))}</button>
-            <button type="button" class="btn-secondary sm" id="anomStutterBtn">${esc(t('anom_btn_stutter'))}</button>
-          </div>
-        </div>
-      </div>`;
-
-    const bindActionButtons = () => {
-      const ecoBtn = $('anomEcoQosBtn');
-      if (ecoBtn) {
-        ecoBtn.addEventListener('click', async () => {
-          ecoBtn.disabled = true;
-          try {
-            const res = await api('/api/ecoqos/apply', { method: 'POST', body: { capsule_id: 'cpu_spike_guard' } });
-            if (res.ecoqos) state.ecoqos = res.ecoqos;
-            toast(res.message || t('anom_ecoqos_done'), res.ok ? 'ok' : 'warn');
-          } catch (_) { toast(t('err_request'), 'bad'); }
-          finally { ecoBtn.disabled = false; }
-        });
-      }
-      if ($('anomFixesBtn')) {
-        $('anomFixesBtn').addEventListener('click', () => {
-          dlg.close('');
-          openFixPlanModal();
-        });
-      }
-      if ($('anomBloatBtn')) {
-        $('anomBloatBtn').addEventListener('click', () => {
-          dlg.close('');
-          navigateTo('tools', 'bloat');
-        });
-      }
-      if ($('anomStutterBtn')) {
-        $('anomStutterBtn').addEventListener('click', () => {
-          dlg.close('');
-          navigateTo('tools', 'stutter');
-        });
+    const runFixAction = async (payload, triggerBtn) => {
+      if (triggerBtn) triggerBtn.disabled = true;
+      try {
+        const res = await api('/api/anomalies/fix', { method: 'POST', body: payload });
+        if (res.ecoqos) state.ecoqos = res.ecoqos;
+        let msg = res.message || '';
+        let tone = res.ok ? 'ok' : 'warn';
+        let canRevert = false;
+        if (payload.action === 'throttle_proc') {
+          if (res.ok) {
+            throttledSet.add(String(payload.process_name || '').toLowerCase());
+            msg = t('anom_fix_throttled_ok', { name: payload.process_name, n: res.count || 1 });
+            canRevert = true;
+          } else if (res.protected) {
+            msg = t('anom_fix_protected', { name: payload.process_name });
+          } else {
+            msg = t('anom_fix_throttled_fail', { name: payload.process_name });
+          }
+        } else if (payload.action === 'throttle_all_bg') {
+          if (res.ok) {
+            msg = res.message || t('anom_ecoqos_done');
+            canRevert = true;
+          } else {
+            msg = t('anom_fix_bg_none');
+          }
+        } else if (payload.action === 'trim_ram') {
+          msg = res.ok
+            ? t('anom_fix_ram_ok', { n: res.count || 0, mb: Math.round(res.freed_mb || 0) })
+            : t('anom_fix_ram_none');
+        } else if (payload.action === 'revert_ecoqos') {
+          throttledSet.clear();
+          msg = t('anom_fix_reverted', { n: res.count || 0 });
+          tone = 'ok';
+        }
+        bannerState = { msg, tone, canRevert };
+        toast(msg, tone);
+        renderAll();
+        if (res.ok) {
+          setTimeout(async () => {
+            if (!dlg.open) return;
+            try {
+              const live = await api('/api/tools/live-processes');
+              liveRows = isRam ? (live.top_ram || []) : (live.top_cpu || []);
+              markThrottled(liveRows);
+              renderAll();
+            } catch (_) {}
+          }, 800);
+        }
+      } catch (_) {
+        toast(t('err_request'), 'bad');
+        if (triggerBtn) triggerBtn.disabled = false;
       }
     };
 
-    $('aiModalStream').innerHTML = renderBody(`<div class="muted sm">${esc(t('loading'))}</div>`);
-    bindActionButtons();
+    const renderAll = () => {
+      const diag = diagnoseAnomaly(alertObj, captured, liveRows);
+      const liveHtml = liveRows === null
+        ? `<div class="muted sm">${esc(t('loading'))}</div>`
+        : renderProcRows(liveRows, isRam);
+      const bannerHtml = bannerState ? `
+        <div class="anom-fix-banner is-${bannerState.tone}">
+          <span>${esc(bannerState.msg)}</span>
+          ${bannerState.canRevert ? `<button type="button" class="btn-ghost sm" id="anomRevertBtn">${esc(t('anom_btn_revert_eco'))}</button>` : ''}
+        </div>` : '';
+      const primActHtml = diag.primaryAction
+        ? `<button type="button" class="btn-primary sm" id="anomPrimaryFixBtn">${esc(diag.primaryAction.label)}</button>`
+        : '';
+      const showSecBg = !isRam && (!diag.primaryAction || diag.primaryAction.action === 'throttle_proc');
+      const secBgHtml = showSecBg
+        ? `<button type="button" class="btn-secondary sm" id="anomEcoQosBtn">${esc(t('anom_btn_ecoqos'))}</button>`
+        : '';
+
+      $('aiModalStream').innerHTML = `
+        <div class="stack-md">
+          ${bannerHtml}
+          <div class="info-block anom-diag-card is-${diag.tone}">
+            <div class="row-title" style="justify-content:space-between;gap:8px;">
+              <strong>${esc(t('anom_diag_title'))}</strong>
+              <span class="anom-cooldown-note">${esc(t('anom_cooldown_note', { min: diag.cooldownMin }))}</span>
+            </div>
+            <div style="margin-top:6px;line-height:1.45;">${esc(diag.why)}</div>
+            <ul class="clean-bullets" style="margin-top:6px;">${diag.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+            <div class="row-inline" style="margin-top:10px;flex-wrap:wrap;gap:6px;">
+              ${primActHtml}
+              ${secBgHtml}
+              <button type="button" class="btn-secondary sm" id="anomSnoozeBtn">${esc(t('anom_btn_snooze'))}</button>
+              <button type="button" class="btn-ghost sm" id="anomStartupBtn">${esc(t('anom_btn_startup'))}</button>
+              <button type="button" class="btn-ghost sm" id="anomStutterBtn">${esc(t('anom_btn_stutter'))}</button>
+            </div>
+          </div>
+          <div class="info-block">
+            <strong>${esc(t('anom_captured_title'))}</strong>
+            ${renderProcRows(captured, isRam)}
+          </div>
+          <div class="info-block">
+            <strong>${esc(isRam ? t('anom_live_ram_title') : t('anom_live_cpu_title'))}</strong>
+            ${liveHtml}
+          </div>
+        </div>`;
+
+      const pBtn = $('anomPrimaryFixBtn');
+      if (pBtn && diag.primaryAction) {
+        pBtn.addEventListener('click', () => runFixAction(diag.primaryAction, pBtn));
+      }
+      const ecoBtn = $('anomEcoQosBtn');
+      if (ecoBtn) {
+        ecoBtn.addEventListener('click', () => runFixAction({ action: 'throttle_all_bg', exclude_app: alertObj.foreground_app || '' }, ecoBtn));
+      }
+      const revBtn = $('anomRevertBtn');
+      if (revBtn) {
+        revBtn.addEventListener('click', () => runFixAction({ action: 'revert_ecoqos' }, revBtn));
+      }
+      const snzBtn = $('anomSnoozeBtn');
+      if (snzBtn) {
+        snzBtn.addEventListener('click', async () => {
+          snzBtn.disabled = true;
+          try {
+            const target = diag.snoozeTarget || alertObj.primary_culprit || 'CPU';
+            const res = await api('/api/anomalies/snooze', {
+              method: 'POST',
+              body: { kind: alertObj.kind || 'cpu_spike', culprit: diag.snoozeTarget || '', minutes: 60, alert_id: alertObj.alert_id || '' },
+            });
+            if (Array.isArray(res.anomalies)) { state.anomalies = res.anomalies; renderAnomalies(); }
+            toast(t('anom_snoozed_toast', { target, min: 60 }), 'ok');
+            dlg.close('');
+          } catch (_) {
+            toast(t('err_request'), 'bad');
+            snzBtn.disabled = false;
+          }
+        });
+      }
+      $('aiModalStream').querySelectorAll('[data-throttle-proc]').forEach((btn) => {
+        btn.addEventListener('click', () => runFixAction({ action: 'throttle_proc', process_name: btn.dataset.throttleProc }, btn));
+      });
+      if ($('anomStartupBtn')) {
+        $('anomStartupBtn').addEventListener('click', () => { dlg.close(''); navigateTo('tools', 'startup'); });
+      }
+      if ($('anomStutterBtn')) {
+        $('anomStutterBtn').addEventListener('click', () => { dlg.close(''); navigateTo('tools', 'stutter'); });
+      }
+    };
+
+    renderAll();
     showModalSafe(dlg);
 
     try {
       const live = await api('/api/tools/live-processes');
-      const liveRows = isRam ? (live.top_ram || []) : (live.top_cpu || []);
-      $('aiModalStream').innerHTML = renderBody(renderProcRows(liveRows, isRam));
-      bindActionButtons();
+      liveRows = isRam ? (live.top_ram || []) : (live.top_cpu || []);
+      markThrottled(liveRows);
+      renderAll();
     } catch (_) {
-      $('aiModalStream').innerHTML = renderBody(`<div class="muted sm">${esc(t('err_request'))}</div>`);
-      bindActionButtons();
+      liveRows = [];
+      renderAll();
     }
   }
 
@@ -6087,9 +6625,10 @@
     } catch (_) {}
     const latest = (state.anomalies || [])[0];
     if (latest) {
-      openAnomalyInspectModal(latest);
+      if (latest.action_hint) handleActionKind(latest.action_hint, latest);
+      else openAnomalyInspectModal(latest);
     } else {
-      navigateTo('tools', 'bloat');
+      navigateTo('tools', 'stutter');
     }
   };
 

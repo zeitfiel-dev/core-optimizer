@@ -86,6 +86,21 @@ const PROTECTED_PREFIXES: &[&str] = &[
     "lsass",
     "services",
     "winlogon",
+    "wininit",
+    "smss",
+    "lsaiso",
+    "registry",
+    "ntoskrnl",
+    "memcompression",
+    "fontdrvhost",
+    "sihost",
+    "ctfmon",
+    "tiworker",
+    "trustedinstaller",
+    "mpcmdrun",
+    "nissrv",
+    "securityhealth",
+    "searchindexer",
     "system",
 ];
 
@@ -150,6 +165,22 @@ fn runtime_lock() -> &'static Mutex<EcoQosRuntime> {
             records: Vec::new(),
         })
     })
+}
+
+pub fn is_process_currently_throttled(proc_name: &str) -> bool {
+    let low = proc_name.trim().to_ascii_lowercase();
+    if low.is_empty() {
+        return false;
+    }
+    runtime_lock()
+        .lock()
+        .map(|g| {
+            g.active
+                && g.records
+                    .iter()
+                    .any(|r| r.name.eq_ignore_ascii_case(&low))
+        })
+        .unwrap_or(false)
 }
 
 pub fn is_protected_process(proc_name: &str, trigger_app: &str) -> bool {
@@ -414,10 +445,16 @@ pub fn apply_ecoqos_for_capsule(
     let now_str = Local::now().format("%H:%M:%S").to_string();
     {
         let mut g = runtime_lock().lock().unwrap_or_else(|e| e.into_inner());
-        g.active = !applied.is_empty();
-        g.capsule_id = capsule_id.to_string();
+        for rec in &applied {
+            if !g.records.iter().any(|r| r.pid == rec.pid) {
+                g.records.push(rec.clone());
+            }
+        }
+        g.active = !g.records.is_empty();
+        if g.capsule_id.is_empty() || capsule_id != "manual" {
+            g.capsule_id = capsule_id.to_string();
+        }
         g.applied_at = now_str;
-        g.records = applied.clone();
     }
 
     let (groups, _) = summarize_groups(&applied);
@@ -449,6 +486,87 @@ pub fn apply_ecoqos_for_capsule(
         )
     };
     (applied, summary)
+}
+
+/// Applies Windows EcoQoS (Efficiency Mode) + BelowNormal priority to a single named process
+/// (all running PIDs), strictly refusing protected Windows, anti-cheat, audio, and game processes.
+/// Returns `(throttled_pid_count, was_protected, localized_message)`.
+pub fn apply_ecoqos_to_process_name(proc_name: &str) -> (usize, bool, String) {
+    let clean = proc_name.trim();
+    if clean.is_empty() {
+        return (
+            0,
+            true,
+            tr_en("Geçersiz işlem adı.", "Invalid process name.").to_string(),
+        );
+    }
+    let is_game = crate::capsules::match_process_to_capsule(clean, &[])
+        == Some(crate::capsules::CAPSULE_GAMING);
+    if is_protected_process(clean, "") || is_game {
+        return (
+            0,
+            true,
+            tr_en_string(
+                format!("{clean} korumalı bir oyun veya sistem işlemidir; güvenliğiniz için kısıtlanmadı."),
+                format!("{clean} is a protected game or system process and was not throttled."),
+            ),
+        );
+    }
+
+    let target_low = clean.to_ascii_lowercase();
+    let my_pid = std::process::id();
+    let mut sys = System::new();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+
+    let mut applied = Vec::new();
+    for (pid, proc_info) in sys.processes() {
+        let pid_u32 = pid.as_u32();
+        if pid_u32 <= 4 || pid_u32 == my_pid {
+            continue;
+        }
+        let pname = proc_info.name().to_string_lossy().to_string();
+        if pname.to_ascii_lowercase() != target_low {
+            continue;
+        }
+        if let Some(orig_prio) = apply_ecoqos_to_pid(pid_u32) {
+            applied.push(ThrottledProcRecord {
+                pid: pid_u32,
+                name: pname,
+                group: "targeted".to_string(),
+                orig_priority: orig_prio,
+                ram_mb: (proc_info.memory() as f64 / (1024.0 * 1024.0) * 10.0).round() / 10.0,
+            });
+        }
+    }
+
+    if !applied.is_empty() {
+        let now_str = Local::now().format("%H:%M:%S").to_string();
+        let mut g = runtime_lock().lock().unwrap_or_else(|e| e.into_inner());
+        for rec in &applied {
+            if !g.records.iter().any(|r| r.pid == rec.pid) {
+                g.records.push(rec.clone());
+            }
+        }
+        g.active = true;
+        if g.capsule_id.is_empty() {
+            g.capsule_id = "anomaly_fix".to_string();
+        }
+        g.applied_at = now_str;
+    }
+
+    let cnt = applied.len();
+    let msg = if cnt > 0 {
+        tr_en_string(
+            format!("{clean} ({cnt} örnek) Verimlilik Moduna alındı — tek tıkla geri alınabilir."),
+            format!("Placed {clean} ({cnt} instance(s)) in Efficiency Mode — 1-click reversible."),
+        )
+    } else {
+        tr_en_string(
+            format!("{clean} şu anda çalışmıyor veya yönetici izni gerektiriyor."),
+            format!("{clean} is no longer running or requires administrator privileges."),
+        )
+    };
+    (cnt, false, msg)
 }
 
 pub fn serialize_ecoqos_backup(records: &[ThrottledProcRecord]) -> Value {
@@ -534,5 +652,14 @@ mod tests {
             classify_ecoqos_candidate("OneDrive.exe", true, ""),
             Some("helper")
         );
+    }
+
+    #[test]
+    fn targeted_throttle_refuses_games_and_core_system() {
+        for name in ["cs2.exe", "r5apex.exe", "MsMpEng.exe", "TiWorker.exe", "TrustedInstaller.exe", "svchost.exe"] {
+            let (cnt, prot, _) = apply_ecoqos_to_process_name(name);
+            assert_eq!(cnt, 0, "expected 0 throttled for {name}");
+            assert!(prot, "expected protected=true for {name}");
+        }
     }
 }
