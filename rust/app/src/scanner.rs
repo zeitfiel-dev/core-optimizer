@@ -231,9 +231,13 @@ pub struct SystemIntegrityReport {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DriverInfo {
     pub device_name: String,
+    #[serde(default)]
+    pub model: String,
     pub category: String,
     pub provider: String,
     pub version: String,
+    #[serde(default)]
+    pub display_version: String,
     pub driver_date: String,
     pub age_days: i64,
     pub age_label: String,
@@ -243,6 +247,28 @@ pub struct DriverInfo {
     pub official_label: String,
     pub official_hint: String,
     pub status_label: String,
+    #[serde(default)]
+    pub inf_name: String,
+    #[serde(default)]
+    pub hardware_id: String,
+    #[serde(default, skip_serializing)]
+    pub compat_id: String,
+    #[serde(default, skip_serializing)]
+    pub device_class: String,
+    #[serde(default)]
+    pub latest_version: String,
+    #[serde(default)]
+    pub latest_model: String,
+    #[serde(default)]
+    pub latest_date: String,
+    #[serde(default)]
+    pub latest_title: String,
+    #[serde(default = "default_update_unchecked")]
+    pub update_status: String,
+}
+
+fn default_update_unchecked() -> String {
+    "unchecked".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -253,6 +279,14 @@ pub struct DriverScanReport {
     pub uptodate_count: usize,
     pub total_count: usize,
     pub scan_warning: String,
+    #[serde(default)]
+    pub wu_checked: bool,
+    #[serde(default)]
+    pub wu_checked_at: String,
+    #[serde(default)]
+    pub wu_updates_found: usize,
+    #[serde(default)]
+    pub wu_note: String,
 }
 
 fn system_drive() -> String {
@@ -3747,43 +3781,80 @@ pub fn resolve_official_driver_source(
     )
 }
 
+fn empty_driver_report(scan_warning: String) -> DriverScanReport {
+    DriverScanReport {
+        drivers: Vec::new(),
+        outdated_count: 0,
+        check_count: 0,
+        uptodate_count: 0,
+        total_count: 0,
+        scan_warning,
+        wu_checked: false,
+        wu_checked_at: String::new(),
+        wu_updates_found: 0,
+        wu_note: String::new(),
+    }
+}
+
+/// Converts WDDM 4-part NVIDIA display driver versions (e.g. `32.0.16.2140`) into the
+/// familiar short version (`621.40 (32.0.16.2140)`), returning `version` unchanged otherwise.
+fn format_readable_driver_version(
+    provider: &str,
+    device_name: &str,
+    dev_class: &str,
+    version: &str,
+) -> String {
+    let v = version.trim();
+    if v.is_empty() {
+        return String::new();
+    }
+    let is_nv = provider.to_ascii_lowercase().contains("nvidia")
+        || device_name.to_ascii_lowercase().contains("nvidia");
+    if is_nv && dev_class.eq_ignore_ascii_case("DISPLAY") {
+        let parts: Vec<&str> = v.split('.').collect();
+        if parts.len() == 4
+            && parts[3].len() == 4
+            && parts[2].chars().all(|c| c.is_ascii_digit())
+            && parts[3].chars().all(|c| c.is_ascii_digit())
+            && parts[2].parse::<u32>().unwrap_or(0) >= 10
+        {
+            let tail = format!("{}{}", parts[2], parts[3]);
+            if tail.len() >= 5 {
+                let last5 = &tail[tail.len() - 5..];
+                return format!("{}.{} ({v})", &last5[0..3], &last5[3..5]);
+            }
+        }
+    }
+    v.to_string()
+}
+
 pub fn run_driver_scan(motherboard: &str) -> DriverScanReport {
     if !cfg!(windows) {
-        return DriverScanReport {
-            drivers: Vec::new(),
-            outdated_count: 0,
-            check_count: 0,
-            uptodate_count: 0,
-            total_count: 0,
-            scan_warning: tr_en(
+        return empty_driver_report(
+            tr_en(
                 "Sürücü taraması yalnızca Windows'ta desteklenir.",
                 "Driver scan is only supported on Windows.",
             )
             .into(),
-        };
+        );
     }
 
     let ps = concat!(
+        "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ",
         "Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue | ",
         "Where-Object { $_.DeviceName -and $_.DriverDate } | ",
-        "Select-Object DeviceName, DeviceClass, DriverVersion, ",
+        "Select-Object DeviceName, FriendlyName, DeviceClass, DriverVersion, InfName, ",
+        "@{N='HardwareId';E={$_.HardWareID}}, @{N='CompatId';E={$_.CompatID}}, ",
         "@{N='DriverDateIso';E={$_.DriverDate.ToString('yyyy-MM-dd')}}, Manufacturer, DriverProviderName | ",
         "ConvertTo-Json -Compress"
     );
     let (ok, out, err) = run_hidden_output(&["powershell", "-NoProfile", "-Command", ps], 20.0);
     if !ok || out.is_empty() {
-        return DriverScanReport {
-            drivers: Vec::new(),
-            outdated_count: 0,
-            check_count: 0,
-            uptodate_count: 0,
-            total_count: 0,
-            scan_warning: if err.is_empty() {
-                tr_en("Sürücü listesi okunamadı.", "Could not read driver list.").into()
-            } else {
-                err
-            },
-        };
+        return empty_driver_report(if err.is_empty() {
+            tr_en("Sürücü listesi okunamadı.", "Could not read driver list.").into()
+        } else {
+            err
+        });
     }
 
     let rows: Vec<Value> = match serde_json::from_str::<Value>(&out) {
@@ -3858,11 +3929,11 @@ pub fn run_driver_scan(motherboard: &str) -> DriverScanReport {
             .map(|d| (today - d).num_days().max(0))
             .unwrap_or(0);
         let (status, status_label) = if age_days >= 730 {
-            ("Eski", tr_en("Eski", "Outdated"))
+            ("outdated", tr_en("Eski", "Outdated"))
         } else if age_days >= 365 {
-            ("Kontrol", tr_en("Kontrol", "Check"))
+            ("check", tr_en("Kontrol", "Check"))
         } else {
-            ("Güncel", tr_en("Güncel", "Up to Date"))
+            ("uptodate", tr_en("Güncel", "Up to Date"))
         };
         let age_label = if age_days < 30 {
             let d = age_days.max(1);
@@ -3900,11 +3971,45 @@ pub fn run_driver_scan(motherboard: &str) -> DriverScanReport {
         let (official_url, official_label, official_hint) =
             resolve_official_driver_source(&provider, &dev_name, &cat_label, motherboard);
 
+        let friendly = r
+            .get("FriendlyName")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let model = if !friendly.is_empty() {
+            friendly
+        } else {
+            dev_name.clone()
+        };
+        let inf_name = r
+            .get("InfName")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let hardware_id = r
+            .get("HardwareId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let compat_id = r
+            .get("CompatId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let display_version =
+            format_readable_driver_version(&provider, &dev_name, &dev_class, &version);
+
         drivers.push(DriverInfo {
             device_name: dev_name,
+            model,
             category: cat_label,
             provider,
             version,
+            display_version,
             driver_date: date_iso,
             age_days,
             age_label,
@@ -3914,33 +4019,20 @@ pub fn run_driver_scan(motherboard: &str) -> DriverScanReport {
             official_label,
             official_hint,
             status_label: status_label.into(),
+            inf_name,
+            hardware_id,
+            compat_id,
+            device_class: dev_class,
+            latest_version: String::new(),
+            latest_model: String::new(),
+            latest_date: String::new(),
+            latest_title: String::new(),
+            update_status: "unchecked".into(),
         });
     }
 
-    drivers.sort_by(|a, b| {
-        let ord = |s: &str| match s {
-            "Eski" => 0,
-            "Kontrol" => 1,
-            _ => 2,
-        };
-        (
-            ord(&a.status),
-            a.priority,
-            std::cmp::Reverse(a.age_days),
-            a.device_name.to_ascii_lowercase(),
-        )
-            .cmp(&(
-                ord(&b.status),
-                b.priority,
-                std::cmp::Reverse(b.age_days),
-                b.device_name.to_ascii_lowercase(),
-            ))
-    });
-
-    let outdated_count = drivers.iter().filter(|d| d.status == "Eski").count();
-    let check_count = drivers.iter().filter(|d| d.status == "Kontrol").count();
-    let uptodate_count = drivers.iter().filter(|d| d.status == "Güncel").count();
-    let total_count = drivers.len();
+    sort_and_recount_drivers(&mut drivers);
+    let (outdated_count, check_count, uptodate_count, total_count) = count_driver_states(&drivers);
 
     DriverScanReport {
         drivers,
@@ -3949,7 +4041,302 @@ pub fn run_driver_scan(motherboard: &str) -> DriverScanReport {
         uptodate_count,
         total_count,
         scan_warning: String::new(),
+        wu_checked: false,
+        wu_checked_at: String::new(),
+        wu_updates_found: 0,
+        wu_note: String::new(),
     }
+}
+
+fn sort_and_recount_drivers(drivers: &mut [DriverInfo]) {
+    drivers.sort_by(|a, b| {
+        let wu_ord = |u: &str| if u == "available" { 0 } else { 1 };
+        let st_ord = |s: &str| match s {
+            "outdated" | "Eski" => 0,
+            "check" | "Kontrol" => 1,
+            _ => 2,
+        };
+        (
+            wu_ord(&a.update_status),
+            st_ord(&a.status),
+            a.priority,
+            std::cmp::Reverse(a.age_days),
+            a.device_name.to_ascii_lowercase(),
+        )
+            .cmp(&(
+                wu_ord(&b.update_status),
+                st_ord(&b.status),
+                b.priority,
+                std::cmp::Reverse(b.age_days),
+                b.device_name.to_ascii_lowercase(),
+            ))
+    });
+}
+
+fn count_driver_states(drivers: &[DriverInfo]) -> (usize, usize, usize, usize) {
+    let outdated = drivers
+        .iter()
+        .filter(|d| d.status == "outdated" || d.update_status == "available")
+        .count();
+    let check = drivers
+        .iter()
+        .filter(|d| d.status == "check" && d.update_status != "available")
+        .count();
+    let ok = drivers
+        .iter()
+        .filter(|d| d.status == "uptodate" && d.update_status != "available")
+        .count();
+    (outdated, check, ok, drivers.len())
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct WuDriverUpdate {
+    #[serde(default, rename = "Title")]
+    title: String,
+    #[serde(default, rename = "DriverModel")]
+    driver_model: String,
+    #[serde(default, rename = "DriverClass")]
+    driver_class: String,
+    #[serde(default, rename = "DriverProvider")]
+    driver_provider: String,
+    #[serde(default, rename = "DriverManufacturer")]
+    driver_manufacturer: String,
+    #[serde(default, rename = "DriverHardwareID")]
+    driver_hardware_id: String,
+    #[serde(default, rename = "DriverVerDate")]
+    driver_ver_date: String,
+}
+
+fn extract_version_from_wu_title(title: &str) -> String {
+    let mut best_4 = String::new();
+    let mut best_3 = String::new();
+    for raw in title.split(|c: char| !c.is_ascii_digit() && c != '.') {
+        let tok = raw.trim_matches('.');
+        if tok.is_empty() || tok.contains("..") {
+            continue;
+        }
+        let segs: Vec<&str> = tok.split('.').collect();
+        if segs.iter().all(|s| !s.is_empty() && s.len() <= 5 && s.chars().all(|c| c.is_ascii_digit()))
+        {
+            if segs.len() == 4 {
+                best_4 = tok.to_string();
+            } else if segs.len() == 3 {
+                best_3 = tok.to_string();
+            }
+        }
+    }
+    if !best_4.is_empty() { best_4 } else { best_3 }
+}
+
+fn hardware_id_matches(installed: &str, wu_id: &str) -> bool {
+    let a = installed.trim().to_ascii_lowercase();
+    let b = wu_id.trim().to_ascii_lowercase();
+    if a.len() < 8 || b.len() < 8 {
+        return false;
+    }
+    if a == b {
+        return true;
+    }
+    let (longer, shorter) = if a.len() >= b.len() { (&a, &b) } else { (&b, &a) };
+    if let Some(rest) = longer.strip_prefix(shorter.as_str()) {
+        return rest.starts_with('&') || rest.starts_with('\\');
+    }
+    false
+}
+
+fn vendor_token(s: &str) -> &'static str {
+    let low = s.to_ascii_lowercase();
+    for v in [
+        "nvidia", "amd", "advanced micro", "intel", "realtek", "qualcomm", "broadcom", "mediatek",
+        "asus", "asustek", "msi", "gigabyte", "logitech", "razer", "corsair", "steelseries",
+        "samsung", "western digital", "crucial", "kingston", "microsoft",
+    ] {
+        if low.contains(v) {
+            return if v == "advanced micro" {
+                "amd"
+            } else if v == "asustek" {
+                "asus"
+            } else {
+                v
+            };
+        }
+    }
+    ""
+}
+
+fn apply_wu_updates(rep: &mut DriverScanReport, updates: &[WuDriverUpdate]) -> usize {
+    let mut matched_count = 0usize;
+    for d in &mut rep.drivers {
+        d.latest_version.clear();
+        d.latest_model.clear();
+        d.latest_date.clear();
+        d.latest_title.clear();
+        d.update_status = "up_to_date".into();
+
+        let hit = updates
+            .iter()
+            .find(|u| {
+                hardware_id_matches(&d.hardware_id, &u.driver_hardware_id)
+                    || hardware_id_matches(&d.compat_id, &u.driver_hardware_id)
+            })
+            .or_else(|| {
+                let d_name = d.device_name.trim().to_ascii_lowercase();
+                let d_model = d.model.trim().to_ascii_lowercase();
+                let d_vend = vendor_token(&format!("{} {}", d.provider, d.device_name));
+                updates.iter().find(|u| {
+                    let um = u.driver_model.trim().to_ascii_lowercase();
+                    if um.is_empty() || (um != d_name && um != d_model) {
+                        return false;
+                    }
+                    let uv = vendor_token(&format!(
+                        "{} {} {}",
+                        u.driver_provider, u.driver_manufacturer, u.title
+                    ));
+                    d_vend.is_empty() || uv.is_empty() || d_vend == uv
+                })
+            });
+
+        if let Some(u) = hit {
+            let raw_ver = extract_version_from_wu_title(&u.title);
+            let cls = if !d.device_class.is_empty() {
+                d.device_class.as_str()
+            } else {
+                u.driver_class.as_str()
+            };
+            let disp = if !raw_ver.is_empty() {
+                format_readable_driver_version(&d.provider, &d.device_name, cls, &raw_ver)
+            } else {
+                String::new()
+            };
+            d.latest_version = disp;
+            d.latest_model = if !u.driver_model.trim().is_empty() {
+                u.driver_model.trim().to_string()
+            } else {
+                u.title.trim().to_string()
+            };
+            d.latest_date = u.driver_ver_date.trim().to_string();
+            d.latest_title = u.title.trim().to_string();
+            d.update_status = "available".into();
+            d.status = "outdated".into();
+            d.status_label = tr_en("Güncelleme Var", "Update Available").into();
+            matched_count += 1;
+        } else if d.age_days >= 365 {
+            // No pending Windows Update; avoid labelling 2+ yr unchanged vendor drivers as broken-red.
+            d.status = "check".into();
+            d.status_label = tr_en("Kontrol", "Check").into();
+        } else {
+            d.status = "uptodate".into();
+            d.status_label = tr_en("Güncel", "Up to Date").into();
+        }
+    }
+    sort_and_recount_drivers(&mut rep.drivers);
+    let (outdated, check, ok, total) = count_driver_states(&rep.drivers);
+    rep.outdated_count = outdated;
+    rep.check_count = check;
+    rep.uptodate_count = ok;
+    rep.total_count = total;
+    rep.wu_checked = true;
+    rep.wu_checked_at = Local::now().format("%H:%M:%S").to_string();
+    rep.wu_updates_found = matched_count;
+    matched_count
+}
+
+/// User-initiated opt-in query against Windows' built-in `Microsoft.Update.Session` COM API
+/// (`IsInstalled=0 and Type='Driver'`). Never runs automatically in the background.
+pub fn check_driver_updates_windows_update(rep: &mut DriverScanReport) -> bool {
+    if !cfg!(windows) {
+        rep.wu_note = tr_en(
+            "Windows Update sorgusu yalnızca Windows'ta desteklenir.",
+            "Windows Update lookup is only supported on Windows.",
+        )
+        .into();
+        return false;
+    }
+
+    let ps = concat!(
+        "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ",
+        "try { ",
+        "$sess = New-Object -ComObject Microsoft.Update.Session; ",
+        "$s = $sess.CreateUpdateSearcher(); ",
+        "$s.Online = $true; ",
+        "$res = $s.Search(\"IsInstalled=0 and Type='Driver'\"); ",
+        "$items = @(); ",
+        "foreach ($u in $res.Updates) { ",
+        "$dt = ''; ",
+        "try { if ($u.DriverVerDate) { $dt = ([datetime]$u.DriverVerDate).ToString('yyyy-MM-dd') } } catch {}; ",
+        "$items += [PSCustomObject]@{ ",
+        "Title=[string]$u.Title; ",
+        "DriverModel=[string]$u.DriverModel; ",
+        "DriverClass=[string]$u.DriverClass; ",
+        "DriverProvider=[string]$u.DriverProvider; ",
+        "DriverManufacturer=[string]$u.DriverManufacturer; ",
+        "DriverHardwareID=[string]$u.DriverHardwareID; ",
+        "DriverVerDate=$dt }; ",
+        "}; ",
+        "@{ ok=$true; items=$items; error='' } | ConvertTo-Json -Compress -Depth 4 ",
+        "} catch { ",
+        "@{ ok=$false; items=@(); error=$_.Exception.Message } | ConvertTo-Json -Compress ",
+        "}"
+    );
+
+    let (ok, out, err) = run_hidden_output(&["powershell", "-NoProfile", "-Command", ps], 55.0);
+    if !ok || out.trim().is_empty() {
+        rep.wu_note = if !err.trim().is_empty() {
+            err.trim().to_string()
+        } else {
+            tr_en(
+                "Windows Update yanıt vermedi (çevrimdışı veya servis kapalı olabilir).",
+                "Windows Update did not respond (offline or service may be disabled).",
+            )
+            .into()
+        };
+        return false;
+    }
+
+    let parsed: Value = match serde_json::from_str(out.trim()) {
+        Ok(v) => v,
+        Err(_) => {
+            rep.wu_note = tr_en(
+                "Windows Update çıktısı okunamadı.",
+                "Could not parse Windows Update response.",
+            )
+            .into();
+            return false;
+        }
+    };
+
+    if !parsed.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+        let msg = parsed
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        rep.wu_note = if !msg.is_empty() {
+            msg.to_string()
+        } else {
+            tr_en(
+                "Windows Update sorgusu başarısız oldu.",
+                "Windows Update query failed.",
+            )
+            .into()
+        };
+        return false;
+    }
+
+    let updates: Vec<WuDriverUpdate> = match parsed.get("items") {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(|v| serde_json::from_value::<WuDriverUpdate>(v.clone()).ok())
+            .collect(),
+        Some(obj @ Value::Object(_)) => serde_json::from_value::<WuDriverUpdate>(obj.clone())
+            .into_iter()
+            .collect(),
+        _ => Vec::new(),
+    };
+
+    rep.wu_note.clear();
+    apply_wu_updates(rep, &updates);
+    true
 }
 
 #[cfg(test)]
@@ -3976,5 +4363,116 @@ mod tests {
         assert!(!is_protected_duplicate_path(Path::new(
             r"C:\Users\user\Downloads\photo.png"
         )));
+    }
+
+    #[test]
+    fn driver_version_and_wu_matching_work() {
+        assert_eq!(
+            format_readable_driver_version(
+                "NVIDIA",
+                "NVIDIA GeForce RTX 3060 Ti",
+                "DISPLAY",
+                "32.0.16.2140"
+            ),
+            "621.40 (32.0.16.2140)"
+        );
+        assert_eq!(
+            format_readable_driver_version("NVIDIA", "NVIDIA High Definition Audio", "MEDIA", "1.4.2.6"),
+            "1.4.2.6"
+        );
+        assert_eq!(
+            extract_version_from_wu_title("NVIDIA - Display - 32.0.16.3010"),
+            "32.0.16.3010"
+        );
+        assert!(hardware_id_matches(
+            r"PCI\VEN_10DE&DEV_2489&SUBSYS_883C1043&REV_A1",
+            r"pci\ven_10de&dev_2489"
+        ));
+        assert!(!hardware_id_matches(
+            r"PCI\VEN_10DE&DEV_2489&SUBSYS_883C1043",
+            r"pci\ven_10de&dev_248"
+        ));
+
+        let mut rep = DriverScanReport {
+            drivers: vec![
+                DriverInfo {
+                    device_name: "NVIDIA GeForce RTX 3060 Ti".into(),
+                    model: "NVIDIA GeForce RTX 3060 Ti".into(),
+                    category: "Graphics (GPU)".into(),
+                    provider: "NVIDIA".into(),
+                    version: "32.0.16.2140".into(),
+                    display_version: "621.40 (32.0.16.2140)".into(),
+                    driver_date: "2026-11-20".into(),
+                    age_days: 28,
+                    age_label: "28d".into(),
+                    status: "uptodate".into(),
+                    priority: 0,
+                    official_url: String::new(),
+                    official_label: String::new(),
+                    official_hint: String::new(),
+                    status_label: "Up to Date".into(),
+                    inf_name: "oem76.inf".into(),
+                    hardware_id: r"PCI\VEN_10DE&DEV_2489&SUBSYS_883C1043&REV_A1".into(),
+                    compat_id: String::new(),
+                    device_class: "DISPLAY".into(),
+                    latest_version: String::new(),
+                    latest_model: String::new(),
+                    latest_date: String::new(),
+                    latest_title: String::new(),
+                    update_status: "unchecked".into(),
+                },
+                DriverInfo {
+                    device_name: "Intel Chipset Device".into(),
+                    model: "Intel Chipset Device".into(),
+                    category: "SYSTEM".into(),
+                    provider: "Intel".into(),
+                    version: "10.1.19.1".into(),
+                    display_version: "10.1.19.1".into(),
+                    driver_date: "2022-01-10".into(),
+                    age_days: 1500,
+                    age_label: "4.1 yr".into(),
+                    status: "outdated".into(),
+                    priority: 1,
+                    official_url: String::new(),
+                    official_label: String::new(),
+                    official_hint: String::new(),
+                    status_label: "Outdated".into(),
+                    inf_name: "oem12.inf".into(),
+                    hardware_id: r"PCI\VEN_8086&DEV_7A23".into(),
+                    compat_id: String::new(),
+                    device_class: "SYSTEM".into(),
+                    latest_version: String::new(),
+                    latest_model: String::new(),
+                    latest_date: String::new(),
+                    latest_title: String::new(),
+                    update_status: "unchecked".into(),
+                },
+            ],
+            outdated_count: 1,
+            check_count: 0,
+            uptodate_count: 1,
+            total_count: 2,
+            scan_warning: String::new(),
+            wu_checked: false,
+            wu_checked_at: String::new(),
+            wu_updates_found: 0,
+            wu_note: String::new(),
+        };
+        let updates = vec![WuDriverUpdate {
+            title: "NVIDIA - Display - 32.0.16.3010".into(),
+            driver_model: "NVIDIA GeForce RTX 3060 Ti".into(),
+            driver_class: "DISPLAY".into(),
+            driver_provider: "NVIDIA".into(),
+            driver_manufacturer: "NVIDIA".into(),
+            driver_hardware_id: r"PCI\VEN_10DE&DEV_2489".into(),
+            driver_ver_date: "2026-12-10".into(),
+        }];
+        let n = apply_wu_updates(&mut rep, &updates);
+        assert_eq!(n, 1);
+        assert_eq!(rep.drivers[0].update_status, "available");
+        assert_eq!(rep.drivers[0].status, "outdated");
+        assert_eq!(rep.drivers[0].latest_version, "630.10 (32.0.16.3010)");
+        assert_eq!(rep.drivers[1].update_status, "up_to_date");
+        assert_eq!(rep.drivers[1].status, "check");
     }
 }

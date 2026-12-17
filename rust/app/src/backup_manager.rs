@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use walkdir::WalkDir;
 
-use crate::i18n::{fmt_thousands, get_lang, tr_en, tr_en_string};
+use crate::i18n::{LANG_EN, fmt_thousands, get_lang, tr_en, tr_en_string};
 use crate::i18n_catalog::localize_history_text;
 use crate::scanner::{DiskCleanupItem, format_bytes};
 use crate::settings_store::get_app_data_dir;
@@ -202,25 +202,42 @@ pub fn create_backup_snapshot(
     let snap_id = format!("snap_{}", unix_ms());
     let created_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
 
-    let snap = BackupSnapshot {
-        snapshot_id: snap_id,
-        created_at,
-        label: label.to_string(),
+    let stored_label = localize_history_text(label, LANG_EN);
+    let stored_changes: Vec<String> = changes_summary
+        .iter()
+        .map(|c| localize_history_text(c, LANG_EN))
+        .collect();
+    let stored_snap = BackupSnapshot {
+        snapshot_id: snap_id.clone(),
+        created_at: created_at.clone(),
+        label: stored_label.clone(),
         capsule_id: capsule_id.to_string(),
-        before_state: state,
-        changes_summary,
+        before_state: state.clone(),
+        changes_summary: stored_changes.clone(),
         reverted: false,
     };
 
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load_raw_store_unlocked();
     if let Some(Value::Array(arr)) = store.get_mut("snapshots")
-        && let Ok(v) = serde_json::to_value(&snap)
+        && let Ok(v) = serde_json::to_value(&stored_snap)
     {
         arr.insert(0, v);
     }
     let _ = save_raw_store_unlocked(&mut store);
-    snap
+    let lang = get_lang();
+    BackupSnapshot {
+        snapshot_id: snap_id,
+        created_at,
+        label: localize_history_text(&stored_label, lang),
+        capsule_id: capsule_id.to_string(),
+        before_state: state,
+        changes_summary: stored_changes
+            .iter()
+            .map(|c| localize_history_text(c, lang))
+            .collect(),
+        reverted: false,
+    }
 }
 
 pub fn update_snapshot_changes(
@@ -228,12 +245,16 @@ pub fn update_snapshot_changes(
     changes_summary: Vec<String>,
     extra_before_state: Option<Map<String, Value>>,
 ) {
+    let stored_changes: Vec<String> = changes_summary
+        .iter()
+        .map(|c| localize_history_text(c, LANG_EN))
+        .collect();
     let _guard = BACKUP_STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut store = load_raw_store_unlocked();
     if let Some(Value::Array(arr)) = store.get_mut("snapshots") {
         for row in arr.iter_mut() {
             if row.get("snapshot_id").and_then(Value::as_str) == Some(snapshot_id) {
-                row["changes_summary"] = json!(changes_summary);
+                row["changes_summary"] = json!(stored_changes);
                 if let Some(extra) = extra_before_state {
                     if let Some(Value::Object(before)) = row.get_mut("before_state") {
                         for (k, v) in extra {
@@ -1113,13 +1134,10 @@ pub fn clean_disk_items_reversible(
     }
 
     let final_label = if !label.is_empty() {
-        label.to_string()
+        localize_history_text(label, LANG_EN)
     } else {
         let n = touched_categories.len();
-        tr_en_string(
-            format!("C: Disk Temizliği ({n} kategori)"),
-            format!("C: Disk Cleanup ({n} categories)"),
-        )
+        format!("C: Disk Cleanup ({n} categories)")
     };
 
     let manifest = json!({
@@ -1161,7 +1179,9 @@ pub fn clean_disk_items_reversible(
     }
     let _ = save_raw_store_unlocked(&mut store);
 
-    (Some(backup), moved_files, freed_bytes, skipped_locked)
+    let mut out_backup = backup;
+    out_backup.label = localize_history_text(&out_backup.label, get_lang());
+    (Some(out_backup), moved_files, freed_bytes, skipped_locked)
 }
 
 pub fn list_disk_cleanup_backups() -> Vec<DiskCleanupBackup> {

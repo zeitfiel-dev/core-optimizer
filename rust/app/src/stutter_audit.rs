@@ -456,8 +456,8 @@ fn classify_event(ev: &RawWinEvent) -> Option<ClassifiedEvent> {
             },
             fix_hint: if is_gamebar {
                 tr_en(
-                    "Oyun Kapsülü ile Xbox Game DVR'ı kapatarak bu arka plan döngüsünü durdurun.",
-                    "Launch Gaming Capsule to disable Xbox Game DVR and stop this background loop.",
+                    "Oyun Modu ile Xbox Game DVR'ı kapatarak bu arka plan döngüsünü durdurun.",
+                    "Switch to Gaming Mode to disable Xbox Game DVR and stop this background loop.",
                 )
                 .into()
             } else {
@@ -473,7 +473,7 @@ fn classify_event(ev: &RawWinEvent) -> Option<ClassifiedEvent> {
                 "open_tool:integrity"
             },
             action_label: if is_gamebar {
-                tr_en("Oyun Kapsülünü Başlat", "Launch Gaming Capsule").into()
+                tr_en("Oyun Modunu Aç", "Open Gaming Mode").into()
             } else {
                 tr_en("Sistem Bütünlüğü", "Check Integrity").into()
             },
@@ -504,12 +504,12 @@ fn classify_event(ev: &RawWinEvent) -> Option<ClassifiedEvent> {
                 ),
             ),
             fix_hint: tr_en(
-                "Bloatware & Disk sekmesinden gereksiz arka plan yardımcılarını gözden geçirin.",
-                "Review unnecessary background helpers in Bloatware & Disk.",
+                "Uygulamalar sekmesinden gereksiz arka plan yardımcılarını gözden geçirin.",
+                "Review unnecessary background helpers in Apps.",
             )
             .into(),
             action_kind: "open_tool:bloat",
-            action_label: tr_en("Bloatware & Servisleri Gör", "Inspect Bloatware").into(),
+            action_label: tr_en("Arka Plan Yükünü Gör", "Inspect Background Load").into(),
             culprit,
             is_noise: false,
         });
@@ -647,8 +647,8 @@ fn collect_live_signals() -> Vec<LiveRiskSignal> {
             .into()
         } else {
             tr_en(
-                "Arka plan CPU yükü yüksek — yoğun uygulamaları veya Kapsül modunu kontrol edin.",
-                "Background CPU load is elevated — check heavy apps or launch a Capsule.",
+                "Arka plan CPU yükü yüksek — yoğun uygulamaları veya Performans Modlarını kontrol edin.",
+                "Background CPU load is elevated — check heavy apps or enable a Performance Mode.",
             )
             .into()
         },
@@ -959,6 +959,131 @@ pub fn analyze_raw_events(
         live_signals,
         incidents,
         noise_summary,
+    }
+}
+
+/// Recomputes score, counts, severity, and localized verdict fields while excluding
+/// already-resolved incidents, keeping `rep.incidents` intact so items can still be reopened.
+pub fn apply_resolved_filter(
+    rep: &mut StutterAuditReport,
+    resolved_keys: &std::collections::HashSet<String>,
+) {
+    if resolved_keys.is_empty() {
+        return;
+    }
+    let active: Vec<&StutterIncident> = rep
+        .incidents
+        .iter()
+        .filter(|inc| {
+            let k = inc.incident_id.trim();
+            !k.is_empty() && !resolved_keys.contains(k)
+        })
+        .collect();
+    if active.len() == rep.incidents.len() {
+        return;
+    }
+
+    let mut score: i64 = 100;
+    let mut crash_penalty: i64 = 0;
+    let mut critical_count = 0usize;
+    let mut warning_count = 0usize;
+
+    for inc in &active {
+        if inc.severity == "critical" {
+            critical_count += 1;
+        } else if inc.severity == "warn" {
+            warning_count += 1;
+        }
+        match inc.category.as_str() {
+            "gpu" => score -= 22,
+            "power" => score -= 25,
+            "disk" => score -= 18,
+            "thermal" => score -= 18,
+            "crash" => {
+                if crash_penalty < 20 {
+                    let add = 8i64.min(20 - crash_penalty);
+                    crash_penalty += add;
+                    score -= add;
+                }
+            }
+            "network" => score -= 6,
+            "service" => score -= if inc.severity == "warn" { 5 } else { 2 },
+            _ => {}
+        }
+    }
+    for sig in &rep.live_signals {
+        if sig.severity == "critical" {
+            score -= 10;
+        } else if sig.severity == "warn" {
+            score -= 6;
+        }
+    }
+
+    rep.stability_score = score.clamp(15, 100);
+    rep.critical_count = critical_count;
+    rep.warning_count = warning_count;
+    rep.overall_severity = if critical_count > 0 || rep.stability_score < 60 {
+        "critical"
+    } else if warning_count > 0 || rep.stability_score < 85 {
+        "warn"
+    } else {
+        "ok"
+    }
+    .into();
+
+    if let Some(top) = active.first() {
+        rep.verdict_title = if rep.overall_severity == "critical" {
+            tr_en_string(
+                format!(
+                    "{} Kritik Takılma / Çökme Suçlusu Tespit Edildi",
+                    critical_count.max(1)
+                ),
+                format!(
+                    "{} Critical Stutter / Crash Culprit(s) Detected",
+                    critical_count.max(1)
+                ),
+            )
+        } else {
+            tr_en_string(
+                format!("{} Olası Takılma / Arka Plan Uyarısı Bulundu", active.len()),
+                format!(
+                    "{} Potential Stutter / Background Warning(s) Found",
+                    active.len()
+                ),
+            )
+        };
+        rep.verdict_subtitle = tr_en_string(
+            format!(
+                "Son {} saatte {} olay incelendi • En öne çıkan: {} (×{} kez, son: {}).",
+                rep.window_hours, rep.total_events_inspected, top.title, top.count, top.last_seen
+            ),
+            format!(
+                "Inspected {} events over the last {}h • Top culprit: {} (×{}, last: {}).",
+                rep.total_events_inspected, rep.window_hours, top.title, top.count, top.last_seen
+            ),
+        );
+        rep.top_culprit_summary = format!("{} — {}", top.title, top.plain_cause);
+    } else {
+        rep.verdict_title = tr_en(
+            "Olay Günlüğü Temiz — Kritik Çökme veya Takılma Yok",
+            "Event Log Clean — No Critical Crashes or Stutters",
+        )
+        .to_string();
+        rep.verdict_subtitle = tr_en_string(
+            format!(
+                "Son {} saatte incelenen {} Windows kaydında GPU sıfırlaması, disk takılması veya kritik çökme tespit edilmedi.",
+                rep.window_hours, rep.total_events_inspected
+            ),
+            format!(
+                "No GPU resets, disk stalls, or critical crashes found across {} Windows logs in the last {}h.",
+                rep.total_events_inspected, rep.window_hours
+            ),
+        );
+        rep.top_culprit_summary = tr_en(
+            "Sistem olay günlüğünde belirgin bir kasma suçlusu görünmüyor.",
+            "No obvious stutter culprit detected in Windows Event Logs.",
+        )
+        .to_string();
     }
 }
 

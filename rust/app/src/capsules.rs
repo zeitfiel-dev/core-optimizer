@@ -968,6 +968,16 @@ fn build_reversible_temp_items(scan_result: Option<&ScanResult>) -> Vec<DiskClea
     }]
 }
 
+pub fn capsule_display_label_en(capsule_id: &str) -> &'static str {
+    match capsule_id {
+        CAPSULE_GAMING => "Gaming Mode",
+        CAPSULE_BALANCED => "Balanced Mode",
+        CAPSULE_WORK | CAPSULE_EDITING | CAPSULE_WORKSTATION => "Work & Creator Mode",
+        CAPSULE_CUSTOM => "Custom Apps Mode",
+        _ => "Balanced Mode",
+    }
+}
+
 pub fn capsule_display_label(capsule_id: &str) -> String {
     match capsule_id {
         CAPSULE_GAMING => tr_en("Oyun Modu", "Gaming Mode"),
@@ -1007,13 +1017,11 @@ pub fn run_capsule_with_selection(
     selected_keys: Option<&HashSet<String>>,
 ) -> CapsuleRunResult {
     let cap_label = capsule_display_label(capsule_id);
+    let cap_label_en = capsule_display_label_en(capsule_id);
     let snap_label = if is_auto_trigger && !trigger_app.is_empty() {
-        tr_en_string(
-            format!("Oto: {cap_label} ({trigger_app})"),
-            format!("Auto: {cap_label} ({trigger_app})"),
-        )
+        format!("Auto: {cap_label_en} ({trigger_app})")
     } else {
-        cap_label.clone()
+        cap_label_en.to_string()
     };
 
     // Power Plan, voltage & fan curves are NEVER touched by Performance Modes.
@@ -1102,10 +1110,18 @@ pub fn run_capsule_with_selection(
             if should_apply("ram_trim") {
                 let (cnt, mb) = trim_idle_background_ram(trigger_app);
                 if cnt > 0 {
-                    changes.push(tr_en_string(
-                        format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb:.0} MB)"),
-                        format!("Background RAM → {cnt} idle helpers trimmed (~{mb:.0} MB)"),
-                    ));
+                    let mb_r = mb.round() as u64;
+                    if mb_r > 0 {
+                        changes.push(tr_en_string(
+                            format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb_r} MB)"),
+                            format!("Background RAM → {cnt} idle helpers trimmed (~{mb_r} MB)"),
+                        ));
+                    } else {
+                        changes.push(tr_en_string(
+                            format!("Arka Plan RAM → {cnt} yardımcı süreç kontrol edildi (zaten hafif)"),
+                            format!("Background RAM → {cnt} idle helpers checked (already lean)"),
+                        ));
+                    }
                 }
             }
             if crate::ecoqos::is_ecoqos_enabled() {
@@ -1203,10 +1219,18 @@ pub fn run_capsule_with_selection(
             if should_apply("ram_trim") {
                 let (cnt, mb) = trim_idle_background_ram(trigger_app);
                 if cnt > 0 {
-                    changes.push(tr_en_string(
-                        format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb:.0} MB)"),
-                        format!("Background RAM → {cnt} idle helpers trimmed (~{mb:.0} MB)"),
-                    ));
+                    let mb_r = mb.round() as u64;
+                    if mb_r > 0 {
+                        changes.push(tr_en_string(
+                            format!("Arka Plan RAM → {cnt} yardımcı süreç rahatlatıldı (~{mb_r} MB)"),
+                            format!("Background RAM → {cnt} idle helpers trimmed (~{mb_r} MB)"),
+                        ));
+                    } else {
+                        changes.push(tr_en_string(
+                            format!("Arka Plan RAM → {cnt} yardımcı süreç kontrol edildi (zaten hafif)"),
+                            format!("Background RAM → {cnt} idle helpers checked (already lean)"),
+                        ));
+                    }
                 }
             }
             if is_auto_trigger && !trigger_app.is_empty() {

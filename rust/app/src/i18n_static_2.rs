@@ -761,10 +761,10 @@ pub fn lookup_part2(en: &str, lang: &str) -> Option<&'static str> {
             "Данные S.M.A.R.T. считаны в реальном времени.",
             "已读取实时 S.M.A.R.T. 遥测数据。",
         ),
-        "Windows health verified • Run as Administrator for temperature/wear SMART counters." => (
-            "Santé Windows vérifiée • Exécutez en administrateur pour la température et l’usure SMART.",
-            "Состояние Windows проверено • Запустите от администратора для датчиков температуры и износа SMART.",
-            "已验证 Windows 磁盘健康状态 • 以管理员身份运行可查看温度与磨损 SMART 计数。",
+        "Windows health verified — Run as Administrator for temperature/wear SMART counters." => (
+            "Santé Windows vérifiée — Exécutez en administrateur pour la température et l’usure SMART.",
+            "Состояние Windows проверено — Запустите от администратора для датчиков температуры и износа SMART.",
+            "已验证 Windows 磁盘健康状态 — 以管理员身份运行可查看温度与磨损 SMART 计数。",
         ),
         "Windows health verified (controller did not expose SMART counters)." => (
             "Santé Windows vérifiée (le contrôleur n’expose pas les compteurs SMART).",
@@ -773,6 +773,8 @@ pub fn lookup_part2(en: &str, lang: &str) -> Option<&'static str> {
         ),
         "DriverStore" => ("DriverStore", "Хранилище драйверов", "驱动存储区"),
         "Reclaimable" => ("Récupérable", "Можно освободить", "可回收"),
+        "Status" => ("État", "Статус", "状态"),
+        "Good" => ("Bon", "Хорошо", "良好"),
         "Old GPU packages left behind by updates — safely removable via Windows Disk Cleanup or DriverStore Explorer." => (
             "Anciens paquets GPU laissés par les mises à jour — supprimables via le Nettoyage de disque Windows ou DriverStore Explorer.",
             "Старые пакеты драйверов ГП после обновлений — можно безопасно удалить через Очистку диска Windows или DriverStore Explorer.",
@@ -1085,7 +1087,7 @@ pub fn lookup_part2(en: &str, lang: &str) -> Option<&'static str> {
             "Фоновый DCOM-сервер Windows не успел зарегистрироваться в отведённое время.",
             "某个 Windows 后台 DCOM 服务器未能在超时时间内完成注册。",
         ),
-        "Launch Gaming Capsule to disable Xbox Game DVR and stop this background loop." => (
+        "Switch to Gaming Mode to disable Xbox Game DVR and stop this background loop." => (
             "Activez le Mode Jeu pour désactiver Xbox Game DVR et stopper cette boucle d’arrière-plan.",
             "Включите Игровой режим, чтобы отключить Xbox Game DVR и остановить этот фоновый цикл.",
             "建议启用“游戏模式”关闭 Xbox Game DVR，彻底停止此后台循环。",
@@ -1095,14 +1097,14 @@ pub fn lookup_part2(en: &str, lang: &str) -> Option<&'static str> {
             "Проверьте целостность системы Windows для диагностики регистрации служб.",
             "请检查 Windows 系统完整性以验证服务注册状态。",
         ),
-        "Launch Gaming Capsule" => ("Activer le Mode Jeu", "Включить Игровой режим", "启用游戏模式"),
+        "Open Gaming Mode" => ("Activer le Mode Jeu", "Включить Игровой режим", "启用游戏模式"),
         "Windows Service" => ("Service Windows", "Служба Windows", "Windows 服务"),
-        "Review unnecessary background helpers in Bloatware & Disk." => (
-            "Examinez les assistants d’arrière-plan inutiles dans Charge d’arrière-plan.",
-            "Проверьте ненужные фоновые утилиты в разделе «Фоновая нагрузка».",
-            "请在“后台负载”中检查并清理不必要的后台辅助程序。",
+        "Review unnecessary background helpers in Apps." => (
+            "Examinez les assistants d’arrière-plan inutiles dans Applications.",
+            "Проверьте ненужные фоновые утилиты в разделе «Приложения».",
+            "请在“应用”中检查并清理不必要的后台辅助程序。",
         ),
-        "Inspect Bloatware" => (
+        "Inspect Background Load" => (
             "Inspecter la charge d’arrière-plan",
             "Проверить фоновую нагрузку",
             "检查后台负载",
@@ -1143,7 +1145,7 @@ pub fn lookup_part2(en: &str, lang: &str) -> Option<&'static str> {
             "Нагрузка на ЦП спокойная, узких мест нет.",
             "CPU 负载平稳，无性能瓶颈。",
         ),
-        "Background CPU load is elevated — check heavy apps or launch a Capsule." => (
+        "Background CPU load is elevated — check heavy apps or enable a Performance Mode." => (
             "La charge CPU d’arrière-plan est élevée — vérifiez les applis lourdes ou lancez un mode.",
             "Повышенная фоновая нагрузка на ЦП — проверьте тяжёлые приложения или включите режим.",
             "后台 CPU 负载偏高 — 请检查高占用程序或启用性能模式。",

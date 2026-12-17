@@ -325,7 +325,7 @@
       restored_orig_ok: 'Original Windows settings restored.',
 
       // Sub-tools
-      stutter_score: 'Stability Score',
+      stutter_score: 'Event Log Stability',
       stutter_events: 'Events Inspected',
       stutter_critical: 'Critical',
       stutter_warnings: 'Warnings',
@@ -340,6 +340,8 @@
       stutter_tab_active: 'Active Issues ({n})',
       stutter_tab_resolved: 'Resolved ({n})',
       stutter_all_resolved: 'All detected issues have been resolved ✓',
+      stutter_verdict_crit: '{n} critical issue(s) remaining',
+      stutter_verdict_warn: '{n} warning(s) remaining',
       stutter_resolved_empty: 'No resolved issues yet.',
       stutter_btn_reopen: 'Move Back to Active',
       stutter_resolved_at: 'Resolved: {ts}',
@@ -379,6 +381,21 @@
       thermal_passive: 'Passive (Quiet)',
       drv_title: 'Device Drivers',
       drv_open_official: 'Official Site',
+      drv_check_updates: 'Check Updates',
+      drv_checking: 'Querying Windows Update…',
+      drv_stat_outdated: 'Outdated / Update',
+      drv_stat_check: 'Worth Checking',
+      drv_stat_ok: 'Up to Date',
+      drv_current_lbl: 'Installed',
+      drv_latest_lbl: 'Latest (Windows Update)',
+      drv_latest_unchecked: 'Not checked yet',
+      drv_latest_uptodate: 'Up to date in Windows Update',
+      drv_update_avail: 'Update Available',
+      drv_wu_disclaimer: 'Windows Update is queried only when you click Check Updates. Day-1 GPU drivers may appear on the vendor site earlier.',
+      drv_copy_ver: 'Copy',
+      drv_copied: 'Copied: {v}',
+      drv_checked_at: 'Checked at {ts} ({n} update(s))',
+      drv_verify_vendor: 'Verify on vendor site',
       sys_title: 'Windows System Integrity',
       sys_run_sfc: 'Run Read-Only SFC Check (UAC)',
       bloat_title: 'Background Load & Services',
@@ -795,7 +812,7 @@
       restored_orig_ok: 'Orijinal Windows ayarları geri yüklendi.',
 
       // Sub-tools
-      stutter_score: 'Kararlılık Puanı',
+      stutter_score: 'Olay Günlüğü Kararlılığı',
       stutter_events: 'İncelenen Olay',
       stutter_critical: 'Kritik',
       stutter_warnings: 'Uyarı',
@@ -810,6 +827,8 @@
       stutter_tab_active: 'Aktif Sorunlar ({n})',
       stutter_tab_resolved: 'Çözülenler ({n})',
       stutter_all_resolved: 'Tespit edilen tüm sorunlar çözüldü ✓',
+      stutter_verdict_crit: '{n} kritik sorun kaldı',
+      stutter_verdict_warn: '{n} uyarı kaldı',
       stutter_resolved_empty: 'Henüz çözülen bir sorun yok.',
       stutter_btn_reopen: 'Aktife Geri Al',
       stutter_resolved_at: 'Çözülme: {ts}',
@@ -849,6 +868,21 @@
       thermal_passive: 'Pasif (Sessiz)',
       drv_title: 'Donanım Sürücüleri',
       drv_open_official: 'Resmi Sayfa',
+      drv_check_updates: 'Güncellemeleri Denetle',
+      drv_checking: 'Windows Update sorgulanıyor…',
+      drv_stat_outdated: 'Eski / Güncelleme',
+      drv_stat_check: 'Kontrol Önerilir',
+      drv_stat_ok: 'Güncel',
+      drv_current_lbl: 'Mevcut Sürüm',
+      drv_latest_lbl: 'En Güncel (Windows Update)',
+      drv_latest_unchecked: 'Henüz denetlenmedi',
+      drv_latest_uptodate: 'Windows Update’te güncel',
+      drv_update_avail: 'Güncelleme Var',
+      drv_wu_disclaimer: 'Windows Update yalnızca Güncellemeleri Denetle’ye bastığınızda sorgulanır. 1. gün GPU sürücüleri üretici sitesine daha erken düşebilir.',
+      drv_copy_ver: 'Kopyala',
+      drv_copied: 'Kopyalandı: {v}',
+      drv_checked_at: '{ts} kontrol edildi ({n} güncelleme)',
+      drv_verify_vendor: 'Resmi sayfadan doğrulayın',
       sys_title: 'Windows Sistem Bütünlüğü',
       sys_run_sfc: 'Salt-Okunur SFC Kontrolü Başlat (UAC)',
       bloat_title: 'Arka Plan Yükü ve Servisler',
@@ -1264,7 +1298,7 @@
       err_request: 'Échec de la requête. Veuillez réessayer.',
       restored_orig_ok: 'Paramètres Windows d’origine restaurés.',
 
-      stutter_score: 'Score de stabilité',
+      stutter_score: 'Stabilité du journal',
       stutter_events: 'Événements inspectés',
       stutter_critical: 'Critiques',
       stutter_warnings: 'Avertissements',
@@ -1279,6 +1313,8 @@
       stutter_tab_active: 'Problèmes actifs ({n})',
       stutter_tab_resolved: 'Résolus ({n})',
       stutter_all_resolved: 'Tous les problèmes détectés ont été résolus ✓',
+      stutter_verdict_crit: '{n} problème(s) critique(s) restant(s)',
+      stutter_verdict_warn: '{n} avertissement(s) restant(s)',
       stutter_resolved_empty: 'Aucun problème résolu pour le moment.',
       stutter_btn_reopen: 'Remettre en actif',
       stutter_resolved_at: 'Résolu le : {ts}',
@@ -1318,6 +1354,21 @@
       thermal_passive: 'Passif (silencieux)',
       drv_title: 'Pilotes matériels',
       drv_open_official: 'Site officiel',
+      drv_check_updates: 'Vérifier les mises à jour',
+      drv_checking: 'Interrogation de Windows Update…',
+      drv_stat_outdated: 'Obsolètes / MAJ',
+      drv_stat_check: 'À vérifier',
+      drv_stat_ok: 'À jour',
+      drv_current_lbl: 'Installé',
+      drv_latest_lbl: 'Dernière (Windows Update)',
+      drv_latest_unchecked: 'Pas encore vérifié',
+      drv_latest_uptodate: 'À jour via Windows Update',
+      drv_update_avail: 'Mise à jour dispo',
+      drv_wu_disclaimer: 'Windows Update n’est interrogé que lorsque vous cliquez sur Vérifier. Les pilotes GPU jour 1 peuvent arriver plus tôt chez le fabricant.',
+      drv_copy_ver: 'Copier',
+      drv_copied: 'Copié : {v}',
+      drv_checked_at: 'Vérifié à {ts} ({n} MAJ)',
+      drv_verify_vendor: 'Vérifier sur le site officiel',
       sys_title: 'Intégrité du système Windows',
       sys_run_sfc: 'Vérification SFC en lecture seule (UAC)',
       bloat_title: 'Charge d’arrière-plan et services',
@@ -1733,7 +1784,7 @@
       err_request: 'Ошибка запроса. Попробуйте снова.',
       restored_orig_ok: 'Исходные настройки Windows восстановлены.',
 
-      stutter_score: 'Индекс стабильности',
+      stutter_score: 'Стабильность журнала',
       stutter_events: 'Проверено событий',
       stutter_critical: 'Критические',
       stutter_warnings: 'Предупреждения',
@@ -1748,6 +1799,8 @@
       stutter_tab_active: 'Активные проблемы ({n})',
       stutter_tab_resolved: 'Решённые ({n})',
       stutter_all_resolved: 'Все обнаруженные проблемы решены ✓',
+      stutter_verdict_crit: 'Осталось критических проблем: {n}',
+      stutter_verdict_warn: 'Осталось предупреждений: {n}',
       stutter_resolved_empty: 'Решённых проблем пока нет.',
       stutter_btn_reopen: 'Вернуть в активные',
       stutter_resolved_at: 'Решено: {ts}',
@@ -1787,6 +1840,21 @@
       thermal_passive: 'Пассивное (тише)',
       drv_title: 'Драйверы устройств',
       drv_open_official: 'Официальный сайт',
+      drv_check_updates: 'Проверить обновления',
+      drv_checking: 'Запрос к Windows Update…',
+      drv_stat_outdated: 'Устаревшие / Обновл.',
+      drv_stat_check: 'Рекомендуется проверить',
+      drv_stat_ok: 'Актуальные',
+      drv_current_lbl: 'Установлено',
+      drv_latest_lbl: 'Последняя (Windows Update)',
+      drv_latest_unchecked: 'Ещё не проверялось',
+      drv_latest_uptodate: 'Актуально в Windows Update',
+      drv_update_avail: 'Есть обновление',
+      drv_wu_disclaimer: 'Windows Update опрашивается только по нажатию кнопки. Драйверы ГП первого дня могут появляться на сайте производителя раньше.',
+      drv_copy_ver: 'Копировать',
+      drv_copied: 'Скопировано: {v}',
+      drv_checked_at: 'Проверено в {ts} (обновл.: {n})',
+      drv_verify_vendor: 'Проверьте на сайте производителя',
       sys_title: 'Целостность системы Windows',
       sys_run_sfc: 'Проверка SFC только чтение (UAC)',
       bloat_title: 'Фоновая нагрузка и службы',
@@ -2202,7 +2270,7 @@
       err_request: '请求失败，请重试。',
       restored_orig_ok: '已恢复原始 Windows 设置。',
 
-      stutter_score: '稳定性评分',
+      stutter_score: '事件日志稳定性',
       stutter_events: '已检查事件',
       stutter_critical: '严重',
       stutter_warnings: '警告',
@@ -2217,6 +2285,8 @@
       stutter_tab_active: '待处理问题 ({n})',
       stutter_tab_resolved: '已解决 ({n})',
       stutter_all_resolved: '检测到的所有问题均已解决 ✓',
+      stutter_verdict_crit: '剩余 {n} 个严重问题',
+      stutter_verdict_warn: '剩余 {n} 个警告',
       stutter_resolved_empty: '暂无已解决的问题。',
       stutter_btn_reopen: '移回待处理',
       stutter_resolved_at: '解决时间：{ts}',
@@ -2256,6 +2326,21 @@
       thermal_passive: '被动散热（静音）',
       drv_title: '设备驱动程序',
       drv_open_official: '官方网站',
+      drv_check_updates: '检查更新',
+      drv_checking: '正在查询 Windows 更新…',
+      drv_stat_outdated: '过旧 / 有更新',
+      drv_stat_check: '建议检查',
+      drv_stat_ok: '最新',
+      drv_current_lbl: '当前已安装',
+      drv_latest_lbl: '最新（Windows 更新）',
+      drv_latest_unchecked: '尚未检查',
+      drv_latest_uptodate: 'Windows 更新已是最新',
+      drv_update_avail: '有可用更新',
+      drv_wu_disclaimer: '仅在您点击“检查更新”时查询 Windows 更新。首日显卡驱动可能会更早发布在厂商官网。',
+      drv_copy_ver: '复制',
+      drv_copied: '已复制：{v}',
+      drv_checked_at: '{ts} 已检查（{n} 个更新）',
+      drv_verify_vendor: '请到官网核对',
       sys_title: 'Windows 系统完整性',
       sys_run_sfc: '运行只读 SFC 检查 (UAC)',
       bloat_title: '后台负载与服务',
@@ -2862,7 +2947,7 @@
     } else {
       toggleBtn.textContent = labelText;
     }
-    toggleBtn.className = (isOn || hasActiveTrigger) ? 'btn-primary sm' : 'btn-secondary sm';
+    toggleBtn.className = (isOn || hasActiveTrigger) ? 'btn-tonal sm' : 'btn-secondary sm';
     toggleBtn.title = t('sf_sub');
     if (cfgBtn) {
       cfgBtn.title = t('sf_configure');
@@ -2922,13 +3007,13 @@
                 <span class="mode-ico"><i data-ci="${ico}"></i></span>
                 <span>${esc(c.title)}</span>
               </div>
-              ${active ? `<span class="badge-pill blue">${esc(t('dns_active_tag'))}</span>` : ''}
+              ${active ? `<span class="badge-pill ok">${esc(t('dns_active_tag'))}</span>` : ''}
             </div>
             <p class="mode-desc" style="margin-top:6px;">${esc(c.subtitle)}</p>
             ${bullets ? `<ul class="mode-bullets" style="margin-top:8px;">${bullets}</ul>` : ''}
           </div>
           <div class="mode-actions">
-            <button type="button" class="${active ? 'btn-primary' : 'btn-secondary'}" data-mode-id="${esc(c.capsule_id)}">
+            <button type="button" class="${active ? 'btn-tonal' : 'btn-secondary'}" data-mode-id="${esc(c.capsule_id)}">
               ${esc(active ? t('btn_active_reconfig') : t('btn_review_apply'))}
             </button>
           </div>
@@ -3072,7 +3157,11 @@
       if (id === 'villain_defender_off' || act === 'open_search_settings') return { nav: 'tools', sub: 'integrity' };
       if (id === 'find_ram_cap' || id === 'villain_os_eol' || id === 'find_uptime') return { nav: 'tools', sub: 'specs' };
       if (id === 'find_ram_high' || id.startsWith('villain_') || act === 'open_taskmgr') return { nav: 'tools', sub: 'bloat' };
-      if (id.includes('dns') || id.includes('net') || cat.includes('ağ') || cat.includes('net')) return { nav: 'dns', sub: '' };
+      const catKey = String((f && f.category_key) || '').toLowerCase();
+      if (id.includes('dns') || id.includes('net') || catKey === 'network' || cat.includes('ağ') || cat.includes('net')) return { nav: 'dns', sub: '' };
+      if (catKey === 'startup') return { nav: 'tools', sub: 'startup' };
+      if (catKey === 'storage') return { nav: 'cleanup', sub: 'storage' };
+      if (catKey === 'security') return { nav: 'tools', sub: 'integrity' };
       if (id.includes('stutter') || id.includes('crash') || id.includes('error')) return { nav: 'tools', sub: 'stutter' };
       return { nav: 'tools', sub: 'bloat' };
     };
@@ -3108,8 +3197,15 @@
       findingsHtml = `
         <div class="scan-fixable-head">${esc(t('scan_fixable_heading', { n: realPending.length }))}</div>
         ${realPending.slice(0, 4).map((f) => {
+          const impKey = String(f.impact_key || '').toLowerCase();
           const impLow = String(f.impact || '').toLowerCase();
-          const tone = impLow.includes('high') || impLow.includes('yüksek') ? 'bad' : impLow.includes('med') || impLow.includes('orta') ? 'warn' : 'blue';
+          const tone = impKey === 'high' ? 'bad'
+            : impKey === 'medium' ? 'warn'
+            : impKey === 'good' ? 'ok'
+            : (impKey === 'low' || impKey === 'info') ? 'blue'
+            : (impLow.includes('high') || impLow.includes('yüksek')) ? 'bad'
+            : (impLow.includes('med') || impLow.includes('orta')) ? 'warn'
+            : 'blue';
           const canFix = f.action_type && f.action_type !== 'none';
           const target = findingNavTarget(f);
           return `
@@ -3126,11 +3222,16 @@
                 <button type="button" class="icon-btn sm finding-go-btn" data-finding-nav="${target.nav}" data-finding-sub="${target.sub}" title="${esc(goLbl)}" aria-label="${esc(goLbl)}"><i data-ci="arrow-right"></i></button>
               </div>
             </div>`;
-        }).join('')}`;
+        }).join('')}
+        ${realPending.length > 4 ? `<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn-ghost sm" data-findings-more="1">+${realPending.length - 4} — ${esc(t('btn_review_all'))}</button></div>` : ''}`;
     }
 
     list.innerHTML = `${auditHtml}${findingsHtml}`;
     hydrateIcons(list);
+
+    list.querySelectorAll('[data-findings-more]').forEach((btn) => {
+      btn.addEventListener('click', () => openFixPlanModal());
+    });
 
     list.querySelectorAll('[data-audit-nav]').forEach((btn) => {
       btn.addEventListener('click', () => goToAppTarget(btn.dataset.auditNav, btn.dataset.auditSub));
@@ -3484,6 +3585,46 @@
     }
   }
 
+  function pingTone(ms) {
+    const v = Number(ms);
+    if (ms == null || !Number.isFinite(v)) return '';
+    if (v < 40) return 'ok';
+    if (v < 85) return 'warn';
+    return 'bad';
+  }
+  function jitterTone(ms) {
+    const v = Number(ms);
+    if (ms == null || !Number.isFinite(v)) return '';
+    if (v < 10) return 'ok';
+    if (v <= 25) return 'warn';
+    return 'bad';
+  }
+  function lossTone(pct) {
+    const v = Number(pct);
+    if (pct == null || !Number.isFinite(v)) return '';
+    if (v <= 0) return 'ok';
+    if (v <= 2) return 'warn';
+    return 'bad';
+  }
+  function bufferbloatTone(bb) {
+    if (!bb || !bb.ok || !bb.grade_letter) return '';
+    const g = String(bb.grade_letter).trim().toUpperCase();
+    if (g.startsWith('A')) return 'ok';
+    if (g.startsWith('B') || g.startsWith('C')) return 'warn';
+    return 'bad';
+  }
+  function toneBtnClass(tone) {
+    if (tone === 'bad') return 'btn-tonal-danger';
+    if (tone === 'warn') return 'btn-tonal-warn';
+    return 'btn-tonal';
+  }
+  function toneGlyph(tone) {
+    if (tone === 'ok') return '✓';
+    if (tone === 'warn') return '!';
+    if (tone === 'bad') return '✕';
+    return '';
+  }
+
   function renderDnsView() {
     const st = state.dnsStatus;
     if (!st) return;
@@ -3527,12 +3668,13 @@
     if (picksBanner) {
       if (best) {
         const bestIsActive = activeIps.has(best.primary);
+        const bestTone = pingTone(best.avg_ms) || 'ok';
+        picksBanner.className = `surface-card dns-top-picks tone-${bestTone}`;
         picksBanner.innerHTML = `
           <span>${esc(t('dns_fastest_pick', { name: best.name, ms: Number(best.avg_ms).toFixed(1) }))}</span>
           ${bestIsActive
             ? `<span class="badge-pill ok">${esc(t('dns_btn_active'))}</span>`
-            : `<button type="button" class="btn-primary sm" id="dnsApplyFastestBtn">${esc(t('dns_apply_fastest'))}</button>`}`;
-        picksBanner.classList.remove('hidden');
+            : `<button type="button" class="${toneBtnClass(bestTone)} sm" id="dnsApplyFastestBtn">${esc(t('dns_apply_fastest'))}</button>`}`;
         const fb = $('dnsApplyFastestBtn');
         if (fb) {
           fb.addEventListener('click', async () => {
@@ -3566,39 +3708,43 @@
         const msNum = reachable ? Number(p.avg_ms) : null;
         const isBest = Boolean(best && best.primary === p.primary);
         let qualTxt = t('dns_qual_measuring');
-        let tone = 'blue';
+        let tone = '';
         let barPct = 0;
         if (hasBench) {
           if (!reachable) {
             qualTxt = t('dns_qual_unreach');
             tone = 'bad';
             barPct = 100;
-          } else if (isBest || msNum < 25) {
-            qualTxt = isBest ? t('dns_rank_best') : t('dns_qual_excellent');
-            tone = 'ok';
-            barPct = Math.max(12, Math.round((msNum / maxMs) * 100));
-          } else if (msNum < 50) {
-            qualTxt = t('dns_qual_good');
-            tone = 'blue';
-            barPct = Math.max(20, Math.round((msNum / maxMs) * 100));
-          } else if (msNum < 85) {
-            qualTxt = t('dns_qual_moderate');
-            tone = 'warn';
-            barPct = Math.max(30, Math.round((msNum / maxMs) * 100));
           } else {
-            qualTxt = t('dns_qual_slow');
-            tone = 'bad';
-            barPct = Math.max(40, Math.round((msNum / maxMs) * 100));
+            tone = pingTone(msNum);
+            if (msNum < 20) {
+              qualTxt = t('dns_qual_excellent');
+              barPct = Math.max(12, Math.round((msNum / maxMs) * 100));
+            } else if (msNum < 40) {
+              qualTxt = t('dns_qual_good');
+              barPct = Math.max(20, Math.round((msNum / maxMs) * 100));
+            } else if (msNum < 85) {
+              qualTxt = t('dns_qual_moderate');
+              barPct = Math.max(32, Math.round((msNum / maxMs) * 100));
+            } else {
+              qualTxt = t('dns_qual_slow');
+              barPct = Math.max(45, Math.round((msNum / maxMs) * 100));
+            }
           }
         }
-        const rowCls = isActive ? 'is-active' : isBest ? 'is-best' : '';
+        const rowCls = [
+          isActive ? 'is-active' : '',
+          isBest ? 'is-best' : '',
+          tone ? `tone-${tone}` : '',
+        ].filter(Boolean).join(' ');
+        const applyCls = (isBest && tone) ? toneBtnClass(tone) : 'btn-secondary';
         return `
           <div class="dns-rank-row ${rowCls}">
             <div class="dns-rank-num">#${idx + 1}</div>
             <div class="row-main">
               <div class="row-title">
                 <strong>${esc(p.name)}</strong>
-                ${isBest ? `<span class="badge-pill ok">${esc(t('dns_rank_best'))}</span>` : ''}
+                ${isBest ? `<span class="badge-pill ${tone || 'ok'}">${esc(t('dns_rank_best'))}</span>` : ''}
               </div>
               <div class="row-sub">${esc(p.primary)}${p.secondary ? ` / ${esc(p.secondary)}` : ''}${p.tagline ? ` — ${esc(p.tagline)}` : ''}</div>
             </div>
@@ -3612,7 +3758,7 @@
             <div class="row-actions" style="justify-content:flex-end;">
               ${isActive
                 ? `<button type="button" class="btn-active-state" disabled>${esc(t('dns_btn_active'))}</button>`
-                : `<button type="button" class="${isBest ? 'btn-primary' : 'btn-secondary'} sm" style="width:100%;"
+                : `<button type="button" class="${applyCls} sm" style="width:100%;"
                     data-dns-apply="${esc(p.id || '')}"
                     data-dns-primary="${esc(p.primary || '')}"
                     data-dns-secondary="${esc(p.secondary || '')}"
@@ -3656,11 +3802,30 @@
         const bbLabel = bb && bb.ok
           ? `${bb.grade_letter || 'A'} (+${bb.delta_ms ?? 0} ms)`
           : (bb && bb.classification ? bb.classification : '—');
-        mGrid.innerHTML = `
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_ping'))}</span><strong>${p.avg_ms != null ? `${p.avg_ms} ms` : '—'}</strong></div>
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_jitter'))}</span><strong>${p.jitter_ms != null ? `${p.jitter_ms} ms` : '—'}</strong></div>
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_loss'))}</span><strong>${lossVal}%</strong></div>
-          <div class="netq-metric-tile"><span class="muted sm">${esc(t('netq_bloat'))}</span><strong>${esc(bbLabel)}</strong></div>`;
+        const pTone = pingTone(p.avg_ms);
+        const jTone = jitterTone(p.jitter_ms);
+        const lTone = lossTone(lossVal);
+        const bTone = bufferbloatTone(bb);
+        const tile = (label, val, tone) => `
+          <div class="netq-metric-tile ${tone ? `tone-${tone}` : ''}">
+            <div class="netq-metric-head">
+              <span class="muted sm">${esc(label)}</span>
+              ${tone ? `<span class="netq-metric-mark" aria-hidden="true">${toneGlyph(tone)}</span>` : ''}
+            </div>
+            <strong>${esc(val)}</strong>
+          </div>`;
+        mGrid.innerHTML = [
+          tile(t('netq_ping'), p.avg_ms != null ? `${p.avg_ms} ms` : '—', pTone),
+          tile(t('netq_jitter'), p.jitter_ms != null ? `${p.jitter_ms} ms` : '—', jTone),
+          tile(t('netq_loss'), `${lossVal}%`, lTone),
+          tile(t('netq_bloat'), bbLabel, bTone),
+        ].join('');
+        const stPill = $('netQualityStatusPill');
+        if (stPill) {
+          const rank = { bad: 3, warn: 2, ok: 1 };
+          const worst = [pTone, jTone, lTone, bTone].reduce((acc, cur) => ((rank[cur] || 0) > (rank[acc] || 0) ? cur : acc), '');
+          stPill.className = `badge-pill ${worst}`.trim();
+        }
       } else {
         mGrid.innerHTML = `<div class="muted sm" style="grid-column:1/-1;">${esc(t('netq_no_test'))}</div>`;
       }
@@ -3670,7 +3835,7 @@
     const targetsList = $('netQualityTargetsList');
     if (targetsSec && targetsList && q && Array.isArray(q.targets_ranked) && q.targets_ranked.length) {
       targetsSec.classList.remove('hidden');
-      const curServers = new Set(((state.dnsStatus && state.dnsStatus.current_servers) || []).map((s) => String(s).trim()));
+      const curServers = new Set(((state.dnsStatus && state.dnsStatus.servers) || []).map((s) => String(s).trim()));
       const DNS_IP_MAP = {
         '1.1.1.1': { id: 'cloudflare', secondary: '1.0.0.1' },
         '8.8.8.8': { id: 'google', secondary: '8.8.4.4' },
@@ -3685,8 +3850,13 @@
         const meta = DNS_IP_MAP[ip] || { id: '', secondary: '' };
         const isActive = Boolean(ip && curServers.has(ip));
         const isBest = idx === 0 && r.avg_ms != null;
-        const tone = r.avg_ms != null ? (r.avg_ms < 25 ? 'ok' : r.avg_ms < 60 ? 'blue' : 'warn') : '';
-        const cardCls = isActive ? 'is-active' : isBest ? 'is-best' : '';
+        const tone = pingTone(r.avg_ms);
+        const cardCls = [
+          isActive ? 'is-active' : '',
+          isBest ? 'is-best' : '',
+          tone ? `tone-${tone}` : '',
+        ].filter(Boolean).join(' ');
+        const btnCls = (isBest && tone) ? toneBtnClass(tone) : 'btn-secondary';
         return `
         <div class="netq-target-card ${cardCls}">
           <div class="row-main">
@@ -3697,7 +3867,7 @@
             <span class="badge-pill ${tone}">${r.avg_ms != null ? `${r.avg_ms} ms` : '—'}</span>
             ${isActive
               ? `<button type="button" class="btn-active-state xs" disabled>${esc(t('dns_btn_active'))}</button>`
-              : `<button type="button" class="${isBest ? 'btn-primary' : 'btn-secondary'} xs"
+              : `<button type="button" class="${btnCls} xs"
                   data-netq-dns-id="${esc(meta.id)}"
                   data-netq-dns-primary="${esc(ip)}"
                   data-netq-dns-secondary="${esc(meta.secondary)}"
@@ -3869,7 +4039,7 @@
 
     const smartHtml = (rep.physical_disks || []).map((d) => {
       const cls = d.severity === 'critical' ? 'bad' : d.severity === 'warn' ? 'warn' : 'ok';
-      const meta = [d.media_type, d.bus_type, d.size_human, d.temperature_c != null ? `${d.temperature_c}°C` : ''].filter(Boolean).join(' • ');
+      const meta = [d.media_type, d.bus_type, d.size_human, d.temperature_c != null ? `${d.temperature_c}°C` : ''].filter(Boolean).join(' — ');
       return `
         <div class="list-row">
           <div class="row-main">
@@ -5086,7 +5256,54 @@
     if (!k) return false;
     return (state.resolvedIncidents || []).some((r) => canonicalResolvedKey(r) === k);
   }
-  async function markIncidentResolved(inc, summaryText = '') {
+  const INC_ACTION_CATALOG = [
+    { id: 'open_drivers_gpu', tr: 'Ekran Kartı Sürücüsünü Resmi Kaynaktan Kontrol Et', en: 'Check GPU Driver from Official Vendor', fr: 'Vérifier le pilote GPU sur le site officiel', ru: 'Проверить драйвер ГП на сайте производителя', zh: '从官网检查显卡驱动' },
+    { id: 'cooling_active', tr: 'Windows Soğutma İlkesini Aktif Modda Tut', en: 'Ensure Active Windows Cooling Policy', fr: 'Maintenir le refroidissement Windows en mode Actif', ru: 'Включить активную политику охлаждения Windows', zh: '保持 Windows 主动散热策略' },
+    { id: 'mode_gaming', tr: 'Oyun Modu Onay Ekranını Aç', en: 'Open Gaming Mode Confirmation', fr: 'Ouvrir la confirmation du Mode Jeu', ru: 'Открыть подтверждение Игрового режима', zh: '打开游戏模式确认窗口' },
+    { id: 'disable_game_dvr', tr: 'Xbox Game DVR Arka Plan Kaydını Kapat', en: 'Disable Xbox Game DVR Background Capture', fr: 'Désactiver la capture en arrière-plan Xbox Game DVR', ru: 'Отключить фоновую запись Xbox Game DVR', zh: '关闭 Xbox Game DVR 后台录制' },
+    { id: 'ecoqos_apply', tr: 'Arka Plan Yardımcılarını EcoQoS ile Kısıtla', alt: ['Arka Plan İşlemlerini EcoQoS ile Kısıtla'], en: 'Throttle Background Helpers via EcoQoS', fr: 'Limiter les assistants d’arrière-plan via EcoQoS', ru: 'Ограничить фоновые службы через EcoQoS', zh: '通过 EcoQoS 限制后台辅助进程' },
+    { id: 'sfc_verify_win', tr: 'Windows Sistem Dosyalarını Doğrula (sfc /verifyonly)', en: 'Verify Windows System Files (sfc /verifyonly)', fr: 'Vérifier les fichiers système Windows (sfc /verifyonly)', ru: 'Проверить системные файлы Windows (sfc /verifyonly)', zh: '验证 Windows 系统文件 (sfc /verifyonly)' },
+    { id: 'ram_trim', tr: 'Arka Plan Bellek (RAM) Baskısını Rahatlat', en: 'Trim Background RAM Pressure', fr: 'Alléger la pression mémoire (RAM) en arrière-plan', ru: 'Снизить нагрузку на фоновую ОЗУ', zh: '缓解后台内存 (RAM) 压力' },
+    { id: 'open_drivers', tr: 'Donanım Sürücülerini Kontrol Et', en: 'Check Hardware Drivers', fr: 'Vérifier les pilotes matériels', ru: 'Проверить драйверы оборудования', zh: '检查硬件驱动程序' },
+    { id: 'flush_dns', tr: 'Windows DNS Önbelleğini Temizle', en: 'Flush Windows DNS Cache', fr: 'Vider le cache DNS Windows', ru: 'Очистить кэш DNS Windows', zh: '刷新 Windows DNS 缓存' },
+    { id: 'open_dns', tr: 'Akıllı DNS & Ping Sıralamasını Aç', en: 'Open Smart DNS & Ping Ranking', fr: 'Ouvrir le classement DNS intelligent et ping', ru: 'Открыть рейтинг Умного DNS и пинга', zh: '打开智能 DNS 与延迟排行' },
+    { id: 'low_latency', tr: 'TCP/IP Düşük Gecikme Modunu Uygula', en: 'Apply TCP/IP Low-Latency Mode', fr: 'Appliquer le mode faible latence TCP/IP', ru: 'Применить режим низкой задержки TCP/IP', zh: '应用 TCP/IP 低延迟模式' },
+    { id: 'open_cleanup', tr: 'Depolama ve Disk Temizliğini Aç', en: 'Open Storage & Cleanup Center', fr: 'Ouvrir le centre de stockage et nettoyage', ru: 'Открыть центр хранения и очистки', zh: '打开存储与磁盘清理中心' },
+    { id: 'sfc_verify', tr: 'Sistem Dosyalarını Doğrula (sfc /verifyonly)', en: 'Verify System Files (sfc /verifyonly)', fr: 'Vérifier les fichiers système (sfc /verifyonly)', ru: 'Проверить системные файлы (sfc /verifyonly)', zh: '验证系统文件 (sfc /verifyonly)' },
+    { id: 'open_thermal', tr: 'Canlı Sıcaklık Sensörlerini Aç', en: 'Open Live Temperature Sensors', fr: 'Ouvrir les capteurs de température en direct', ru: 'Открыть датчики температуры', zh: '打开实时温度传感器' },
+    { id: 'open_startup', tr: 'Başlangıç Uygulamaları ve Görevleri Aç', en: 'Open Startup Apps & Scheduled Tasks', fr: 'Ouvrir Applications au démarrage et tâches planifiées', ru: 'Открыть Автозагрузку и планировщик задач', zh: '打开启动应用与计划任务' },
+    { id: 'open_bloat', tr: 'Arka Plan Yükü ve Servisleri İncele', en: 'Inspect Background Load & Services', fr: 'Inspecter la charge d’arrière-plan et les services', ru: 'Проверить фоновую нагрузку и службы', zh: '检查后台负载与服务' },
+  ];
+  function formatIncActionLabel(entry) {
+    if (!entry) return '';
+    const l = state.lang;
+    if (l === 'tr' || l === 'en' || l === 'fr' || l === 'ru' || l === 'zh') return entry[l] || entry.en;
+    return window.__INC_EXTRA?.[l]?.[entry.en] || entry.en;
+  }
+  function localizeResolvedActionSummary(raw, actionIds) {
+    if (Array.isArray(actionIds) && actionIds.length) {
+      const mapped = actionIds
+        .map((fid) => INC_ACTION_CATALOG.find((e) => e.id === fid))
+        .filter(Boolean)
+        .map(formatIncActionLabel);
+      if (mapped.length === actionIds.length) return mapped.join(' — ');
+    }
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    const parts = text.split(/\s*[•—]\s*/).filter(Boolean);
+    return parts.map((part) => {
+      const norm = part.trim();
+      const found = INC_ACTION_CATALOG.find((e) => {
+        if (e.tr === norm || e.en === norm || e.fr === norm || e.ru === norm || e.zh === norm) return true;
+        if (e.alt && e.alt.includes(norm)) return true;
+        const extras = window.__INC_EXTRA || {};
+        return Object.values(extras).some((dict) => dict && dict[e.en] === norm);
+      });
+      return found ? formatIncActionLabel(found) : norm;
+    }).join(' — ');
+  }
+
+  async function markIncidentResolved(inc, summaryText = '', actionIds = []) {
     const key = incidentResolvedKey(inc);
     const localEntry = {
       key,
@@ -5095,6 +5312,7 @@
       category_label: inc.category_label || '',
       last_seen: inc.last_seen || '',
       actions_summary: summaryText || '',
+      action_ids: Array.isArray(actionIds) ? actionIds : [],
       resolved_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
     };
     state.resolvedIncidents = [
@@ -5274,7 +5492,7 @@
           .map((fid) => (options.find((o) => o.id === fid) || {}).title || fid)
           .filter(Boolean)
           .join(' • ');
-        await markIncidentResolved(inc, appliedTitles);
+        await markIncidentResolved(inc, appliedTitles, chosen);
         appliedInSession = true;
         runBtn.className = 'btn-secondary';
         runBtn.textContent = t('stutter_modal_applied');
@@ -5308,12 +5526,49 @@
     if (Array.isArray(rep.resolved_incidents)) {
       state.resolvedIncidents = rep.resolved_incidents;
     }
-    const sc = rep.stability_score ?? 100;
-    const scCls = sc >= 85 ? 'is-good' : sc >= 65 ? 'is-warn' : 'is-bad';
     const allIncidents = rep.incidents || [];
     const activeIncidents = allIncidents.filter((inc) => !isIncidentResolved(inc));
+    if (typeof rep._initialActiveCount !== 'number') {
+      rep._initialActiveCount = activeIncidents.length;
+    }
     const activeCrit = activeIncidents.filter((inc) => inc.severity === 'critical').length;
     const activeWarn = activeIncidents.filter((inc) => inc.severity === 'warn').length;
+
+    let calcScore = 100;
+    let crashPen = 0;
+    for (const inc of activeIncidents) {
+      if (inc.category === 'gpu') calcScore -= 22;
+      else if (inc.category === 'power') calcScore -= 25;
+      else if (inc.category === 'disk' || inc.category === 'thermal') calcScore -= 18;
+      else if (inc.category === 'crash') {
+        if (crashPen < 20) {
+          const add = Math.min(8, 20 - crashPen);
+          crashPen += add;
+          calcScore -= add;
+        }
+      } else if (inc.category === 'network') calcScore -= 6;
+      else if (inc.category === 'service') calcScore -= inc.severity === 'warn' ? 5 : 2;
+    }
+    for (const sig of (rep.live_signals || [])) {
+      if (sig.severity === 'critical') calcScore -= 10;
+      else if (sig.severity === 'warn') calcScore -= 6;
+    }
+    const sc = Math.max(15, Math.min(100, calcScore));
+    const scCls = sc >= 85 ? 'is-good' : sc >= 65 ? 'is-warn' : 'is-bad';
+    let verdictTitle = rep.verdict_title || t('tool_stutter');
+    let verdictSub = rep.verdict_subtitle || '';
+    if (activeIncidents.length !== rep._initialActiveCount) {
+      if (activeIncidents.length === 0) {
+        verdictTitle = t('stutter_all_resolved');
+        verdictSub = '';
+      } else if (activeCrit > 0) {
+        verdictTitle = t('stutter_verdict_crit', { n: activeCrit });
+        verdictSub = activeIncidents[0]?.title || '';
+      } else {
+        verdictTitle = t('stutter_verdict_warn', { n: activeIncidents.length });
+        verdictSub = activeIncidents[0]?.title || '';
+      }
+    }
 
     // Combine currently-resolved incidents + persisted history entries (deduped by canonical key)
     const resolvedMap = new Map();
@@ -5329,7 +5584,7 @@
       listHtml = activeIncidents.length
         ? activeIncidents.map((inc) => {
             const badge = inc.severity === 'critical' ? 'bad' : inc.severity === 'warn' ? 'warn' : 'blue';
-            const btnCls = inc.severity === 'critical' ? 'btn-primary' : 'btn-secondary';
+            const btnCls = inc.severity === 'critical' ? 'btn-tonal-danger' : 'btn-secondary';
             return `
               <div class="list-row" style="align-items:flex-start;">
                 <div class="row-main">
@@ -5360,7 +5615,7 @@
                   ${r.category_label ? `<span class="badge-pill">${esc(r.category_label)}</span>` : ''}
                 </div>
                 <div class="muted sm">${esc(t('stutter_resolved_at', { ts: r.resolved_at || r.last_seen || '' }))}</div>
-                ${r.actions_summary ? `<div class="row-sub" style="margin-top:4px;">✓ ${esc(r.actions_summary)}</div>` : ''}
+                ${(r.actions_summary || (r.action_ids && r.action_ids.length)) ? `<div class="row-sub" style="margin-top:4px;">✓ ${esc(localizeResolvedActionSummary(r.actions_summary, r.action_ids))}</div>` : ''}
               </div>
               <div class="row-actions">
                 <button type="button" class="btn-ghost sm" data-inc-reopen="${esc(r.key)}">${esc(t('stutter_btn_reopen'))}</button>
@@ -5373,8 +5628,8 @@
       <div class="stack-md">
         <div class="tool-toolbar">
           <div>
-            <h3>${esc(rep.verdict_title || t('tool_stutter'))}</h3>
-            <p class="muted sm">${esc(rep.verdict_subtitle || '')}</p>
+            <h3>${esc(verdictTitle)}</h3>
+            <p class="muted sm">${esc(verdictSub)}</p>
           </div>
           <div class="row-inline">
             <div class="seg-group">
@@ -5469,7 +5724,7 @@
     ];
 
     const rowsHtml = filtered.map((it) => {
-      const impCls = it.impact === 'high' ? 'warn' : it.impact === 'medium' ? 'blue' : '';
+      const impCls = it.impact === 'high' ? 'bad' : it.impact === 'medium' ? 'warn' : '';
       const toggleLabel = it.enabled
         ? (it.requires_admin ? t('startup_uac_disable') : t('btn_disable'))
         : (it.requires_admin ? t('startup_uac_enable') : t('btn_enable'));
@@ -5491,7 +5746,7 @@
               data-exp-prot="${it.protected ? '1' : '0'}" data-exp-hint="${esc(it.hint)}">?</button>
             ${it.protected
               ? `<span class="badge-pill ok">${esc(t('startup_locked'))}</span>`
-              : `<button type="button" class="${it.enabled ? 'btn-secondary' : 'btn-primary'} sm"
+              : `<button type="button" class="${it.enabled ? 'btn-secondary' : 'btn-tonal'} sm"
                   data-su-id="${esc(it.item_id)}" data-su-next="${it.enabled ? '0' : '1'}">${esc(toggleLabel)}</button>`}
           </div>
         </div>`;
@@ -5502,18 +5757,18 @@
         <div class="boot-compare-card">
           <div class="section-head compact" style="margin-bottom:0;">
             <strong>${esc(t('startup_boot_title'))}</strong>
-            <span class="badge-pill ${be.saved_ms > 0 ? 'ok' : 'blue'}">${be.saved_ms > 0 ? esc(t('startup_saved', { sec: savedSec, pct: be.saved_pct || 0 })) : esc(t('startup_potential', { sec: potSec }))}</span>
+            <span class="badge-pill ${be.saved_ms > 0 ? 'ok' : (be.potential_extra_ms > 0 ? 'warn' : 'blue')}">${be.saved_ms > 0 ? esc(t('startup_saved', { sec: savedSec, pct: be.saved_pct || 0 })) : esc(t('startup_potential', { sec: potSec }))}</span>
           </div>
           <div class="boot-bars-grid">
             <div class="boot-bar-box">
               <div class="muted sm">${esc(t('startup_before'))}</div>
               <strong>${beforeSec} s</strong>
-              <div class="progress-track"><div class="progress-fill warn" style="width:100%"></div></div>
+              <div class="progress-track"><div class="progress-fill bad" style="width:100%"></div></div>
             </div>
             <div class="boot-bar-box">
               <div class="muted sm">${esc(t('startup_after'))}</div>
               <strong>${afterSec} s</strong>
-              <div class="progress-track"><div class="progress-fill good" style="width:${afterPct}%"></div></div>
+              <div class="progress-track"><div class="progress-fill ${be.saved_ms > 0 ? 'good' : (be.potential_extra_ms > 0 ? 'warn' : '')}" style="width:${afterPct}%"></div></div>
             </div>
           </div>
         </div>
@@ -5764,7 +6019,7 @@
           </div>
           <div class="geek-actions-bar">
             <button type="button" class="btn-secondary xs" id="geekActUninstall" disabled>${esc(t('uninst_btn_uninstall'))}</button>
-            <button type="button" class="btn-danger xs" id="geekActForce" disabled>${esc(t('uninst_btn_force'))}</button>
+            <button type="button" class="btn-tonal-danger xs" id="geekActForce" disabled>${esc(t('uninst_btn_force'))}</button>
             <button type="button" class="btn-ghost xs" id="geekActFolder" disabled>${esc(t('uninst_btn_folder'))}</button>
             <button type="button" class="btn-ghost xs" id="uninstRefreshBtn">${esc(t('btn_refresh'))}</button>
           </div>
@@ -6289,8 +6544,8 @@
             <div class="row-sub">${esc(t('thermal_cooling_sub'))}</div>
           </div>
           <div class="row-actions">
-            <button type="button" class="${prof !== 'Sessiz' ? 'btn-primary' : 'btn-secondary'} sm" data-cool-prof="Otomatik">${esc(t('thermal_active'))}</button>
-            <button type="button" class="${prof === 'Sessiz' ? 'btn-primary' : 'btn-secondary'} sm" data-cool-prof="Sessiz">${esc(t('thermal_passive'))}</button>
+            <button type="button" class="${prof !== 'Sessiz' ? 'btn-tonal' : 'btn-secondary'} sm" data-cool-prof="Otomatik">${esc(t('thermal_active'))}</button>
+            <button type="button" class="${prof === 'Sessiz' ? 'btn-tonal' : 'btn-secondary'} sm" data-cool-prof="Sessiz">${esc(t('thermal_passive'))}</button>
           </div>
         </div>
       </div>`;
@@ -6311,23 +6566,123 @@
   // ---- Tool 5: Drivers ----
   function renderDriversTool(stage, rep) {
     const list = rep.drivers || [];
+    const checking = Boolean(state.drvChecking);
+    const outCnt = rep.outdated_count ?? list.filter((d) => d.status === 'outdated' || d.update_status === 'available').length;
+    const chkCnt = rep.check_count ?? list.filter((d) => d.status === 'check').length;
+    const okCnt = rep.uptodate_count ?? list.filter((d) => d.status === 'uptodate').length;
+    const wuBadge = rep.wu_checked
+      ? `<span class="badge-pill ${rep.wu_updates_found > 0 ? 'bad' : 'ok'}">${esc(t('drv_checked_at', { ts: rep.wu_checked_at || '', n: rep.wu_updates_found || 0 }))}</span>`
+      : '';
+
     stage.innerHTML = `
       <div class="stack-md">
         <div class="tool-toolbar">
-          <h3>${esc(t('drv_title'))} (${rep.total_count ?? list.length})</h3>
-          <button type="button" class="btn-secondary sm" id="drvRefreshBtn">${esc(t('btn_refresh'))}</button>
+          <div>
+            <div class="title-with-ico">
+              <h3>${esc(t('drv_title'))} (${rep.total_count ?? list.length})</h3>
+              ${wuBadge}
+            </div>
+            <p class="muted sm" style="margin-top:2px;">${esc(t('drv_wu_disclaimer'))}</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-secondary sm" id="drvRefreshBtn" ${checking ? 'disabled' : ''}>${esc(t('btn_refresh'))}</button>
+            <button type="button" class="btn-primary sm" id="drvCheckWuBtn" ${checking ? 'disabled' : ''}>${esc(checking ? t('drv_checking') : t('drv_check_updates'))}</button>
+          </div>
         </div>
+        <div class="drv-stats-grid">
+          <div class="netq-metric-tile ${outCnt > 0 ? 'tone-bad' : 'tone-ok'}">
+            <span class="muted sm">${esc(t('drv_stat_outdated'))}</span>
+            <strong>${outCnt}</strong>
+          </div>
+          <div class="netq-metric-tile ${chkCnt > 0 ? 'tone-warn' : ''}">
+            <span class="muted sm">${esc(t('drv_stat_check'))}</span>
+            <strong>${chkCnt}</strong>
+          </div>
+          <div class="netq-metric-tile tone-ok">
+            <span class="muted sm">${esc(t('drv_stat_ok'))}</span>
+            <strong>${okCnt}</strong>
+          </div>
+        </div>
+        ${checking ? `
+          <div class="dns-loading-box">
+            <div class="dns-loading-head">
+              <span class="dns-loading-spinner" aria-hidden="true"></span>
+              <span>${esc(t('drv_checking'))}</span>
+            </div>
+            <div class="scan-bar-track dns-loading-bar"><div class="scan-bar-fill"></div></div>
+          </div>` : ''}
+        ${rep.wu_note ? `<div class="notice-bar warn">${esc(rep.wu_note)}</div>` : ''}
+        ${rep.scan_warning ? `<div class="notice-bar warn">${esc(rep.scan_warning)}</div>` : ''}
         <div class="clean-list">
           ${list.map((d) => {
-            const cls = d.status === 'outdated' ? 'warn' : d.status === 'uptodate' ? 'ok' : 'blue';
+            const st = String(d.status || '').toLowerCase();
+            const isAvail = d.update_status === 'available';
+            const cls = (isAvail || st === 'outdated' || st === 'eski')
+              ? 'bad'
+              : (st === 'check' || st === 'kontrol')
+                ? 'warn'
+                : 'ok';
+            const badgeLbl = isAvail ? t('drv_update_avail') : d.status_label;
+            const curVer = d.display_version || d.version || '—';
+            const curMeta = [
+              d.model && d.model !== d.device_name ? d.model : '',
+              d.provider,
+              d.driver_date,
+              d.age_label,
+              d.inf_name,
+            ].filter(Boolean).join(' — ');
+            let latestBox = `
+              <div class="drv-ver-box">
+                <span class="drv-ver-lbl">${esc(t('drv_latest_lbl'))}</span>
+                <span class="drv-ver-meta">${esc(t('drv_latest_unchecked'))}</span>
+              </div>`;
+            if (isAvail) {
+              const latVer = d.latest_version || d.latest_title || '—';
+              const latMeta = [d.latest_model || d.latest_title, d.latest_date].filter(Boolean).join(' — ');
+              const copyPayload = d.latest_version ? `${d.latest_model || d.device_name} ${d.latest_version}` : (d.latest_title || '');
+              latestBox = `
+                <div class="drv-ver-box is-update">
+                  <span class="drv-ver-lbl">${esc(t('drv_latest_lbl'))}</span>
+                  <div class="drv-ver-val-row">
+                    <span class="drv-ver-val" title="${esc(latVer)}">${esc(latVer)}</span>
+                    ${copyPayload ? `<button type="button" class="drv-copy-btn" data-drv-copy="${esc(copyPayload)}">${esc(t('drv_copy_ver'))}</button>` : ''}
+                  </div>
+                  ${latMeta ? `<span class="drv-ver-meta" title="${esc(d.latest_title || latMeta)}">${esc(latMeta)}</span>` : ''}
+                </div>`;
+            } else if (d.update_status === 'up_to_date') {
+              const hint = (d.priority === 0 || Number(d.age_days) >= 365)
+                ? [t('drv_verify_vendor'), d.official_label].filter(Boolean).join(' — ')
+                : (d.official_label || '');
+              latestBox = `
+                <div class="drv-ver-box is-ok">
+                  <span class="drv-ver-lbl">${esc(t('drv_latest_lbl'))}</span>
+                  <span class="drv-ver-val">✓ ${esc(t('drv_latest_uptodate'))}</span>
+                  ${hint ? `<span class="drv-ver-meta">${esc(hint)}</span>` : ''}
+                </div>`;
+            }
+            const openBtnCls = (isAvail || cls === 'bad') ? 'btn-tonal-danger' : 'btn-secondary';
             return `
-              <div class="list-row">
+              <div class="list-row drv-row tone-${cls}">
                 <div class="row-main">
-                  <div class="row-title"><span>${esc(d.device_name)}</span><span class="badge-pill ${cls}">${esc(d.status_label)}</span></div>
-                  <div class="row-sub">${esc(d.provider)} • v${esc(d.version)} • ${esc(d.age_label)}</div>
+                  <div class="row-title">
+                    <span>${esc(d.device_name)}</span>
+                    <span class="badge-pill ${cls}">${esc(badgeLbl)}</span>
+                    ${d.category ? `<span class="badge-pill">${esc(d.category)}</span>` : ''}
+                  </div>
+                  <div class="drv-compare">
+                    <div class="drv-ver-box" title="${esc(d.hardware_id || '')}">
+                      <span class="drv-ver-lbl">${esc(t('drv_current_lbl'))}</span>
+                      <div class="drv-ver-val-row">
+                        <span class="drv-ver-val" title="${esc(curVer)}">${esc(curVer)}</span>
+                        ${d.version ? `<button type="button" class="drv-copy-btn" data-drv-copy="${esc(`${d.model || d.device_name} ${curVer}`)}">${esc(t('drv_copy_ver'))}</button>` : ''}
+                      </div>
+                      <span class="drv-ver-meta" title="${esc(curMeta)}">${esc(curMeta)}</span>
+                    </div>
+                    ${latestBox}
+                  </div>
                 </div>
                 <div class="row-actions">
-                  <button type="button" class="btn-secondary sm" data-drv-url="${esc(d.official_url || '')}" data-drv-lbl="${esc(d.official_label || '')}" data-drv-prov="${esc(d.provider || '')}" data-drv-dev="${esc(d.device_name || '')}" data-drv-cat="${esc(d.category || '')}">${esc(t('drv_open_official'))}</button>
+                  <button type="button" class="${openBtnCls} sm" data-drv-url="${esc(d.official_url || '')}" data-drv-lbl="${esc(d.official_label || '')}" data-drv-prov="${esc(d.provider || '')}" data-drv-dev="${esc(d.device_name || '')}" data-drv-cat="${esc(d.category || '')}">${esc(t('drv_open_official'))}</button>
                 </div>
               </div>`;
           }).join('')}
@@ -6335,6 +6690,38 @@
       </div>`;
     const rb = $('drvRefreshBtn');
     if (rb) rb.addEventListener('click', () => loadToolView('drivers', true));
+    const cb = $('drvCheckWuBtn');
+    if (cb) {
+      cb.addEventListener('click', async () => {
+        if (state.drvChecking) return;
+        state.drvChecking = true;
+        renderDriversTool(stage, rep);
+        try {
+          const res = await api('/api/tools/drivers/check-updates', { method: 'POST' });
+          state.toolsCache.drivers = res;
+          if (!res.ok && res.wu_note) toast(res.wu_note, 'warn');
+        } catch (_) {
+          toast(t('err_request'), 'bad');
+        } finally {
+          state.drvChecking = false;
+          if (state.activeTool === 'drivers') {
+            renderDriversTool(stage, state.toolsCache.drivers || rep);
+          }
+        }
+      });
+    }
+    stage.querySelectorAll('[data-drv-copy]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const val = b.dataset.drvCopy || '';
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          toast(t('drv_copied', { v: val }), 'ok');
+        } catch (_) {
+          toast(val, 'ok');
+        }
+      });
+    });
     stage.querySelectorAll('[data-drv-url]').forEach((b) => {
       b.addEventListener('click', async () => {
         try {
@@ -6559,7 +6946,7 @@
     }
     if ($('autostartToggleBtn')) {
       $('autostartToggleBtn').textContent = on ? t('btn_disable') : t('btn_enable');
-      $('autostartToggleBtn').className = `${on ? 'btn-secondary' : 'btn-primary'} sm`;
+      $('autostartToggleBtn').className = `${on ? 'btn-secondary' : 'btn-tonal'} sm`;
     }
   }
 

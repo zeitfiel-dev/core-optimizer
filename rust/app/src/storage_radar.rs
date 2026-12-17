@@ -237,8 +237,8 @@ if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($out) -Compr
                 .to_string()
             } else if !admin {
                 tr_en(
-                    "Windows sağlık durumu doğrulandı • Sıcaklık/TBW sayaçları için Yönetici olarak çalıştırın.",
-                    "Windows health verified • Run as Administrator for temperature/wear SMART counters.",
+                    "Windows sağlık durumu doğrulandı — Sıcaklık/TBW sayaçları için Yönetici olarak çalıştırın.",
+                    "Windows health verified — Run as Administrator for temperature/wear SMART counters.",
                 )
                 .to_string()
             } else {

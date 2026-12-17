@@ -1054,8 +1054,8 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
         "İş & Üretim Modu" | "Work & Creator Mode" | "🎬 Kurgu & Render Kapsülü" | "🎬 Editing & Workstation Capsule" => {
             return pick(lang, "İş & Üretim Modu", "Work & Creator Mode", "Mode Travail et Création", "Режим работы и творчества", "工作与创作模式").to_string();
         }
-        "Özel Uygulamalar Modu" | "Custom Apps Mode" => {
-            return pick(lang, "Özel Uygulamalar Modu", "Custom Apps Mode", "Mode Applications personnalisées", "Режим своих приложений", "自定义应用模式").to_string();
+        "Özel Uygulamalar Modu" | "Özel Uygulama Modu" | "Custom Apps Mode" => {
+            return pick(lang, "Özel Uygulama Modu", "Custom Apps Mode", "Mode Applications personnalisées", "Режим своих приложений", "自定义应用模式").to_string();
         }
         "💾 Manuel Sistem Yedeği" | "💾 Manual System Snapshot" => {
             return pick(lang, "💾 Manuel Sistem Yedeği", "💾 Manual System Snapshot", "💾 Instantané système manuel", "💾 Ручной снимок системы", "💾 手动系统快照").to_string();
@@ -1063,10 +1063,10 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
         "Kullanıcı tarafından oluşturulan güvenli geri dönüş noktası" | "User-created safe restore point" => {
             return pick(lang, "Kullanıcı tarafından oluşturulan güvenli geri dönüş noktası", "User-created safe restore point", "Point de restauration sûr créé par l’utilisateur", "Безопасная точка восстановления пользователя", "用户创建的安全还原点").to_string();
         }
-        "DNS Önbelleği → Temizlendi (ipconfig /flushdns)" | "DNS Cache → Flushed (ipconfig /flushdns)" => {
+        "DNS Önbelleği → Temizlendi (ipconfig /flushdns)" | "DNS Önbelleği → Yenilendi (ipconfig /flushdns)" | "DNS Cache → Flushed (ipconfig /flushdns)" => {
             return pick(lang, "DNS Önbelleği → Temizlendi (ipconfig /flushdns)", "DNS Cache → Flushed (ipconfig /flushdns)", "Cache DNS → Vidé (ipconfig /flushdns)", "Кэш DNS → Очищен (ipconfig /flushdns)", "DNS 缓存 → 已刷新 (ipconfig /flushdns)").to_string();
         }
-        "DNS Önbelleği → Temizlendi" | "DNS Cache → Flushed" => {
+        "DNS Önbelleği → Temizlendi" | "DNS Önbelleği → Yenilendi" | "DNS Cache → Flushed" => {
             return pick(lang, "DNS Önbelleği → Temizlendi", "DNS Cache → Flushed", "Cache DNS → Vidé", "Кэш DNS → Очищен", "DNS 缓存 → 已刷新").to_string();
         }
         "Güç Planı → Yüksek Performans" | "Power Plan → High Performance" => {
@@ -1090,14 +1090,38 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
         "Görsel Efektler → Net Standart" | "Visual Effects → Crisp Standard" => {
             return pick(lang, "Görsel Efektler → Net Standart", "Visual Effects → Crisp Standard", "Effets visuels → Standard net", "Визуальные эффекты → Чёткий стандарт", "视觉效果 → 清晰标准").to_string();
         }
-        "Otomatik EcoQoS → Kısıtlanacak arka plan yardımcı süreci bulunamadı" | "Auto EcoQoS → No background helper processes needed throttling" => {
+        "Otomatik EcoQoS → Kısıtlanacak arka plan yardımcı süreci bulunamadı"
+        | "Otomatik EcoQoS → Frenlenecek arka plan süreci bulunmadı (sistem zaten sakin)"
+        | "Auto EcoQoS → No background helper processes needed throttling" => {
             return pick(lang, "Otomatik EcoQoS → Kısıtlanacak arka plan yardımcı süreci bulunamadı", "Auto EcoQoS → No background helper processes needed throttling", "EcoQoS auto → Aucun processus d’arrière-plan à limiter", "Авто EcoQoS → Фоновые процессы не требуют ограничения", "自动 EcoQoS → 暂无需要限流的后台辅助进程").to_string();
         }
         "Kalıntı Dosya Temizliği" | "Residual File Cleanup" => {
             return pick(lang, "Kalıntı Dosya Temizliği", "Residual File Cleanup", "Nettoyage des fichiers résiduels", "Очистка остаточных файлов", "残留文件清理").to_string();
         }
-        "Bulgu Temizliği" | "Finding Cleanup" => {
+        "Bulgu Temizliği" | "AI Bulgu Temizliği" | "Finding Cleanup" | "AI Finding Cleanup" => {
             return pick(lang, "Bulgu Temizliği", "Finding Cleanup", "Nettoyage des résultats", "Очистка находок", "扫描项清理").to_string();
+        }
+        "🌿 Balanced / Daily Use Capsule Cache Cleanup"
+        | "🌿 Balanced / Daily Capsule Cache Cleanup"
+        | "🌿 Balanced Mode Cache Cleanup"
+        | "🌿 Dengeli / Günlük Kullanım Kapsülü Önbellek Temizliği"
+        | "🌿 Dengeli Mod Önbellek Temizliği" => {
+            return pick(lang, "🌿 Dengeli Mod Önbellek Temizliği", "🌿 Balanced Mode Cache Cleanup", "🌿 Nettoyage du cache — Mode Équilibré", "🌿 Очистка кэша — Сбалансированный режим", "🌿 平衡模式缓存清理").to_string();
+        }
+        "🎮 Gaming Capsule Cache Cleanup"
+        | "🎮 Gaming Mode Cache Cleanup"
+        | "🎮 Oyun Kapsülü Önbellek Temizliği"
+        | "🎮 Oyun Modu Önbellek Temizliği" => {
+            return pick(lang, "🎮 Oyun Modu Önbellek Temizliği", "🎮 Gaming Mode Cache Cleanup", "🎮 Nettoyage du cache — Mode Jeu", "🎮 Очистка кэша — Игровой режим", "🎮 游戏模式缓存清理").to_string();
+        }
+        "🎬 Editing & Workstation Capsule Cache Cleanup"
+        | "🎬 Work & Creator Mode Cache Cleanup"
+        | "🎬 İş & Üretim Modu Önbellek Temizliği" => {
+            return pick(lang, "🎬 İş & Üretim Modu Önbellek Temizliği", "🎬 Work & Creator Mode Cache Cleanup", "🎬 Nettoyage du cache — Mode Travail et Création", "🎬 Очистка кэша — Режим работы и творчества", "🎬 工作与创作模式缓存清理").to_string();
+        }
+        "Xbox Game DVR Arka Plan Video Kaydı: Xbox Game DVR arka plan kaydı kapatıldı (geri alınabilir)."
+        | "Xbox Game DVR Background Recording: Xbox Game DVR background capture disabled (reversible)." => {
+            return pick(lang, "Xbox Game DVR Arka Plan Video Kaydı: Xbox Game DVR arka plan kaydı kapatıldı (geri alınabilir).", "Xbox Game DVR Background Recording: Xbox Game DVR background capture disabled (reversible).", "Enregistrement en arrière-plan Xbox Game DVR : désactivé (réversible).", "Фоновая запись Xbox Game DVR: отключена (обратимо).", "Xbox Game DVR 后台录制：已关闭（可恢复）。").to_string();
         }
         "Eski İndirilenler Temizliği" | "Downloads Lifecycle Cleanup" => {
             return pick(lang, "Eski İndirilenler Temizliği", "Downloads Lifecycle Cleanup", "Nettoyage des anciens téléchargements", "Очистка старых загрузок", "旧下载文件清理").to_string();
@@ -1123,15 +1147,27 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
     }
 
     static H_ADAPTER: OnceLock<Regex> = OnceLock::new();
-    if let Some(c) = rx(&H_ADAPTER, r"^(?:Adaptör|Adapter)\s*\(([^)]+)\):\s*(.+)$").captures(s) {
-        let (ad, rest) = (&c[1], &c[2]);
+    if let Some(c) = rx(&H_ADAPTER, r"^(?:Adaptör|Bağdaştırıcı|Adapter)\s*\(([^)]+)\):\s*(.+)$").captures(s) {
+        let (ad, raw_rest) = (&c[1], &c[2]);
+        let dhcp_loc = pick(lang, "Otomatik (DHCP)", "Automatic (DHCP)", "Automatique (DHCP)", "Авто (DHCP)", "自动 (DHCP)");
+        let custom_loc = pick(lang, "Özel", "Custom", "Personnalisé", "Вручную", "自定义");
+        let rest = raw_rest
+            .replace("Otomatik (DHCP)", dhcp_loc)
+            .replace("Automatic (DHCP)", dhcp_loc);
+        let rest = if let Some(after) = rest.strip_prefix("Özel → ") {
+            format!("{custom_loc} → {after}")
+        } else if let Some(after) = rest.strip_prefix("Custom → ") {
+            format!("{custom_loc} → {after}")
+        } else {
+            rest
+        };
         return match lang {
-            LANG_TR => format!("Adaptör ({ad}): {rest}"),
+            LANG_TR => format!("Bağdaştırıcı ({ad}): {rest}"),
             LANG_EN => format!("Adapter ({ad}): {rest}"),
             LANG_FR => format!("Carte ({ad}) : {rest}"),
             LANG_RU => format!("Адаптер ({ad}): {rest}"),
             LANG_ZH => format!("网卡 ({ad})：{rest}"),
-            _ => fmt_dyn(lang, "@dyn:H_ADAPTER", &format!("Adapter ({ad}): {rest}"), &[ad, rest]),
+            _ => fmt_dyn(lang, "@dyn:H_ADAPTER", &format!("Adapter ({ad}): {rest}"), &[ad, &rest]),
         };
     }
 
@@ -1164,9 +1200,11 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
     static H_ECOQOS: OnceLock<Regex> = OnceLock::new();
     if let Some(c) = rx(&H_ECOQOS, r"^(?:Otomatik EcoQoS|Auto EcoQoS)\s*→\s*(?:Placed\s*)?(\d+)\s*(?:arka plan süreci Verimlilik Moduna alındı|background process\(es\) in Efficiency Mode)\s*\((.+)\)$").captures(s) {
         let (n, detail) = (&c[1], &c[2]);
+        let prot_loc = pick(lang, "oyun/ses korumalı", "games/audio protected", "jeux/audio protégés", "игры/звук защищены", "游戏/音频受保护");
         let clean_detail = detail
-            .replace("oyun/ses korumalı", pick(lang, "oyun/ses korumalı", "games/audio protected", "jeux/audio protégés", "игры/звук защищены", "游戏/音频受保护"))
-            .replace("games/audio protected", pick(lang, "oyun/ses korumalı", "games/audio protected", "jeux/audio protégés", "игры/звук защищены", "游戏/音频受保护"));
+            .replace("oyun/ses korumalı", prot_loc)
+            .replace("oyun/ses korundu", prot_loc)
+            .replace("games/audio protected", prot_loc);
         return match lang {
             LANG_TR => format!("Otomatik EcoQoS → {n} arka plan süreci Verimlilik Moduna alındı ({clean_detail})"),
             LANG_EN => format!("Auto EcoQoS → Placed {n} background process(es) in Efficiency Mode ({clean_detail})"),
@@ -1230,15 +1268,279 @@ pub fn localize_history_text(raw: &str, lang: &str) -> String {
     }
 
     static H_FINE_TUNE: OnceLock<Regex> = OnceLock::new();
-    if let Some(c) = rx(&H_FINE_TUNE, r"^(?:İnce Ayarlar|Fine Tuning)\s*\((\d+)\s*(?:ayar|tweaks)\)$").captures(s) {
+    if let Some(c) = rx(&H_FINE_TUNE, r"^(?:İnce Ayar(?:lar)?|Fine Tuning)\s*\((\d+)\s*(?:ayar|tweaks?)\)$").captures(s) {
         let n = &c[1];
         return match lang {
-            LANG_TR => format!("İnce Ayarlar ({n} ayar)"),
-            LANG_EN => format!("Fine Tuning ({n} tweaks)"),
-            LANG_FR => format!("Réglages avancés ({n} réglages)"),
+            LANG_TR => format!("İnce Ayar ({n} ayar)"),
+            LANG_EN => if n == "1" {
+                "Fine Tuning (1 tweak)".to_string()
+            } else {
+                format!("Fine Tuning ({n} tweaks)")
+            },
+            LANG_FR => if n == "1" {
+                "Réglages avancés (1 réglage)".to_string()
+            } else {
+                format!("Réglages avancés ({n} réglages)")
+            },
             LANG_RU => format!("Тонкая настройка ({n} твиков)"),
             LANG_ZH => format!("系统微调（{n} 项设置）"),
             _ => fmt_dyn(lang, "@dyn:H_FINE_TUNE", &format!("Fine Tuning ({n} tweaks)"), &[n]),
+        };
+    }
+
+    static H_AUTO_MODE: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_AUTO_MODE, r"^(?:Oto|Auto):\s*(.+?)\s*\(([^)]+)\)$").captures(s) {
+        let mode_loc = localize_history_text(c[1].trim(), lang);
+        let app = c[2].trim();
+        return match lang {
+            LANG_TR => format!("Oto: {mode_loc} ({app})"),
+            LANG_EN => format!("Auto: {mode_loc} ({app})"),
+            LANG_FR => format!("Auto : {mode_loc} ({app})"),
+            LANG_RU => format!("Авто: {mode_loc} ({app})"),
+            LANG_ZH => format!("自动：{mode_loc}（{app}）"),
+            _ => fmt_dyn(lang, "@dyn:H_AUTO_MODE", &format!("Auto: {mode_loc} ({app})"), &[&mode_loc, app]),
+        };
+    }
+
+    static H_RAM_TRIM: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_RAM_TRIM, r"^(?:Arka Plan RAM|Background RAM)\s*→\s*(\d+)\s*(?:yardımcı süreç rahatlatıldı|idle helpers? trimmed)\s*\(~?([\d.,]+)\s*MB\)$").captures(s) {
+        let (n, mb) = (&c[1], &c[2]);
+        let is_zero = mb == "0" || mb == "0.0" || mb == "0,0";
+        if is_zero {
+            return match lang {
+                LANG_TR => format!("Arka Plan RAM → {n} yardımcı süreç kontrol edildi (zaten hafif)"),
+                LANG_EN => format!("Background RAM → {n} idle helpers checked (already lean)"),
+                LANG_FR => format!("RAM d’arrière-plan → {n} processus vérifiés (déjà légers)"),
+                LANG_RU => format!("Фоновая ОЗУ → проверено {n} процессов (уже оптимально)"),
+                LANG_ZH => format!("后台内存 → 已检查 {n} 个辅助进程（已较轻量化）"),
+                _ => fmt_dyn(lang, "@dyn:H_RAM_LEAN", &format!("Background RAM → {n} idle helpers checked (already lean)"), &[n]),
+            };
+        }
+        return match lang {
+            LANG_TR => format!("Arka Plan RAM → {n} yardımcı süreç rahatlatıldı (~{mb} MB)"),
+            LANG_EN => format!("Background RAM → {n} idle helpers trimmed (~{mb} MB)"),
+            LANG_FR => format!("RAM d’arrière-plan → {n} processus allégés (~{mb} Mo)"),
+            LANG_RU => format!("Фоновая ОЗУ → облегчено {n} процессов (~{mb} МБ)"),
+            LANG_ZH => format!("后台内存 → 已释放 {n} 个闲置辅助进程（约 {mb} MB）"),
+            _ => fmt_dyn(lang, "@dyn:H_RAM_TRIM", &format!("Background RAM → {n} idle helpers trimmed (~{mb} MB)"), &[n, mb]),
+        };
+    }
+
+    static H_RAM_LEAN: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_RAM_LEAN, r"^(?:Arka Plan RAM|Background RAM)\s*→\s*(\d+)\s*(?:yardımcı süreç kontrol edildi \(zaten hafif\)|idle helpers? checked \(already lean\))$").captures(s) {
+        let n = &c[1];
+        return match lang {
+            LANG_TR => format!("Arka Plan RAM → {n} yardımcı süreç kontrol edildi (zaten hafif)"),
+            LANG_EN => format!("Background RAM → {n} idle helpers checked (already lean)"),
+            LANG_FR => format!("RAM d’arrière-plan → {n} processus vérifiés (déjà légers)"),
+            LANG_RU => format!("Фоновая ОЗУ → проверено {n} процессов (уже оптимально)"),
+            LANG_ZH => format!("后台内存 → 已检查 {n} 个辅助进程（已较轻量化）"),
+            _ => fmt_dyn(lang, "@dyn:H_RAM_LEAN", &format!("Background RAM → {n} idle helpers checked (already lean)"), &[n]),
+        };
+    }
+
+    static H_CUSTOM_PRIO: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_CUSTOM_PRIO, r"^(?:Özel Uygulama Önceliği|Custom App Priority)\s*→\s*(\d+)\s*(?:çalışan süreç hızlandırıldı|running process(?:es)? boosted)$").captures(s) {
+        let n = &c[1];
+        return match lang {
+            LANG_TR => format!("Özel Uygulama Önceliği → {n} çalışan süreç hızlandırıldı"),
+            LANG_EN => format!("Custom App Priority → {n} running processes boosted"),
+            LANG_FR => format!("Priorité personnalisée → {n} processus accélérés"),
+            LANG_RU => format!("Приоритет приложений → ускорено процессов: {n}"),
+            LANG_ZH => format!("自定义应用优先级 → 已加速 {n} 个运行中进程"),
+            _ => fmt_dyn(lang, "@dyn:H_CUSTOM_PRIO", &format!("Custom App Priority → {n} running processes boosted"), &[n]),
+        };
+    }
+
+    static H_FOCUS_PRIO: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_FOCUS_PRIO, r"^(?:Öncelik Odaklama|Focus Priority)\s*→\s*(.+?)\s*\((?:Normalin Üstü|Above Normal)\)$").captures(s) {
+        let app = c[1].trim();
+        return match lang {
+            LANG_TR => format!("Öncelik Odaklama → {app} (Normalin Üstü)"),
+            LANG_EN => format!("Focus Priority → {app} (Above Normal)"),
+            LANG_FR => format!("Priorité cible → {app} (Supérieure à la normale)"),
+            LANG_RU => format!("Приоритет фокуса → {app} (Выше среднего)"),
+            LANG_ZH => format!("焦点优先级 → {app}（高于正常）"),
+            _ => fmt_dyn(lang, "@dyn:H_FOCUS_PRIO", &format!("Focus Priority → {app} (Above Normal)"), &[app]),
+        };
+    }
+
+    static H_STARTUP_ITEM: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_STARTUP_ITEM, r"^(.+?)\s*\(([^)]+)\)\s*(?:devre dışı bırakıldı • tek tıkla geri açılabilir|disabled • 1-click reversible)$").captures(s) {
+        let name = c[1].trim();
+        let src_raw = c[2].trim();
+        let src = match src_raw {
+            "Zamanlanmış Görev" | "Scheduled Task" => pick(lang, "Zamanlanmış Görev", "Scheduled Task", "Tâche planifiée", "Задача планировщика", "计划任务"),
+            "Kayıt Defteri" | "Registry" => pick(lang, "Kayıt Defteri", "Registry", "Registre", "Реестр", "注册表"),
+            "Başlangıç Klasörü" | "Startup Folder" => pick(lang, "Başlangıç Klasörü", "Startup Folder", "Dossier de démarrage", "Папка автозагрузки", "启动文件夹"),
+            "Başlangıç Öğesi" | "Startup Entry" => pick(lang, "Başlangıç Öğesi", "Startup Entry", "Entrée de démarrage", "Элемент автозагрузки", "启动项"),
+            other => translate_static(other, lang).unwrap_or(other),
+        };
+        return match lang {
+            LANG_TR => format!("{name} ({src}) devre dışı bırakıldı • tek tıkla geri açılabilir"),
+            LANG_EN => format!("{name} ({src}) disabled • 1-click reversible"),
+            LANG_FR => format!("{name} ({src}) désactivé • réversible en 1 clic"),
+            LANG_RU => format!("{name} ({src}) отключено • обратимо в 1 клик"),
+            LANG_ZH => format!("{name}（{src}）已禁用 • 支持一键恢复"),
+            _ => fmt_dyn(lang, "@dyn:H_STARTUP_ITEM", &format!("{name} ({src}) disabled • 1-click reversible"), &[name, src]),
+        };
+    }
+
+    static H_WARN: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&H_WARN, r"^⚠\s*(?:Uyarı|Warning):\s*(.+)$").captures(s) {
+        let msg = &c[1];
+        return match lang {
+            LANG_TR => format!("⚠ Uyarı: {msg}"),
+            LANG_EN => format!("⚠ Warning: {msg}"),
+            LANG_FR => format!("⚠ Avertissement : {msg}"),
+            LANG_RU => format!("⚠ Предупреждение: {msg}"),
+            LANG_ZH => format!("⚠ 警告：{msg}"),
+            _ => fmt_dyn(lang, "@dyn:H_WARN", &format!("⚠ Warning: {msg}"), &[msg]),
+        };
+    }
+
+    s.to_string()
+}
+
+/// Localizes persisted Error Center incident titles and categories (saved earlier in TR or EN)
+/// into any of the 11 supported UI languages, reusing `translate_static` / `translate_dynamic`.
+pub fn localize_incident_text(raw: &str, lang: &str) -> String {
+    let s = raw.trim();
+    if s.is_empty() {
+        return String::new();
+    }
+
+    // 1. Static category labels & titles (TR <-> EN <-> 9 extra langs)
+    let static_pair: Option<(&str, &str)> = match s {
+        "GPU / Sürücü" | "GPU / Driver" => Some(("GPU / Sürücü", "GPU / Driver")),
+        "Güç / Çökme" | "Power / BSOD" => Some(("Güç / Çökme", "Power / BSOD")),
+        "Disk / SSD I/O" => Some(("Disk / SSD I/O", "Disk / SSD I/O")),
+        "CPU / Termal" | "CPU / Thermal" => Some(("CPU / Termal", "CPU / Thermal")),
+        "Uygulama Çökmesi" | "App Crash" => Some(("Uygulama Çökmesi", "App Crash")),
+        "Ağ & Ping" | "Network & Ping" => Some(("Ağ & Ping", "Network & Ping")),
+        "Oyun / Game Bar" | "Gaming / Game Bar" => Some(("Oyun / Game Bar", "Gaming / Game Bar")),
+        "Arka Plan Servisi" | "Background Service" => Some(("Arka Plan Servisi", "Background Service")),
+        "Windows Servisi" | "Windows Service" => Some(("Windows Servisi", "Windows Service")),
+        "Gölge Kopya / Yedek" | "Shadow Copy / VSS" => Some(("Gölge Kopya / Yedek", "Shadow Copy / VSS")),
+        "Kritik Sistem" | "Critical System" => Some(("Kritik Sistem", "Critical System")),
+        "DNS İsim Çözümleme Zaman Aşımı (Event 1014)" | "DNS Resolution Timeout (Event 1014)" => {
+            Some(("DNS İsim Çözümleme Zaman Aşımı (Event 1014)", "DNS Resolution Timeout (Event 1014)"))
+        }
+        "Xbox Game Bar Arka Plan Zaman Aşımı (DCOM 10010)" | "Xbox Game Bar Background Timeout (DCOM 10010)" => {
+            Some(("Xbox Game Bar Arka Plan Zaman Aşımı (DCOM 10010)", "Xbox Game Bar Background Timeout (DCOM 10010)"))
+        }
+        "Birim Gölge Kopyası (VSS) Hatası (Event 8193)" | "Volume Shadow Copy (VSS) Error (Event 8193)" => {
+            Some(("Birim Gölge Kopyası (VSS) Hatası (Event 8193)", "Volume Shadow Copy (VSS) Error (Event 8193)"))
+        }
+        _ => None,
+    };
+    if let Some((tr, en)) = static_pair {
+        return match lang {
+            LANG_TR => tr.to_string(),
+            LANG_EN => en.to_string(),
+            _ => translate_static(en, lang).unwrap_or(en).to_string(),
+        };
+    }
+
+    // 2. Dynamic incident titles (TR <-> EN -> translate_dynamic for FR/RU/ZH/JA/ES/DE/PT/KO/IT)
+    static I_SVC: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_SVC, r"^(?:Arka Plan Servisi Hata Verdi|Background Service Failed):\s*(.+)\s*\(Event (\d+)\)$").captures(s) {
+        let (svc, id) = (c[1].trim(), &c[2]);
+        let en = format!("Background Service Failed: {svc} (Event {id})");
+        return match lang {
+            LANG_TR => format!("Arka Plan Servisi Hata Verdi: {svc} (Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_DCOM: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_DCOM, r"^(?:Arka Plan DCOM Bileşeni Yanıt Vermedi|Background DCOM Component Timed Out)\s*\((.+)\)$").captures(s) {
+        let comp = c[1].trim();
+        let en = format!("Background DCOM Component Timed Out ({comp})");
+        return match lang {
+            LANG_TR => format!("Arka Plan DCOM Bileşeni Yanıt Vermedi ({comp})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_CRASH: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_CRASH, r"^(.+?)\s*(?:Uygulaması Çöktü|Crashed Unexpectedly)\s*\(Event (\d+)\)$").captures(s) {
+        let (app, id) = (c[1].trim(), &c[2]);
+        let en = format!("{app} Crashed Unexpectedly (Event {id})");
+        return match lang {
+            LANG_TR => format!("{app} Uygulaması Çöktü (Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_HANG: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_HANG, r"^(.+?)\s*(?:Yanıt Vermeyi Kesti \(Donma • Event 1002\)|Stopped Responding \(Hang • Event 1002\))$").captures(s) {
+        let app = c[1].trim();
+        let en = format!("{app} Stopped Responding (Hang • Event 1002)");
+        return match lang {
+            LANG_TR => format!("{app} Yanıt Vermeyi Kesti (Donma • Event 1002)"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_GPU: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_GPU, r"^(?:Ekran Kartı Sürücüsü Sıfırlandı|GPU Driver Timeout / Reset)\s*\((.+) • Event (\d+)\)$").captures(s) {
+        let (p, id) = (c[1].trim(), &c[2]);
+        let en = format!("GPU Driver Timeout / Reset ({p} • Event {id})");
+        return match lang {
+            LANG_TR => format!("Ekran Kartı Sürücüsü Sıfırlandı ({p} • Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_BSOD: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_BSOD, r"^(?:Ani Yeniden Başlama / Mavi Ekran|Unexpected Shutdown / BSOD)\s*\(Event (\d+)\)$").captures(s) {
+        let id = &c[1];
+        let en = format!("Unexpected Shutdown / BSOD (Event {id})");
+        return match lang {
+            LANG_TR => format!("Ani Yeniden Başlama / Mavi Ekran (Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_DISK: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_DISK, r"^(?:Disk / SSD I/O Gecikmesi veya Yeniden Deneme|Disk / SSD I/O Stall or Retry)\s*\((.+) • Event (\d+)\)$").captures(s) {
+        let (p, id) = (c[1].trim(), &c[2]);
+        let en = format!("Disk / SSD I/O Stall or Retry ({p} • Event {id})");
+        return match lang {
+            LANG_TR => format!("Disk / SSD I/O Gecikmesi veya Yeniden Deneme ({p} • Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_CPU: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_CPU, r"^(?:İşlemci Donanım / Frekans Kısıtlaması|CPU Hardware / Frequency Throttling)\s*\((.+) • Event (\d+)\)$").captures(s) {
+        let (p, id) = (c[1].trim(), &c[2]);
+        let en = format!("CPU Hardware / Frequency Throttling ({p} • Event {id})");
+        return match lang {
+            LANG_TR => format!("İşlemci Donanım / Frekans Kısıtlaması ({p} • Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_NET: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_NET, r"^(?:Ağ Bağdaştırıcısı / TCP Kesintisi|Network Adapter / TCP Stall)\s*\((.+) • Event (\d+)\)$").captures(s) {
+        let (p, id) = (c[1].trim(), &c[2]);
+        let en = format!("Network Adapter / TCP Stall ({p} • Event {id})");
+        return match lang {
+            LANG_TR => format!("Ağ Bağdaştırıcısı / TCP Kesintisi ({p} • Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
+        };
+    }
+    static I_SYS: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = rx(&I_SYS, r"^(?:Kritik Sistem Olayı|Critical System Event)\s*\((.+) • Event (\d+)\)$").captures(s) {
+        let (p, id) = (c[1].trim(), &c[2]);
+        let en = format!("Critical System Event ({p} • Event {id})");
+        return match lang {
+            LANG_TR => format!("Kritik Sistem Olayı ({p} • Event {id})"),
+            LANG_EN => en,
+            _ => translate_dynamic(&en, lang),
         };
     }
 
@@ -1290,5 +1592,63 @@ mod tests {
         assert_eq!(localize_history_text("Oyun Modu", LANG_ZH), "游戏模式");
         assert_eq!(localize_history_text("Dengeli Mod", LANG_FR), "Mode Équilibré");
         assert_eq!(localize_history_text("Oyun Modu", LANG_RU), "Игровой режим");
+
+        // Regression checks for real backups.json & resolved_incidents entries
+        assert_eq!(localize_history_text("Oto: Oyun Modu (cs2.exe)", LANG_EN), "Auto: Gaming Mode (cs2.exe)");
+        assert_eq!(localize_history_text("İnce Ayar (1 ayar)", LANG_EN), "Fine Tuning (1 tweak)");
+        assert_eq!(
+            localize_history_text("Bağdaştırıcı (Ethernet): Otomatik (DHCP) → Google Public DNS (8.8.8.8, 8.8.4.4)", LANG_EN),
+            "Adapter (Ethernet): Automatic (DHCP) → Google Public DNS (8.8.8.8, 8.8.4.4)"
+        );
+        assert_eq!(localize_history_text("DNS Önbelleği → Yenilendi", LANG_EN), "DNS Cache → Flushed");
+        assert_eq!(
+            localize_history_text("DNS Önbelleği → Yenilendi (ipconfig /flushdns)", LANG_EN),
+            "DNS Cache → Flushed (ipconfig /flushdns)"
+        );
+        assert_eq!(
+            localize_history_text("Arka Plan RAM → 41 yardımcı süreç rahatlatıldı (~0 MB)", LANG_EN),
+            "Background RAM → 41 idle helpers checked (already lean)"
+        );
+        assert_eq!(
+            localize_history_text("Arka Plan RAM → 45 yardımcı süreç rahatlatıldı (~851 MB)", LANG_EN),
+            "Background RAM → 45 idle helpers trimmed (~851 MB)"
+        );
+        assert_eq!(
+            localize_history_text("Otomatik EcoQoS → 26 arka plan süreci Verimlilik Moduna alındı (chrome.exe • oyun/ses korundu)", LANG_EN),
+            "Auto EcoQoS → Placed 26 background process(es) in Efficiency Mode (chrome.exe • games/audio protected)"
+        );
+        assert_eq!(
+            localize_history_text("Otomatik EcoQoS → Frenlenecek arka plan süreci bulunmadı (sistem zaten sakin)", LANG_EN),
+            "Auto EcoQoS → No background helper processes needed throttling"
+        );
+        assert_eq!(
+            localize_history_text("Opera Autoupdate (Zamanlanmış Görev) devre dışı bırakıldı • tek tıkla geri açılabilir", LANG_EN),
+            "Opera Autoupdate (Scheduled Task) disabled • 1-click reversible"
+        );
+        assert_eq!(localize_history_text("AI Bulgu Temizliği", LANG_EN), "Finding Cleanup");
+        assert_eq!(
+            localize_history_text("🌿 Balanced / Daily Use Capsule Cache Cleanup", LANG_TR),
+            "🌿 Dengeli Mod Önbellek Temizliği"
+        );
+        assert_eq!(
+            localize_history_text("🎮 Gaming Capsule Cache Cleanup", LANG_TR),
+            "🎮 Oyun Modu Önbellek Temizliği"
+        );
+        assert_eq!(
+            localize_incident_text("Birim Gölge Kopyası (VSS) Hatası (Event 8193)", LANG_EN),
+            "Volume Shadow Copy (VSS) Error (Event 8193)"
+        );
+        assert_eq!(
+            localize_incident_text("Gölge Kopya / Yedek", LANG_EN),
+            "Shadow Copy / VSS"
+        );
+        assert_eq!(
+            localize_incident_text("Arka Plan Servisi Hata Verdi: gupdate (Event 7009)", LANG_EN),
+            "Background Service Failed: gupdate (Event 7009)"
+        );
+        assert_eq!(
+            localize_incident_text("Arka Plan DCOM Bileşeni Yanıt Vermedi (DistributedCOM)", LANG_EN),
+            "Background DCOM Component Timed Out (DistributedCOM)"
+        );
     }
 }

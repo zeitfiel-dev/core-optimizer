@@ -1051,12 +1051,12 @@ pub fn apply_smart_dns_provider(
         );
     }
 
-    let old_desc = if cur.is_dhcp {
-        tr_en("Otomatik (DHCP)", "Automatic (DHCP)").to_string()
+    let old_desc_en = if cur.is_dhcp {
+        "Automatic (DHCP)".to_string()
     } else if !cur.servers.is_empty() {
         cur.servers.join(", ")
     } else {
-        tr_en("Özel", "Custom").to_string()
+        "Custom".to_string()
     };
 
     let mut before_state = Map::new();
@@ -1071,31 +1071,15 @@ pub fn apply_smart_dns_provider(
         }),
     );
 
-    let snap_label = tr_en_string(
-        format!("🌐 Akıllı DNS: {prov_label} ({})", cur.adapter_name),
-        format!("🌐 Smart DNS: {prov_label} ({})", cur.adapter_name),
-    );
+    let snap_label = format!("🌐 Smart DNS: {prov_label} ({})", cur.adapter_name);
     let joined_new = servers.join(", ");
     let snap = create_backup_snapshot(
         &snap_label,
         "smart_dns",
         Some(before_state),
         vec![
-            tr_en_string(
-                format!(
-                    "Bağdaştırıcı ({}): {old_desc} → {prov_label} ({joined_new})",
-                    cur.adapter_name
-                ),
-                format!(
-                    "Adapter ({}): {old_desc} → {prov_label} ({joined_new})",
-                    cur.adapter_name
-                ),
-            ),
-            tr_en(
-                "DNS Önbelleği → Yenilendi (ipconfig /flushdns)",
-                "DNS Cache → Flushed (ipconfig /flushdns)",
-            )
-            .to_string(),
+            format!("Adapter ({}): {old_desc_en} → {prov_label} ({joined_new})", cur.adapter_name),
+            "DNS Cache → Flushed (ipconfig /flushdns)".to_string(),
         ],
     );
 

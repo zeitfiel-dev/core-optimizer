@@ -1048,23 +1048,17 @@ pub fn toggle_startup_entry(item_id: &str, enable: bool) -> StartupToggleResult 
                 "was_enabled": true,
             }),
         );
+        let src_en = match entry.kind.as_str() {
+            "scheduled_task" => "Scheduled Task",
+            "startup_folder" => "Startup Folder",
+            "registry_run" | "registry" => "Registry",
+            _ => "Startup Entry",
+        };
         let snap = create_backup_snapshot(
-            &tr_en_string(
-                format!("🚀 Başlangıç Kapatıldı: {}", entry.name),
-                format!("🚀 Startup Disabled: {}", entry.name),
-            ),
+            &format!("🚀 Startup Disabled: {}", entry.name),
             "startup_manager",
             Some(before_state),
-            vec![tr_en_string(
-                format!(
-                    "{} ({}) devre dışı bırakıldı • tek tıkla geri açılabilir",
-                    entry.name, entry.source_label
-                ),
-                format!(
-                    "{} ({}) disabled • 1-click reversible",
-                    entry.name, entry.source_label
-                ),
-            )],
+            vec![format!("{} ({src_en}) disabled • 1-click reversible", entry.name)],
         );
         snapshot_id = snap.snapshot_id;
     } else {

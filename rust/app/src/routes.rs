@@ -152,6 +152,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tools/thermal", get(api_tools_thermal))
         .route("/api/tools/integrity", get(api_tools_integrity))
         .route("/api/tools/drivers", get(api_tools_drivers))
+        .route("/api/tools/drivers/check-updates", post(api_tools_drivers_check_updates))
         .route("/api/tools/stutter", get(api_tools_stutter))
         .route("/api/tools/stutter/resolve", post(api_tools_stutter_resolve))
         .route("/api/tools/stutter/reopen", post(api_tools_stutter_reopen))
@@ -770,6 +771,46 @@ async fn api_tools_drivers(
     json_response(StatusCode::OK, payload)
 }
 
+async fn api_tools_drivers_check_updates(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(qs): Query<HashMap<String, String>>,
+) -> Response {
+    state.touch();
+    if !check_token(&state, &headers, &qs) {
+        return unauthorized();
+    }
+    let (cached, mobo) = state
+        .inner
+        .lock()
+        .ok()
+        .map(|g| {
+            (
+                g.driver_report.clone(),
+                g.system_specs
+                    .as_ref()
+                    .map(|s| s.motherboard.clone())
+                    .unwrap_or_default(),
+            )
+        })
+        .unwrap_or((None, String::new()));
+    let (ok, rep) = tokio::task::spawn_blocking(move || {
+        let mut r = cached.unwrap_or_else(|| run_driver_scan(&mobo));
+        let ok = crate::scanner::check_driver_updates_windows_update(&mut r);
+        (ok, r)
+    })
+    .await
+    .expect("driver wu check task");
+    if let Ok(mut g) = state.inner.lock() {
+        g.driver_report = Some(rep.clone());
+    }
+    let mut payload = serde_json::to_value(rep).unwrap_or_else(|_| json!({}));
+    if let Some(m) = payload.as_object_mut() {
+        m.insert("ok".into(), json!(ok));
+    }
+    json_response(StatusCode::OK, payload)
+}
+
 fn canonical_incident_key(raw_key: &str, incident_id: &str) -> String {
     let id = incident_id.trim();
     if !id.is_empty() {
@@ -817,6 +858,107 @@ fn load_resolved_incidents_list() -> Vec<Value> {
     out
 }
 
+fn fallback_incident_from_key(key: &str, lang: &str) -> Option<(String, String)> {
+    let (en_title, en_cat) = if key == "dcom_gamebar_10010" {
+        (
+            "Xbox Game Bar Background Timeout (DCOM 10010)".to_string(),
+            "Gaming / Game Bar".to_string(),
+        )
+    } else if key == "vss_8193" {
+        (
+            "Volume Shadow Copy (VSS) Error (Event 8193)".to_string(),
+            "Shadow Copy / VSS".to_string(),
+        )
+    } else if key.starts_with("net_") && key.ends_with("_1014") {
+        (
+            "DNS Resolution Timeout (Event 1014)".to_string(),
+            "Network & Ping".to_string(),
+        )
+    } else if let Some(id) = key.strip_prefix("kernel_power_") {
+        (
+            format!("Unexpected Shutdown / BSOD (Event {id})"),
+            "Power / BSOD".to_string(),
+        )
+    } else if let Some(comp) = key.strip_prefix("dcom_10010_") {
+        (
+            format!("Background DCOM Component Timed Out ({comp})"),
+            "Background Service".to_string(),
+        )
+    } else if let Some(rest) = key.strip_prefix("scm_") {
+        let (svc, id) = rest.rsplit_once('_')?;
+        (
+            format!("Background Service Failed: {svc} (Event {id})"),
+            "Windows Service".to_string(),
+        )
+    } else {
+        return None;
+    };
+    Some((
+        crate::i18n_catalog::localize_incident_text(&en_title, lang),
+        crate::i18n_catalog::localize_incident_text(&en_cat, lang),
+    ))
+}
+
+fn localize_resolved_incidents(
+    list: Vec<Value>,
+    live_incidents: &[crate::stutter_audit::StutterIncident],
+    lang: &str,
+) -> Vec<Value> {
+    let mut live_by_key: HashMap<String, (&str, &str)> = HashMap::new();
+    for inc in live_incidents {
+        let k = canonical_incident_key("", &inc.incident_id);
+        if !k.is_empty() {
+            live_by_key.insert(k, (inc.title.as_str(), inc.category_label.as_str()));
+        }
+    }
+    list.into_iter()
+        .map(|mut item| {
+            let k = canonical_incident_key(
+                item.get("key").and_then(Value::as_str).unwrap_or(""),
+                item.get("incident_id").and_then(Value::as_str).unwrap_or(""),
+            );
+            if let Some(obj) = item.as_object_mut() {
+                if let Some(&(lt, lc)) = live_by_key.get(&k) {
+                    obj.insert("title".into(), json!(lt));
+                    obj.insert("category_label".into(), json!(lc));
+                } else {
+                    let raw_t = obj.get("title").and_then(Value::as_str).unwrap_or("").to_string();
+                    let raw_c = obj
+                        .get("category_label")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    let recognized = crate::i18n_catalog::localize_incident_text(&raw_t, crate::i18n::LANG_EN) != raw_t
+                        || crate::i18n_catalog::localize_incident_text(&raw_t, crate::i18n::LANG_TR) != raw_t;
+                    if recognized {
+                        obj.insert(
+                            "title".into(),
+                            json!(crate::i18n_catalog::localize_incident_text(&raw_t, lang)),
+                        );
+                        obj.insert(
+                            "category_label".into(),
+                            json!(crate::i18n_catalog::localize_incident_text(&raw_c, lang)),
+                        );
+                    } else if let Some((ft, fc)) = fallback_incident_from_key(&k, lang) {
+                        obj.insert("title".into(), json!(ft));
+                        obj.insert("category_label".into(), json!(fc));
+                    } else {
+                        obj.insert(
+                            "title".into(),
+                            json!(crate::i18n_catalog::localize_incident_text(&raw_t, lang)),
+                        );
+                        obj.insert(
+                            "category_label".into(),
+                            json!(crate::i18n_catalog::localize_incident_text(&raw_c, lang)),
+                        );
+                    }
+                }
+            }
+            item
+        })
+        .collect()
+}
+
 async fn api_tools_stutter(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -831,12 +973,26 @@ async fn api_tools_stutter(
         .and_then(|v| v.parse::<u32>().ok())
         .unwrap_or(168)
         .clamp(24, 168);
-    let rep = tokio::task::spawn_blocking(move || crate::stutter_audit::run_stutter_audit(hours))
+    let mut rep = tokio::task::spawn_blocking(move || crate::stutter_audit::run_stutter_audit(hours))
         .await
         .expect("stutter audit");
+    let raw_resolved = load_resolved_incidents_list();
+    let resolved_keys: std::collections::HashSet<String> = raw_resolved
+        .iter()
+        .map(|r| {
+            canonical_incident_key(
+                r.get("key").and_then(Value::as_str).unwrap_or(""),
+                r.get("incident_id").and_then(Value::as_str).unwrap_or(""),
+            )
+        })
+        .filter(|k| !k.is_empty())
+        .collect();
+    crate::stutter_audit::apply_resolved_filter(&mut rep, &resolved_keys);
+    let lang = crate::i18n::get_lang();
+    let loc_resolved = localize_resolved_incidents(raw_resolved, &rep.incidents, lang);
     let mut payload = serde_json::to_value(rep).unwrap_or_else(|_| json!({}));
     if let Some(obj) = payload.as_object_mut() {
-        obj.insert("resolved_incidents".into(), json!(load_resolved_incidents_list()));
+        obj.insert("resolved_incidents".into(), json!(loc_resolved));
     }
     json_response(StatusCode::OK, payload)
 }
@@ -867,21 +1023,39 @@ async fn api_tools_stutter_resolve(
         let xi = x.get("incident_id").and_then(Value::as_str).unwrap_or("");
         canonical_incident_key(xk, xi) != canon
     });
+    let raw_title = body.get("title").and_then(Value::as_str).unwrap_or("");
+    let raw_cat = body.get("category_label").and_then(Value::as_str).unwrap_or("");
+    let canon_title = crate::i18n_catalog::localize_incident_text(raw_title, crate::i18n::LANG_EN);
+    let canon_cat = crate::i18n_catalog::localize_incident_text(raw_cat, crate::i18n::LANG_EN);
+    let action_ids: Vec<String> = body
+        .get("action_ids")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
     let entry = json!({
         "key": canon,
         "incident_id": canon,
-        "title": body.get("title").and_then(Value::as_str).unwrap_or(""),
-        "category_label": body.get("category_label").and_then(Value::as_str).unwrap_or(""),
+        "title": canon_title,
+        "category_label": canon_cat,
         "last_seen": body.get("last_seen").and_then(Value::as_str).unwrap_or(""),
         "actions_summary": body.get("actions_summary").and_then(Value::as_str).unwrap_or(""),
+        "action_ids": action_ids,
         "resolved_at": chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
     });
     list.insert(0, entry);
     list.truncate(60);
     save_setting("resolved_incidents", json!(list));
+    let loc_list = localize_resolved_incidents(list, &[], crate::i18n::get_lang());
     json_response(
         StatusCode::OK,
-        json!({ "ok": true, "resolved_incidents": list }),
+        json!({ "ok": true, "resolved_incidents": loc_list }),
     )
 }
 
@@ -909,9 +1083,10 @@ async fn api_tools_stutter_reopen(
         canonical_incident_key(xk, xi) != canon
     });
     save_setting("resolved_incidents", json!(list));
+    let loc_list = localize_resolved_incidents(list, &[], crate::i18n::get_lang());
     json_response(
         StatusCode::OK,
-        json!({ "ok": true, "resolved_incidents": list }),
+        json!({ "ok": true, "resolved_incidents": loc_list }),
     )
 }
 
@@ -2524,7 +2699,11 @@ async fn api_tools_optimizer_apply(
         }
         let n = targets.len();
         let b_snap = create_backup_snapshot(
-            &tr_en_string(format!("İnce Ayar ({n} ayar)"), format!("Fine Tuning ({n} tweaks)")),
+            &if n == 1 {
+                "Fine Tuning (1 tweak)".to_string()
+            } else {
+                format!("Fine Tuning ({n} tweaks)")
+            },
             "fine_tuning",
             None,
             Vec::new(),

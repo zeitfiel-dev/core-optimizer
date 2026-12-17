@@ -1343,28 +1343,32 @@ impl AppState {
                         bonus += 3;
                     }
                 }
-                let loc_cat = match f.category.as_str() {
-                    "Fazlalık" => tr_en("Fazlalık", "Background Load"),
-                    "Eksik" => tr_en("Eksik", "Missing"),
-                    "Performans" => tr_en("Performans", "Performance"),
-                    "Depolama" => tr_en("Depolama", "Storage"),
-                    "Güvenlik" => tr_en("Güvenlik", "Security"),
-                    "Ağ" => tr_en("Ağ", "Network"),
-                    "Başlangıç" => tr_en("Başlangıç", "Startup"),
-                    other => other,
+                let (cat_key, loc_cat) = match f.category.as_str() {
+                    "Fazlalık" => ("bloat", tr_en("Fazlalık", "Background Load")),
+                    "Eksik" => ("missing", tr_en("Eksik", "Missing")),
+                    "Performans" => ("performance", tr_en("Performans", "Performance")),
+                    "Depolama" => ("storage", tr_en("Depolama", "Storage")),
+                    "Güvenlik" => ("security", tr_en("Güvenlik", "Security")),
+                    "Ağ" => ("network", tr_en("Ağ", "Network")),
+                    "Başlangıç" => ("startup", tr_en("Başlangıç", "Startup")),
+                    "Durum" => ("status", tr_en("Durum", "Status")),
+                    other => ("other", other),
                 };
-                let loc_imp = match f.impact.as_str() {
-                    "Yüksek" => tr_en("Yüksek", "High"),
-                    "Orta" => tr_en("Orta", "Medium"),
-                    "Düşük" => tr_en("Düşük", "Low"),
-                    "Bilgi" => tr_en("Bilgi", "Info"),
-                    other => other,
+                let (imp_key, loc_imp) = match f.impact.as_str() {
+                    "Yüksek" => ("high", tr_en("Yüksek", "High")),
+                    "Orta" => ("medium", tr_en("Orta", "Medium")),
+                    "Düşük" => ("low", tr_en("Düşük", "Low")),
+                    "Bilgi" => ("info", tr_en("Bilgi", "Info")),
+                    "İyi" => ("good", tr_en("İyi", "Good")),
+                    other => ("info", other),
                 };
                 json!({
                     "rec_id": f.rec_id,
                     "category": loc_cat,
+                    "category_key": cat_key,
                     "title": f.title,
                     "impact": loc_imp,
+                    "impact_key": imp_key,
                     "description": f.description,
                     "action_type": f.action_type,
                     "target_path": f.target_path.clone().unwrap_or_default(),
